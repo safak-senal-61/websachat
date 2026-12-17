@@ -1,53 +1,75 @@
 # Websachat
 
-Websachat için Flutter mobil uygulaması ve Rust backend için monorepo temeli.
+Websachat; Flutter mobil uygulaması, Rust tabanlı API servisleri ve ortak çekirdek crate'inden oluşan bir monorepo. Ürün hedefi; sosyal keşfet, canlı yayın, sesli odalar, görüntülü görüşme, mesajlaşma, arkadaşlık ve ekonomi özelliklerini tek platformda birleştirmek.
 
-Depo boş bir GitHub deposu olarak başladı. Bu kilometre taşı tasarım sistemini, onboarding akışını, feed önizlemesini, Neon şemasını, Supabase auth altyapısını ve Rust API'nin ilk dilimini kurar. Gerçek mobil kimlik doğrulama, medya yükleme, production deployment ve gerçek zamanlı özellikler henüz yok.
+Bu depo şu anda production-ready bir sosyal platform değil. Çalışan bir temel, gerçek görüşme altyapısı ve genişleyen bir backend dilimi var; 148 ekranlık ürün kapsamının büyük bölümü henüz başlamadı. Ayrıntılı durum ve sıra için [docs/ROADMAP.md](docs/ROADMAP.md) okunmalı.
 
-## Şu an çalışanlar
+## Mevcut durum
 
-- Açık, koyu ve sistem teması; seçim cihazda kalıcı.
-- Sıcak kâğıt, mürekkep ve kiremit paleti; Manrope + Fraunces tipografisi.
-- Üç sayfalı onboarding ve akışa geçiş.
-- Feed: önizleme gönderileri, beğeni, kaydetme, yorum listesi ve yorum ekleme.
-- Pull-to-refresh, yükleme iskeleti, hata ve yeniden deneme durumu.
-- Küçük telefon ve tablet genişliği için düzen; en az 48 dp dokunma hedefi.
-- 15 Flutter testi: tema kalıcılığı, controller davranışı, onboarding, feed, tema değişimi ve dar ekran.
+| Alan | Durum | Not |
+| --- | --- | --- |
+| Flutter temel ve tema | Çalışıyor | Açık/koyu/sistem teması, kalıcı tercih, Manrope + Fraunces |
+| Onboarding | Çalışıyor | Üç sayfalı tanıtım ve atlama |
+| Giriş | Kısmi | Supabase e-posta/parola girişi var; ana navigasyona tam bağlı değil |
+| Kayıt / şifre sıfırlama | Yok | Roadmap'te Faz 2 |
+| Feed | Kısmi | Önizleme verisiyle beğeni, kaydetme ve yorum; gerçek API değil |
+| Görüşmeler | Kısmi | Agora/RealtimeKit, sesli/görüntülü/yayın, oda kodu, gelen arama |
+| Mesajlaşma / sosyal grafik | Yok | Roadmap'te Faz 3-4 |
+| Canlı yayın / sesli odalar / eşleştirme | Yok | Roadmap'te Faz 5-6 |
+| Cüzdan / VIP / hediye | Yok | Roadmap'te Faz 7 |
+| Admin ve moderasyon | Yok | Roadmap'te Faz 8 |
+| Android release build | Çalışıyor | GitHub Actions üzerinde APK + AAB üretiliyor |
 
-Feed içeriği `InMemoryFeedRepository` içindeki önizleme verisidir; gerçek kullanıcı veya sunucu verisi değildir. Beğeni, kaydetme ve yorumlar yalnızca uygulama oturumunda tutulur.
+## Çalışanlar
 
-## Altyapı
+### Mobil
 
-- Neon `production` branch'inde çekirdek PostgreSQL şeması uygulandı: profil, medya, gönderi, yorum, beğeni, kaydetme ve takip.
-- Supabase Auth projesi kimlik doğrulama için ayrıldı; API tarafında JWKS/JWT doğrulaması kodlandı, mobil giriş akışı henüz yok.
-- Cloudflare R2 etkin; `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu ve bucket CORS politikası eklendi. Presigned upload ve CDN bağlantısı henüz yok.
-- Ayrıntılar ve güvenlik sınırları `docs/INFRASTRUCTURE.md` içinde.
+- Üç sayfalı onboarding ve atlama.
+- Supabase e-posta/parola girişi, oturum saklama ve token yenileme.
+- Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme. Veriler yereldir.
+- Tema seçimi ve cihazda kalıcılık.
+- Agora ve Cloudflare RealtimeKit sağlayıcı adaptörleri.
+- Sesli oda, görüntülü görüşme ve görüntülü yayın başlatma.
+- Oda koduyla katılma, mikrofon/kamera kontrolü ve görüşme bitirme.
+- WebSocket üzerinden gelen arama ve kullanıcı adıyla arama daveti.
+- Görüşme izinleri, kota ve hata metinleri.
 
-## Backend
+### Backend
 
-- `services/api` içinde Axum + Tokio tabanlı ilk Rust API dilimi var.
-- `GET /health`, `GET /v1/feed`, profil okuma/oluşturma ve metin gönderisi oluşturma uçları kodlandı.
-- Korumalı uçlar Supabase JWKS üzerinden ES256 JWT doğruluyor; profil kimliği token `sub` değerinden alınıyor.
-- `cargo test` ile 3 test geçti. Yerel API canlı Neon'e bağlanarak health ve feed istekleri doğrulandı; Supabase auth kullanıcısı olmadığı için gerçek token ile uçtan uca test yapılmadı.
+Cloudflare Worker üretim yolu `services/workers-api` altında; Axum + Tokio + SQLx servisi `services/api` altında yedek hat olarak duruyor. Ortak doğrulama, DTO ve hata sözleşmeleri `services/core` içinde.
+
+Çalışan uçlar:
+
+- `GET /health`
+- `GET /v1/feed`
+- `GET /v1/profiles/me`, `PUT /v1/profiles/me`
+- `GET /v1/profiles/{handle}`
+- `POST /v1/posts`
+- `POST /v1/media/upload-url`, `POST /v1/media/{id}/complete`, `GET /v1/media/{id}/url`, `DELETE /v1/media/{id}`
+- `POST /v1/calls`, `GET /v1/calls/status`, `POST /v1/calls/{id}/token`, `POST /v1/calls/{id}/end`
+- `GET /v1/realtime` WebSocket hub'ı
+
+Supabase JWKS/JWT doğrulaması, R2 presigned medya akışı ve Agora/RealtimeKit çağrı kota muhasebesi kodlanmış durumda. Gerçek ortam smoke testleri ve route testleri mevcut; yeni özellikler için kapsam genişletilmeli.
 
 ## Henüz olmayanlar
 
-- Mobil kimlik doğrulama, profil ve hesap ekranları; Supabase Auth giriş/çıkış akışı dahil.
-- Tam backend kapsamı: yorum, beğeni, takip, medya presigned upload, Redis, WebSocket.
-- Production API deployment ve canlı entegrasyon testleri.
-- Mesajlaşma, bildirimler, hikâyeler, reels, arama, keşfet.
-- Agora veya Cloudflare RealtimeKit görüntülü görüşme.
-- FCM, Sentry, analitik.
-- Mağaza derlemesi ve fiziksel cihaz testi.
+- Kayıt, e-posta doğrulama, şifre sıfırlama ve onboarding hesap adımları.
+- Beş bölümlü ana navigasyon; keşfet, canlı, sohbet, mesajlar ve profil.
+- Gerçek feed, takip, arkadaşlık, arama ve profil API'leri.
+- DM, grup sohbeti, bildirimler ve FCM/APNs.
+- Canlı yayın, sesli oda keşfi, rastgele eşleştirme ve grup görüntülü görüşme.
+- Coin, VIP, hediye, seviye, görev ve ödeme sistemleri.
+- Admin paneli, RBAC, audit log ve moderasyon.
+- Production imzalama, mağaza dağıtımı ve fiziksel cihaz testleri.
 
-Ayrıntılı sıra `docs/ROADMAP.md`, mimari `docs/ARCHITECTURE.md`, görsel dil `docs/DESIGN.md` içinde.
-
-## Yapı
+## Mimari
 
 ```text
-apps/mobile/       Flutter uygulaması
-services/api/      Rust API ilk dilimi ve PostgreSQL migration'ları
-docs/              Mimari, tasarım, yol haritası
+apps/mobile/          Flutter uygulaması
+services/workers-api/ Cloudflare Worker üretim API'si
+services/api/         Axum + SQLx yedek API'si
+services/core/        Ortak doğrulama, DTO ve hata sözleşmeleri
+docs/                 Mimari, tasarım, altyapı ve roadmap
 ```
 
 Mobil uygulama feature-first düzen kullanır:
@@ -55,26 +77,54 @@ Mobil uygulama feature-first düzen kullanır:
 ```text
 lib/
   core/
+    auth/
+    config/
+    network/
     routing/
     theme/
     widgets/
   features/
+    auth/
+    calls/
     feed/
-      data/
-      domain/
-      presentation/
     onboarding/
-      presentation/
+    realtime/
   app.dart
   main.dart
 ```
 
+Görüşmelerde sağlayıcı bağımsız adaptör kullanılır: Agora ve RealtimeKit aynı `CallEngine` sözleşmesinin arkasındadır. Sağlayıcı seçimi backend çağrı yanıtından gelir; mobil uygulama sağlayıcıya özel iş kuralı taşımaz.
+
+## Android build
+
+GitHub Actions iş akışı `.github/workflows/flutter-build.yml` içinde:
+
+1. Depoyu checkout eder.
+2. Java 17 ve Flutter stable kurar.
+3. Android SDK `platforms;android-37.0` bileşenini kurar ve lisansları kabul eder.
+4. `flutter pub get` ve `flutter analyze` çalıştırır.
+5. Release APK ve release AAB üretir.
+6. İki dosyayı `Flutter-Android-Release` artifact'ı olarak yükler.
+
+Android yapılandırmasında `compileSdk = 37`, Agora için kök `compileSdkVersion = 37`, RealtimeKit için core library desugaring ve Ktor kaynaklı R8 uyarıları için proguard kuralı bulunur. Release build mevcut yapılandırmada debug anahtarıyla imzalanır; mağaza öncesi gerçek imzalama kurulmalıdır.
+
 ## Çalıştırma
+
+Mobil:
 
 ```bash
 cd apps/mobile
 flutter pub get
 flutter run
+```
+
+API taban adresi ve Supabase yayımlanabilir anahtarı derleme zamanında `--dart-define` ile verilir; gizli anahtar repoya yazılmaz:
+
+```bash
+flutter run \
+  --dart-define=API_BASE_URL=https://websachat-api.websachat.workers.dev \
+  --dart-define=SUPABASE_URL=https://ryyjcevrlossytntfajk.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=...
 ```
 
 Doğrulama:
@@ -85,12 +135,15 @@ flutter analyze
 flutter test
 ```
 
-Bu ortamda Flutter 3.50.3 ile `flutter analyze` temiz ve 15 test geçti. Android SDK veya fiziksel cihaz olmadığı için mağaza/APK derlemesi ve gerçek cihaz performans testi yapılmadı.
+Depoda 23 Flutter test tanımı var; tam test paketi bu README güncellenirken yeniden çalıştırılmadı. Android CI hattı analyze ve release build'i doğruluyor; testleri zorunlu CI adımı yapmak roadmap'te açık.
 
-Rust API doğrulaması:
+Rust:
 
 ```bash
-cd services/api
+cd services/workers-api
+cargo test
+
+cd ../api
 cargo test
 cargo fmt --check
 ```
@@ -98,17 +151,29 @@ cargo fmt --check
 ## Bağımlılık gerekçeleri
 
 - `flutter_riverpod`: test edilebilir durum yönetimi ve bağımlılık enjeksiyonu.
-- `go_router`: tek navigasyon kaynağı; ileride derin bağlantı ve bildirim yönlendirmesi için.
-- `shared_preferences`: yalnızca tema ve onboarding tercihi. Hassas veri için kullanılmaz.
+- `go_router`: tek navigasyon kaynağı; derin bağlantı ve bildirim yönlendirmesi için.
+- `http`: mevcut REST ve Supabase auth istekleri.
+- `shared_preferences`: yalnızca tema ve onboarding tercihi; hassas veri için kullanılmaz.
+- `agora_rtc_engine`: Agora tabanlı sesli/görüntülü görüşme sağlayıcısı.
+- `realtimekit_core`: Cloudflare RealtimeKit sağlayıcısı.
+- `permission_handler`: mikrofon/kamera izinleri.
 - `material_ui`: Flutter'ın güncel Material kütüphanesi.
-- `Manrope` + `Fraunces`: uygulama içinde paketli, çalışma anında indirilmez; Türkçe karakterler doğrulandı.
+- `Manrope` + `Fraunces`: uygulama içinde paketli; çalışma anında font indirmez.
 
-Dio, Freezed ve secure storage, gerçek API ve kimlik doğrulama geldiğinde eklenecek; şimdi kullanılmayan bağımlılık eklenmedi.
+Freezed, JSON Serializable ve güvenli depolama henüz eklenmedi; gerçek veri modelleri ve auth saklama genişlediğinde değerlendirilmeli. Kullanılmayan paket eklenmemeli.
 
-## Ortam notları
+## Dokümantasyon
 
-- Adı geçen Frontend Design, UI UX Pro Max, Impeccable, Taste, Magic UI, 21st ve React Bits becerileri bu ortamda kurulu değildi; varmış gibi davranılmadı.
-- Görsel doğrulama widget testleri ve dar ekran kontrolüyle sınırlı. Cihaz üzerinde ekran görüntüsü alınmadı.
-- `services/api` içinde çalışan ilk Rust API dilimi ve PostgreSQL migration'ı var; production deployment yok.
-- Neon şeması SQLx migration geçmişine işlenmedi; mevcut şemayı bozmadan migration yöntemi belirlenecek.
-- R2 bucket'ı ve CORS hazır; presigned upload ve medya API'si henüz uygulanmadı.
+- [Yol haritası](docs/ROADMAP.md)
+- [Mimari plan](docs/ARCHITECTURE.md)
+- [Tasarım sistemi](docs/DESIGN.md)
+- [Altyapı bağlantıları](docs/INFRASTRUCTURE.md)
+- [Workers dağıtımı](docs/DEPLOYMENT.md)
+
+## Güvenlik sınırları
+
+- Mobil uygulama yalnızca Supabase yayımlanabilir anahtarını kullanır; servis rolü anahtarı istemciye verilmez.
+- Neon bağlantı dizesi, R2 erişim anahtarları ve sağlayıcı sırları yalnızca API ortamında tutulur.
+- Profil kimliği doğrulanmış JWT `sub` değerinden alınır.
+- R2 yüklemeleri presigned URL ile yapılır; Worker dosya taşımaz.
+- Görüşmeler kullanıcıların açık rızası olmadan kaydedilmez.
