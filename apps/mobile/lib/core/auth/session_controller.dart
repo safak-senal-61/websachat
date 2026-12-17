@@ -1,0 +1,132 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../config/api_config.dart';
+import '../network/http_client.dart';
+import '../theme/theme_controller.dart';
+
+const _sessionKey = 'auth.session.v1';
+
+class Session {
+  const Session({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.expiresAt,
+    required this.userId,
+  });
+
+  factory Session.fromAuthResponse(Map<String, dynamic> json) {
+    final user = json['user'] as Map<String, dynamic>;
+    return Session(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      expiresAt: DateTime.now().add(
+        Duration(seconds: (json['expires_in'] as num).toInt()),
+      ),
+      userId: user['id'] as String,
+    );
+  }
+
+  factory Session.fromJson(Map<String, dynamic> json) => Session(
+    accessToken: json['a'] as String,
+    refreshToken: json['r'] as String,
+    expiresAt: DateTime.fromMillisecondsSinceEpoch(json['e'] as int),
+    userId: json['u'] as String,
+  );
+
+  final String accessToken;
+  final String refreshToken;
+  final DateTime expiresAt;
+  final String userId;
+
+  bool get isExpiring =>
+      DateTime.now().isAfter(expiresAt.subtract(const Duration(seconds: 60)));
+
+  Map<String, dynamic> toJson() => {
+    'a': accessToken,
+    'r': refreshToken,
+    'e': expiresAt.millisecondsSinceEpoch,
+    'u': userId,
+  };
+}
+
+final sessionControllerProvider = NotifierProvider<SessionController, Session?>(
+  SessionController.new,
+);
+
+/// Supabase Auth over its REST API (no service key; publishable key only).
+class SessionController extends Notifier<Session?> {
+  http.Client get client => ref.read(httpClientProvider);
+
+  @override
+  Session? build() {
+    final raw = ref.watch(sharedPreferencesProvider).getString(_sessionKey);
+    if (raw == null) return null;
+    try {
+      return Session.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> signIn(String email, String password) async {
+    final session = await _token('password', {
+      'email': email.trim(),
+      'password': password,
+    });
+    await _store(session);
+  }
+
+  Future<void> signOut() async {
+    await ref.read(sharedPreferencesProvider).remove(_sessionKey);
+    state = null;
+  }
+
+  /// A valid access token, refreshing it when it is about to expire.
+  Future<String?> accessToken() async {
+    final current = state;
+    if (current == null) return null;
+    if (!current.isExpiring) return current.accessToken;
+    try {
+      final refreshed = await _token('refresh_token', {
+        'refresh_token': current.refreshToken,
+      });
+      await _store(refreshed);
+      return refreshed.accessToken;
+    } on Object {
+      await signOut();
+      return null;
+    }
+  }
+
+  Future<Session> _token(String grant, Map<String, String> body) async {
+    final response = await client.post(
+      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/token')
+          .replace(queryParameters: {'grant_type': grant}),
+      headers: {
+        'apikey': ApiConfig.supabasePublishableKey,
+        'content-type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+    if (response.statusCode != 200) {
+      throw const AuthFailure();
+    }
+    return Session.fromAuthResponse(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> _store(Session session) async {
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(_sessionKey, jsonEncode(session.toJson()));
+    state = session;
+  }
+}
+
+class AuthFailure implements Exception {
+  const AuthFailure();
+}
