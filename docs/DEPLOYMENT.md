@@ -5,9 +5,9 @@ Bu belge production deployment için gerekenleri sırayla listeler. Değerler re
 ## Ön koşullar
 
 - **Workers Paid planı.** Containers bu planda çalışır. Hesapta şu an yalnızca `R2 Paid` aboneliği var; plan yükseltilmeden `wrangler deploy` container ayağa kaldıramaz.
-- **R2 S3 erişim anahtarı.** Cloudflare panelinde R2 > Manage R2 API Tokens üzerinden oluşturulur; API üzerinden oluşturulamaz.
+- **R2 S3 erişim anahtarı.** `websachat-media` bucket'ına Object Read+Write ile sınırlı hesap token'ı (`websachat-media-r2-s3`) oluşturuldu. S3 access key id = token id, secret = token değerinin SHA-256 hex özeti. Değerler repoda yok; presigned PUT/GET/HEAD/DELETE R2'ye karşı doğrulandı.
 - **Veritabanı.** `DATABASE_URL` (Neon) ve `SUPABASE_URL` erişilebilir olmalı. Container health check `select 1` çalıştırdığı için DB yoksa container sağlıklı sayılmaz.
-- **Adres.** Hesapta zone yok ve `workers.dev` alt alan adı oluşturulmamış. Deploy sonrası API adresi ya `workers.dev` alt alan adı ya da bağlı bir alan adı üzerinden açılır.
+- **Adres.** Hesapta zone yok. `workers.dev` alt alan adı `websachat` olarak oluşturuldu; deploy sonrası adres `https://websachat-edge.websachat.workers.dev` olur.
 
 ## Gizli değerlerin yerleri
 
