@@ -1,0 +1,194 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/auth/session_controller.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/wordmark.dart';
+
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  final _email = TextEditingController();
+  bool _busy = false;
+  bool _sent = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _error = 'Geçerli bir e-posta adresi gir.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .sendPasswordReset(email);
+      if (mounted) setState(() => _sent = true);
+    } on AuthFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on Object {
+      if (mounted) {
+        setState(() => _error = 'Sıfırlama e-postası gönderilemedi.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - AppSpacing.xl * 2,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Geri',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 44,
+                                height: 44,
+                              ),
+                              onPressed: () => context.go('/login'),
+                              icon: const Icon(Icons.arrow_back),
+                            ),
+                            const Spacer(),
+                            const Wordmark(fontSize: 23),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        if (_sent)
+                          _SentState(email: _email.text.trim())
+                        else ...[
+                          Text(
+                            'Şifreni sıfırla',
+                            style: context.text.displaySmall,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Hesabının e-posta adresini gir; sıfırlama bağlantısı gönderelim.',
+                            style: context.text.bodyMedium?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          TextField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            textInputAction: TextInputAction.done,
+                            decoration: const InputDecoration(
+                              labelText: 'E-posta',
+                            ),
+                            onSubmitted: (_) => _submit(),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              _error!,
+                              style: TextStyle(color: colors.error),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.xl),
+                          PrimaryButton(
+                            label: 'Sıfırlama bağlantısı gönder',
+                            loading: _busy,
+                            onPressed: _submit,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => context.go('/login'),
+                            child: const Text('Girişe dön'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SentState extends StatelessWidget {
+  const _SentState({required this.email});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.mark_email_read_outlined, color: colors.accent),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text('E-postanı kontrol et', style: context.text.displaySmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          '$email adresine kayıtlıysa bir sıfırlama bağlantısı gönderildi.',
+          style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        PrimaryButton(
+          label: 'Girişe dön',
+          onPressed: () => context.go('/login'),
+        ),
+      ],
+    );
+  }
+}

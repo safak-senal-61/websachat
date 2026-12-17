@@ -79,6 +79,51 @@ class SessionController extends Notifier<Session?> {
     await _store(session);
   }
 
+  /// Creates a Supabase account. Email confirmation is intentionally not
+  /// simulated here; the project setting decides whether a session is returned.
+  Future<void> signUp(String email, String password) async {
+    final response = await client.post(
+      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/signup'),
+      headers: {
+        'apikey': ApiConfig.supabasePublishableKey,
+        'content-type': 'application/json',
+      },
+      body: jsonEncode({'email': email.trim(), 'password': password}),
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw AuthFailure(_authMessage(response, 'Kayıt oluşturulamadı.'));
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic> &&
+        decoded['access_token'] is String &&
+        decoded['refresh_token'] is String &&
+        decoded['user'] is Map<String, dynamic>) {
+      await _store(Session.fromAuthResponse(decoded));
+      return;
+    }
+    throw const AuthFailure(
+      'Hesap oluşturuldu ancak oturum açılamadı. E-posta doğrulaması gerekli olabilir.',
+    );
+  }
+
+  /// Sends a Supabase password recovery email. Mail delivery is configured in
+  /// the Supabase project, not in the client.
+  Future<void> sendPasswordReset(String email) async {
+    final response = await client.post(
+      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/recover'),
+      headers: {
+        'apikey': ApiConfig.supabasePublishableKey,
+        'content-type': 'application/json',
+      },
+      body: jsonEncode({'email': email.trim()}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthFailure(
+        _authMessage(response, 'Sıfırlama e-postası gönderilemedi.'),
+      );
+    }
+  }
+
   Future<void> signOut() async {
     await ref.read(sharedPreferencesProvider).remove(_sessionKey);
     state = null;
@@ -112,7 +157,7 @@ class SessionController extends Notifier<Session?> {
       body: jsonEncode(body),
     );
     if (response.statusCode != 200) {
-      throw const AuthFailure();
+      throw AuthFailure(_authMessage(response, 'E-posta veya parola hatalı.'));
     }
     return Session.fromAuthResponse(
       jsonDecode(response.body) as Map<String, dynamic>,
@@ -128,5 +173,36 @@ class SessionController extends Notifier<Session?> {
 }
 
 class AuthFailure implements Exception {
-  const AuthFailure();
+  const AuthFailure([this.message = 'Kimlik doğrulama başarısız.']);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+String _authMessage(http.Response response, String fallback) {
+  try {
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      final code = decoded['error_code']?.toString();
+      switch (code) {
+        case 'email_exists':
+        case 'user_already_exists':
+          return 'Bu e-posta ile bir hesap zaten var.';
+        case 'invalid_credentials':
+          return 'E-posta veya parola hatalı.';
+        case 'weak_password':
+          return 'Parola çok zayıf. Daha güçlü bir parola dene.';
+      }
+      final message =
+          decoded['msg'] ?? decoded['error_description'] ?? decoded['message'];
+      if (message is String && message.trim().isNotEmpty) {
+        return message.trim();
+      }
+    }
+  } on Object {
+    // Fall through to the caller's localized message.
+  }
+  return fallback;
 }
