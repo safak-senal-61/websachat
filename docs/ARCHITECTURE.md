@@ -2,13 +2,13 @@
 
 ## Kapsam ve mevcut durum
 
-Depo boş bir GitHub deposu olarak başladı; korunacak mevcut özellik yok. İlk kilometre taşı tasarım sistemi, uygulama kabuğu ve çalışan bir feed önizlemesidir. Backend, kimlik doğrulama, gerçek zamanlı mesajlaşma ve arama henüz uygulanmadı; bunlar aşağıdaki aşamalarda ele alınacak.
+Depo boş bir GitHub deposu olarak başladı; korunacak mevcut özellik yok. İlk kilometre taşı tasarım sistemi, uygulama kabuğu ve çalışan bir feed önizlemesidir. Neon üzerinde çekirdek PostgreSQL şeması ve Supabase Auth projesi mevcut; Rust API, gerçek kimlik doğrulama entegrasyonu, gerçek zamanlı mesajlaşma ve arama henüz uygulanmadı. Altyapı sorumlulukları `docs/INFRASTRUCTURE.md` içinde.
 
 Bu depo bir monorepo:
 
 ```text
 apps/mobile/       Flutter uygulaması
-services/api/      Rust API (planlandı)
+services/api/      Rust API ve PostgreSQL migration'ları (servis planlandı)
 docs/              Mimari, tasarım ve yol haritası
 ```
 
@@ -53,8 +53,9 @@ lib/
 ## Backend mimarisi (planlanan)
 
 - Rust, Axum, Tokio.
-- PostgreSQL + SQLx; derleme zamanı doğrulama yerine kontrollü runtime sorguları ve migration'lar.
-- Redis: oturum/refresh token aileleri, rate limit, feed ve presence önbelleği.
+- PostgreSQL + SQLx; uygulama verisi Neon üzerinde, derleme zamanı doğrulama yerine kontrollü runtime sorguları ve migration'lar.
+- Kimlik doğrulama: Supabase Auth; parola, e-posta/telefon doğrulama ve oturum yönetimi Supabase'de. Rust API JWT'yi JWKS ile doğrular ve profil kimliğini doğrulanmış `sub` değerinden alır.
+- Redis: rate limit, feed ve presence önbelleği; ileride mesajlaşma durumu.
 - Cloudflare R2: presigned upload; API anahtarı istemcide tutulmaz.
 - WebSocket: mesajlaşma, yazıyor göstergesi, okundu ve bildirim olayları.
 - FCM: cihaz token'ları ve push.
@@ -66,8 +67,8 @@ lib/
 
 ### Güvenlik sınırları
 
-- Erişim ve refresh token'ları backend üretir; refresh rotasyonu ve aile iptali uygulanır.
-- Mobil uygulamada yalnızca erişim/refresh token'ı secure storage'da tutulur.
+- Erişim ve refresh token'ları Supabase Auth tarafından üretilir; mobil uygulama bunları secure storage'da tutar ve API'ye erişim token'ı gönderir.
+- Rust API her korumalı istekte JWT imzasını, verenini, kitlesini ve süresini doğrular; istemcinin gönderdiği kullanıcı kimliğine güvenmez.
 - Agora ve Cloudflare RealtimeKit anahtarları yalnızca sunucuda; istemci kısa ömürlü token alır.
 - Medya yükleme doğrudan R2'ye presigned URL ile; içerik tipi ve boyut doğrulanır.
 - Rate limit Redis üzerinden; auth, mesaj ve rapor uç noktalarında ayrı politikalar.

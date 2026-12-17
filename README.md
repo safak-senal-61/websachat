@@ -2,7 +2,7 @@
 
 Websachat için Flutter mobil uygulaması ve Rust backend için monorepo temeli.
 
-Depo boş bir GitHub deposu olarak başladı. Bu ilk kilometre taşı tasarım sistemini, onboarding akışını ve çalışan bir feed önizlemesini kurar. Backend, gerçek kimlik doğrulama ve gerçek zamanlı özellikler henüz yok.
+Depo boş bir GitHub deposu olarak başladı. Bu ilk kilometre taşı tasarım sistemini, onboarding akışını ve çalışan bir feed önizlemesini kurar. Neon üzerinde çekirdek PostgreSQL şeması ve Supabase Auth projesi mevcut; Rust API, gerçek kimlik doğrulama entegrasyonu ve gerçek zamanlı özellikler henüz yok.
 
 ## Şu an çalışanlar
 
@@ -16,10 +16,17 @@ Depo boş bir GitHub deposu olarak başladı. Bu ilk kilometre taşı tasarım s
 
 Feed içeriği `InMemoryFeedRepository` içindeki önizleme verisidir; gerçek kullanıcı veya sunucu verisi değildir. Beğeni, kaydetme ve yorumlar yalnızca uygulama oturumunda tutulur.
 
+## Altyapı
+
+- Neon `production` branch'inde çekirdek PostgreSQL şeması uygulandı: profil, medya, gönderi, yorum, beğeni, kaydetme ve takip.
+- Supabase Auth projesi kimlik doğrulama için ayrıldı; mobil ve API entegrasyonu henüz yapılmadı.
+- Cloudflare hesabı bağlı ancak R2 etkin değil; medya yükleme ve CDN yapılandırması henüz kurulmadı.
+- Ayrıntılar ve güvenlik sınırları `docs/INFRASTRUCTURE.md` içinde.
+
 ## Henüz olmayanlar
 
-- Gerçek kimlik doğrulama, profil ve hesap akışları.
-- Rust API, PostgreSQL, Redis, R2, WebSocket.
+- Gerçek kimlik doğrulama, profil ve hesap akışları; Supabase Auth ve API JWT doğrulaması dahil.
+- Rust API servisi, Redis, R2, WebSocket.
 - Mesajlaşma, bildirimler, hikâyeler, reels, arama, keşfet.
 - Agora veya Cloudflare RealtimeKit görüntülü görüşme.
 - FCM, Sentry, analitik.
@@ -31,7 +38,7 @@ Ayrıntılı sıra `docs/ROADMAP.md`, mimari `docs/ARCHITECTURE.md`, görsel dil
 
 ```text
 apps/mobile/       Flutter uygulaması
-services/api/      Rust API için ayrılmış alan (henüz kod yok)
+services/api/      Rust API alanı ve PostgreSQL migration'ları (servis henüz yok)
 docs/              Mimari, tasarım, yol haritası
 ```
 
@@ -86,4 +93,5 @@ Dio, Freezed ve secure storage, gerçek API ve kimlik doğrulama geldiğinde ekl
 
 - Adı geçen Frontend Design, UI UX Pro Max, Impeccable, Taste, Magic UI, 21st ve React Bits becerileri bu ortamda kurulu değildi; varmış gibi davranılmadı.
 - Görsel doğrulama widget testleri ve dar ekran kontrolüyle sınırlı. Cihaz üzerinde ekran görüntüsü alınmadı.
-- `services/api` henüz boş; Rust servisi bir sonraki backend aşamasında oluşturulacak.
+- `services/api` içinde çekirdek PostgreSQL migration'ı var; çalışan Rust servisi bir sonraki backend aşamasında oluşturulacak.
+- Neon şeması SQLx migration geçmişine işlenmedi; ilk servis eklenirken mevcut şemayı bozmadan migration yöntemi belirlenecek.
