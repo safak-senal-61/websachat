@@ -50,10 +50,13 @@ jobs:
       - name: Flutter Version
         run: flutter --version
 
+      - name: Setup Android SDK Tools
+        uses: android-actions/setup-android@v3
+
       - name: Setup Android SDK
         shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-37"
 
       - name: Accept Android Licenses
