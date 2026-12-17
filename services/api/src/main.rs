@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
@@ -12,14 +12,18 @@ mod auth;
 mod config;
 mod error;
 mod handlers;
+mod media;
+mod r2;
 
 use auth::SupabaseAuth;
 use config::Config;
+use r2::R2Client;
 
 #[derive(Clone)]
 struct AppState {
     pub(crate) db: sqlx::PgPool,
     pub(crate) auth: Arc<SupabaseAuth>,
+    pub(crate) r2: Option<Arc<R2Client>>,
 }
 
 #[tokio::main]
@@ -45,7 +49,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.supabase_jwt_issuer,
         config.supabase_jwt_audience,
     ));
-    let state = AppState { db, auth };
+    let r2 = match config.r2 {
+        Some(settings) => Some(Arc::new(
+            R2Client::new(
+                &settings.endpoint,
+                settings.bucket,
+                settings.region,
+                settings.access_key_id,
+                settings.secret_access_key,
+            )
+            .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?,
+        )),
+        None => None,
+    };
+    tracing::info!(media_storage = r2.is_some(), "media storage configured");
+
+    let state = AppState { db, auth, r2 };
     let app = build_router(state);
 
     let listener = TcpListener::bind(config.bind_addr).await?;
@@ -67,6 +86,10 @@ fn build_router(state: AppState) -> Router {
         )
         .route("/v1/profiles/{handle}", get(handlers::get_profile))
         .route("/v1/posts", post(handlers::create_post))
+        .route("/v1/media/upload-url", post(media::create_upload_url))
+        .route("/v1/media/{id}/complete", post(media::complete_upload))
+        .route("/v1/media/{id}/url", get(media::media_url))
+        .route("/v1/media/{id}", delete(media::delete_media))
         .with_state(state)
 }
 
@@ -90,6 +113,6 @@ mod tests {
             "https://example.supabase.co/auth/v1".to_string(),
             "authenticated".to_string(),
         ));
-        let _ = build_router(AppState { db, auth });
+        let _ = build_router(AppState { db, auth, r2: None });
     }
 }

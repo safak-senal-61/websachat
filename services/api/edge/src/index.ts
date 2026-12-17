@@ -7,6 +7,41 @@ interface Env {
   SUPABASE_URL: string;
   SUPABASE_JWT_AUDIENCE: string;
   CORS_ALLOWED_ORIGIN: string;
+  // Worker secrets/vars forwarded to the container; absent means media storage is off.
+  R2_ACCOUNT_ID?: string;
+  R2_ACCESS_KEY_ID?: string;
+  R2_SECRET_ACCESS_KEY?: string;
+  R2_BUCKET_NAME?: string;
+  R2_ENDPOINT?: string;
+  R2_REGION?: string;
+}
+
+const R2_ENV_KEYS = [
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET_NAME",
+  "R2_ENDPOINT",
+  "R2_REGION",
+] as const;
+
+function containerR2Env(env: Env): Record<string, string> {
+  const endpoint = env.R2_ENDPOINT || env.R2_ACCOUNT_ID;
+  if (!endpoint || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+    if (env.R2_ACCESS_KEY_ID || env.R2_SECRET_ACCESS_KEY || env.R2_BUCKET_NAME) {
+      console.warn("Incomplete R2 configuration; media storage stays disabled");
+    }
+    return {};
+  }
+
+  const values: Record<string, string> = {};
+  for (const key of R2_ENV_KEYS) {
+    const value = env[key];
+    if (value) {
+      values[key] = value;
+    }
+  }
+  return values;
 }
 
 const CONTAINER_PORT = 8080;
@@ -24,7 +59,7 @@ function corsHeaders(request: Request, env: Env): Headers {
   const origin = request.headers.get("origin");
   if (origin && env.CORS_ALLOWED_ORIGIN && origin === env.CORS_ALLOWED_ORIGIN) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
+    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-Id");
     headers.set("Access-Control-Max-Age", "3600");
     headers.set("Vary", "Origin");
@@ -110,6 +145,7 @@ export class ApiContainer extends DurableObject<Env> {
           DATABASE_URL: this.env.DATABASE_URL,
           SUPABASE_URL: this.env.SUPABASE_URL,
           SUPABASE_JWT_AUDIENCE: this.env.SUPABASE_JWT_AUDIENCE,
+          ...containerR2Env(this.env),
         },
       });
     }

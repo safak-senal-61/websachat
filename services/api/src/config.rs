@@ -6,6 +6,16 @@ pub struct Config {
     pub supabase_url: String,
     pub supabase_jwt_issuer: String,
     pub supabase_jwt_audience: String,
+    pub r2: Option<R2Settings>,
+}
+
+/// Server-side-only R2 settings. Deliberately not `Debug` so secrets cannot be logged.
+pub struct R2Settings {
+    pub endpoint: String,
+    pub bucket: String,
+    pub region: String,
+    pub access_key_id: String,
+    pub secret_access_key: String,
 }
 
 impl Config {
@@ -42,6 +52,58 @@ impl Config {
             supabase_url,
             supabase_jwt_issuer,
             supabase_jwt_audience,
+            r2: read_r2_settings()?,
         })
     }
+}
+
+/// R2 is optional so local runs without media storage still boot.
+/// Supplying any R2 variable makes the group required and validated.
+fn read_r2_settings() -> Result<Option<R2Settings>, String> {
+    let endpoint = optional_env("R2_ENDPOINT");
+    let account_id = optional_env("R2_ACCOUNT_ID");
+    let access_key_id = optional_env("R2_ACCESS_KEY_ID");
+    let secret_access_key = optional_env("R2_SECRET_ACCESS_KEY");
+    let bucket = optional_env("R2_BUCKET_NAME");
+    let region = optional_env("R2_REGION");
+
+    if endpoint.is_none()
+        && account_id.is_none()
+        && access_key_id.is_none()
+        && secret_access_key.is_none()
+        && bucket.is_none()
+        && region.is_none()
+    {
+        return Ok(None);
+    }
+
+    let endpoint = match (endpoint, account_id) {
+        (Some(endpoint), _) => endpoint,
+        (None, Some(account_id)) => format!("https://{account_id}.r2.cloudflarestorage.com"),
+        (None, None) => {
+            return Err(
+                "R2_ENDPOINT or R2_ACCOUNT_ID is required when R2 is configured".to_string(),
+            );
+        }
+    };
+
+    let access_key_id =
+        access_key_id.ok_or("R2_ACCESS_KEY_ID is required when R2 is configured".to_string())?;
+    let secret_access_key = secret_access_key
+        .ok_or("R2_SECRET_ACCESS_KEY is required when R2 is configured".to_string())?;
+
+    Ok(Some(R2Settings {
+        endpoint,
+        bucket: bucket.unwrap_or_else(|| "websachat-media".to_string()),
+        region: region.unwrap_or_else(|| "auto".to_string()),
+        access_key_id,
+        secret_access_key,
+    }))
+}
+
+fn optional_env(name: &str) -> Option<String> {
+    env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
