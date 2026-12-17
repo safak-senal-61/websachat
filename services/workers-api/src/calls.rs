@@ -152,6 +152,41 @@ async fn usage(ctx: &Ctx<'_>, config: &CallsConfig) -> Result<(Usage, Usage), Ap
     ))
 }
 
+#[derive(Serialize)]
+struct ProviderStatus {
+    configured: bool,
+    used_minutes: i64,
+}
+
+#[derive(Serialize)]
+struct CallStatus {
+    primary: Provider,
+    monthly_limit_minutes: i64,
+    agora: ProviderStatus,
+    realtimekit: ProviderStatus,
+}
+
+/// `GET /v1/calls/status`: which providers are configured and their usage.
+pub async fn call_status(ctx: &Ctx<'_>) -> Result<Reply, ApiError> {
+    ctx.user().await?;
+    let (agora, rtk) = usage(ctx, ctx.calls).await?;
+    Reply::json_pub(
+        200,
+        &CallStatus {
+            primary: ctx.calls.primary,
+            monthly_limit_minutes: ctx.calls.monthly_limit,
+            agora: ProviderStatus {
+                configured: agora.configured,
+                used_minutes: agora.used_minutes,
+            },
+            realtimekit: ProviderStatus {
+                configured: rtk.configured,
+                used_minutes: rtk.used_minutes,
+            },
+        },
+    )
+}
+
 /// `POST /v1/calls`: opens a new channel and returns the caller's credentials.
 pub async fn create_call(ctx: &Ctx<'_>) -> Result<Reply, ApiError> {
     let user_id = ctx.user().await?;

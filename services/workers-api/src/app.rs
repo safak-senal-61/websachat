@@ -155,6 +155,7 @@ async fn dispatch(
     Ok(match route {
         Route::Health => handlers::health(ctx).await?,
         Route::Feed => handlers::get_feed(ctx, feed_limit(url)?).await?,
+        Route::CallStatus => calls::call_status(ctx).await?,
         Route::CreateCall => calls::create_call(ctx).await?,
         Route::JoinCall(id) => calls::join_call(ctx, id.map_err(|_| BAD_URL)?).await?,
         Route::EndCall(id) => calls::end_call(ctx, id.map_err(|_| BAD_URL)?).await?,
