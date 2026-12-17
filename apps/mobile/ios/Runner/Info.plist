@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Görüntülü görüşme ve yayın için kameraya erişim gerekir.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sesli ve görüntülü görüşme için mikrofona erişim gerekir.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Bluetooth kulaklık kullanımı için gerekir.</string>
 </dict>
 </plist>

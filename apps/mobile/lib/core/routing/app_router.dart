@@ -1,12 +1,18 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
-import '../../features/calls/presentation/call_screen.dart';
+import '../../features/calls/presentation/calls_home_screen.dart';
+import '../../features/calls/presentation/room_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../auth/session_controller.dart';
 import '../theme/theme_controller.dart';
+
+final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
+  (ref) => GlobalKey<NavigatorState>(debugLabel: 'root'),
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(sharedPreferencesProvider);
@@ -14,6 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       preferences.getBool(onboardingCompleteKey) ?? false;
 
   final router = GoRouter(
+    navigatorKey: ref.watch(rootNavigatorKeyProvider),
     initialLocation: onboardingComplete ? '/feed' : '/onboarding',
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
@@ -23,7 +30,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/calls',
         redirect: (_, _) =>
             ref.read(sessionControllerProvider) == null ? '/login' : null,
-        builder: (_, _) => const CallScreen(),
+        builder: (_, _) => const CallsHomeScreen(),
+      ),
+      GoRoute(
+        path: '/room',
+        redirect: (_, _) =>
+            ref.read(sessionControllerProvider) == null ? '/login' : null,
+        builder: (_, _) => const RoomScreen(),
       ),
     ],
   );
