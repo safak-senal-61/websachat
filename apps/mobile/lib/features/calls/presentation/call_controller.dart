@@ -3,24 +3,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../data/call_engine.dart';
 import '../data/calls_repository.dart';
+import '../data/media_permissions.dart';
 import '../domain/call_credentials.dart';
+import '../domain/call_mode.dart';
 
-enum CallPhase { idle, connecting, active, ended, quotaExhausted, failed }
+enum CallPhase { idle, connecting, active, ended }
+
+enum CallFailure { none, permission, quota, invalidRoom, network, unavailable }
 
 class CallState {
   const CallState({
     this.phase = CallPhase.idle,
-    this.credentials,
+    this.failure = CallFailure.none,
+    this.room,
+    this.isHost = false,
     this.billedMinutes,
-    this.mediaReady = false,
   });
 
   final CallPhase phase;
-  final CallCredentials? credentials;
+  final CallFailure failure;
+  final RoomCode? room;
+  final bool isHost;
   final int? billedMinutes;
 
-  /// False while only credentials were issued and no media SDK joined.
-  final bool mediaReady;
+  /// Broadcast audience members only watch.
+  bool get isAudience => room?.mode == CallMode.broadcast && !isHost;
 }
 
 final callControllerProvider = NotifierProvider<CallController, CallState>(
@@ -28,54 +35,118 @@ final callControllerProvider = NotifierProvider<CallController, CallState>(
 );
 
 class CallController extends Notifier<CallState> {
+  CallEngine? _engine;
+
+  /// The running engine, for the room screen's video views and controls.
+  CallEngine? get engine => _engine;
+
   @override
   CallState build() => const CallState();
 
-  Future<void> start() => _open((repo) => repo.start());
+  /// Opens a new room as host.
+  Future<void> host(CallMode mode) =>
+      _open(mode: mode, isHost: true, request: (repo) => repo.start());
 
-  Future<void> join(String channel) => _open((repo) => repo.join(channel));
+  /// Joins an existing room.
+  Future<void> join(RoomCode room) => _open(
+    mode: room.mode,
+    isHost: false,
+    request: (repo) => repo.join(room.channel),
+  );
 
-  Future<void> _open(
-    Future<CallCredentials> Function(CallsRepository) request,
-  ) async {
-    state = const CallState(phase: CallPhase.connecting);
+  Future<void> _open({
+    required CallMode mode,
+    required bool isHost,
+    required Future<CallCredentials> Function(CallsRepository) request,
+  }) async {
+    if (state.phase == CallPhase.connecting ||
+        state.phase == CallPhase.active) {
+      return;
+    }
+    state = CallState(phase: CallPhase.connecting, isHost: isHost);
+    final audience = mode == CallMode.broadcast && !isHost;
     try {
+      final granted = await ref
+          .read(mediaPermissionsProvider)
+          .request(video: mode.hasVideo && !audience);
+      if (!granted && !audience) {
+        state = const CallState(failure: CallFailure.permission);
+        return;
+      }
       final credentials = await request(ref.read(callsRepositoryProvider));
-      var mediaReady = true;
+      final engine = ref
+          .read(callEngineFactoryProvider)
+          .create(credentials.provider);
+      _engine = engine;
       try {
-        await ref.read(callEngineProvider).join(credentials);
-      } on CallEngineUnavailable {
-        mediaReady = false;
+        await engine.join(
+          credentials,
+          mode,
+          publish: !audience,
+          displayName: 'Websachat',
+        );
+      } on Object {
+        _engine = null;
+        await engine.leave();
+        // Release the server-side session we just opened.
+        await _safeEnd(credentials.channel);
+        state = const CallState(failure: CallFailure.unavailable);
+        return;
       }
       state = CallState(
         phase: CallPhase.active,
-        credentials: credentials,
-        mediaReady: mediaReady,
+        room: RoomCode(mode, credentials.channel),
+        isHost: isHost,
       );
     } on ApiException catch (error) {
       state = CallState(
-        phase: error.isQuotaExhausted
-            ? CallPhase.quotaExhausted
-            : CallPhase.failed,
+        failure: error.isQuotaExhausted
+            ? CallFailure.quota
+            : error.status == 404 || error.status == 400
+            ? CallFailure.invalidRoom
+            : CallFailure.network,
       );
     } on Object {
-      state = const CallState(phase: CallPhase.failed);
+      state = const CallState(failure: CallFailure.network);
     }
   }
+
+  Future<void> toggleMic() async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.setMic(!engine.state.value.micOn);
+  }
+
+  Future<void> toggleCamera() async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.setCamera(!engine.state.value.cameraOn);
+  }
+
+  Future<void> switchCamera() async => _engine?.switchCamera();
 
   Future<void> end() async {
-    final credentials = state.credentials;
-    if (credentials == null) return;
-    await ref.read(callEngineProvider).leave();
+    final room = state.room;
+    final engine = _engine;
+    _engine = null;
+    await engine?.leave();
+    final minutes = room == null ? null : await _safeEnd(room.channel);
+    state = CallState(phase: CallPhase.ended, billedMinutes: minutes);
+  }
+
+  Future<int?> _safeEnd(String channel) async {
     try {
-      final minutes = await ref
-          .read(callsRepositoryProvider)
-          .end(credentials.channel);
-      state = CallState(phase: CallPhase.ended, billedMinutes: minutes);
+      return await ref.read(callsRepositoryProvider).end(channel);
     } on Object {
-      state = const CallState(phase: CallPhase.ended);
+      return null;
     }
   }
 
-  void reset() => state = const CallState();
+  void reset() {
+    if (state.phase == CallPhase.connecting ||
+        state.phase == CallPhase.active) {
+      return;
+    }
+    state = const CallState();
+  }
 }

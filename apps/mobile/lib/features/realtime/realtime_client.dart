@@ -32,12 +32,18 @@ class RealtimeClient {
 
   final Future<String?> Function() tokenProvider;
   final _messages = StreamController<RealtimeMessage>.broadcast();
+  final _undelivered = StreamController<String>.broadcast();
   final _pending = <String, Completer<Map<String, bool>>>{};
   WebSocket? _socket;
   bool _closed = false;
   int _attempt = 0;
 
   Stream<RealtimeMessage> get messages => _messages.stream;
+
+  /// Recipient ids whose last message found no open socket.
+  Stream<String> get undelivered => _undelivered.stream;
+
+  bool get isConnected => _socket != null;
 
   Future<void> connect() async {
     while (!_closed) {
@@ -96,6 +102,8 @@ class RealtimeClient {
             payload: json['payload'],
           ),
         );
+      case 'undelivered':
+        _undelivered.add(json['to'] as String);
       case 'presence':
         final online = (json['online'] as Map<String, dynamic>).map(
           (key, value) => MapEntry(key, value == true),
@@ -108,5 +116,6 @@ class RealtimeClient {
     _closed = true;
     await _socket?.close();
     await _messages.close();
+    await _undelivered.close();
   }
 }
