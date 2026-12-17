@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "services/api/**"
+      - "services/core/**"
       - ".github/workflows/api-ci.yml"
   pull_request:
     paths:
       - "services/api/**"
+      - "services/core/**"
       - ".github/workflows/api-ci.yml"
   workflow_dispatch:
 
@@ -20,47 +22,54 @@ permissions:
   contents: read
 
 jobs:
+  core:
+    name: core tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/core
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
   rust:
-    name: rust check + tests
+    name: axum api check + tests
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: services/api
     steps:
       - uses: actions/checkout@v4
-
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: services/api
-
-      - name: Formatting
-        run: cargo fmt --all -- --check
-
-      - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-
-      - name: Tests
-        run: cargo test --locked
-
-      - name: Release build
-        run: cargo build --release --locked
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
 
   docker:
-    name: docker image build
+    name: docker image build (fallback server)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: docker/setup-buildx-action@v3
-
       - name: Build production image
         uses: docker/build-push-action@v6
         with:
-          context: services/api
+          context: services
+          file: services/api/Dockerfile
           push: false
           load: false
           tags: websachat-api:ci

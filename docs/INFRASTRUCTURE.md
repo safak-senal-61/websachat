@@ -51,6 +51,7 @@ Medya API'si (presigned yükleme/indirme, `media_assets` kaydı, sahiplik kontro
 - Rust API'nin ilk dilimi yazıldı ve derlendi; health, feed, profil ve metin gönderisi uçları var. Yerel API canlı Neon'e bağlanarak health ve feed istekleri doğrulandı; production deployment yok.
 - Redis yönetilen bir servis olarak bağlı değil.
 - R2 bucket'ı hazır; medya API'si kodlandı, canlı R2 doğrulaması erişim anahtarı eklenince yapılacak.
-- Workers Paid aboneliği yok; Containers deploy'u plan yükseltmesi ve secret'lar tamamlanmadan çalıştırılamaz.
+- Workers Paid aboneliği yok ve gerekmiyor: API, Workers Free üzerinde Rust/WASM olarak çalışıyor (`websachat-api.websachat.workers.dev`). Ayrıntı: `docs/WORKERS_MIGRATION.md`.
+- Supabase Auth ile gerçek token kullanılarak Worker üzerinde uçtan uca test edildi (test kullanıcısı silindi).
 - Supabase Auth ile mobil giriş akışı yok; API tarafında JWKS/JWT doğrulaması kodlandı ancak projede auth kullanıcısı olmadığı için gerçek token ile uçtan uca test edilmedi.
 - Neon şeması SQLx migration geçmişiyle işaretlenmedi; migration runner eklenirken mevcut şemayı bozmadan uygulama yöntemi netleştirilecek. Şema dosyası kaynak kabul edilerek ilerlenmeli, körlemesine yeniden çalıştırılmamalı.

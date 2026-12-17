@@ -2355,16 +2355,28 @@ dependencies = [
  "axum",
  "chrono",
  "dotenvy",
- "hmac",
  "jsonwebtoken",
  "reqwest",
  "serde",
  "serde_json",
- "sha2",
  "sqlx",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "uuid",
+ "websachat-core",
+]
+
+[[package]]
+name = "websachat-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2",
  "uuid",
 ]
 

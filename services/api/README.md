@@ -1,6 +1,6 @@
 # Websachat API
 
-Rust/Axum API ve PostgreSQL migration alanı.
+Rust/Axum API ve PostgreSQL migration alanı. Üretim API'si artık `services/workers-api` (Cloudflare Workers, WASM); bu sürüm Docker ile çalışan yedek yoldur. Ortak mantık `services/core` içindedir.
 
 Neon üzerinde çekirdek uygulama şeması uygulandı. Kimlik doğrulama Supabase Auth tarafından yönetilir; API, Supabase JWKS üzerinden ES256 JWT doğrular. Cloudflare R2'de `websachat-media` bucket'ı ve bucket CORS politikası oluşturuldu, ancak medya presigned upload endpoint'i henüz yok.
 

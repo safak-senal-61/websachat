@@ -1,84 +1,63 @@
-# Cloudflare deployment runbook
+# Cloudflare Workers dağıtım runbook'u (Workers Free, Rust + WASM)
 
-Bu belge production deployment için gerekenleri sırayla listeler. Değerler repoda tutulmaz; komutlar da değer istemez.
+API, `services/workers-api` altındaki Rust/WASM Worker olarak çalışır. Kredi kartı gerekmez. Axum sürümü (`services/api`) Docker ile çalışan yedek yol olarak durur.
 
-## Ön koşullar
+## Mimari
 
-- **Workers Paid planı.** Containers bu planda çalışır. Hesapta şu an yalnızca `R2 Paid` aboneliği var; plan yükseltilmeden `wrangler deploy` container ayağa kaldıramaz.
-- **R2 S3 erişim anahtarı.** `websachat-media` bucket'ına Object Read+Write ile sınırlı hesap token'ı (`websachat-media-r2-s3`) oluşturuldu. S3 access key id = token id, secret = token değerinin SHA-256 hex özeti. Değerler repoda yok; presigned PUT/GET/HEAD/DELETE R2'ye karşı doğrulandı.
-- **Veritabanı.** `DATABASE_URL` (Neon) ve `SUPABASE_URL` erişilebilir olmalı. Container health check `select 1` çalıştırdığı için DB yoksa container sağlıklı sayılmaz.
-- **Adres.** Hesapta zone yok. `workers.dev` alt alan adı `websachat` olarak oluşturuldu; deploy sonrası adres `https://websachat-edge.websachat.workers.dev` olur.
+- Worker: `websachat-api` (https://websachat-api.websachat.workers.dev)
+- Veritabanı: mevcut Neon, HTTPS (`/sql`) üzerinden. TCP yok.
+- Kimlik: Supabase Auth; ES256 JWT, JWKS ile doğrulanır (imza, exp, iss, aud).
+- Medya: R2 `websachat-media`; istemci dosyayı presigned URL ile doğrudan R2'ye yükler, Worker dosya taşımaz.
 
-## Gizli değerlerin yerleri
+## Gizli değerler
 
-Worker secret (container'a `ctx.container.start({env})` ile aktarılır):
+Hiçbiri repoda tutulmaz.
 
-| Secret | Kaynak |
-| --- | --- |
-| `DATABASE_URL` | Neon bağlantı dizesi |
-| `SUPABASE_URL` | Supabase proje URL'i |
-| `SUPABASE_JWT_AUDIENCE` | Genelde `authenticated` |
-| `R2_ACCOUNT_ID` | Cloudflare hesap kimliği |
-| `R2_ACCESS_KEY_ID` | R2 API token |
-| `R2_SECRET_ACCESS_KEY` | R2 API token |
-| `R2_BUCKET_NAME` | `websachat-media` |
-| `R2_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `R2_REGION` | `auto` |
+| Ad | Tür | Kaynak |
+|---|---|---|
+| `DATABASE_URL` | secret | Neon bağlantı dizesi (pooler) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | R2 S3 API token'ı |
+| `R2_ACCOUNT_ID` | var | Cloudflare hesap kimliği |
+| `SUPABASE_URL`, `SUPABASE_JWT_AUDIENCE` | var | `wrangler.jsonc` |
+| `CORS_ALLOWED_ORIGINS` | var | Web istemci kaynakları, virgülle ayrılmış. Boş = hiçbir tarayıcı kaynağına izin yok. Mobil (Flutter) CORS gerektirmez. |
 
-Worker değişkeni (`wrangler.jsonc` içindeki `vars`): `CORS_ALLOWED_ORIGIN`. Boş bırakılırsa CORS başlığı hiç yazılmaz; Pages/web origin'i buraya girilmeli.
+Service role anahtarı hiçbir yerde kullanılmaz.
 
-`R2_*` grubu eksikse API açılır ama medya uçları `503` döner. Grup yarım doldurulursa container başlamaz; edge tarafı bu durumda R2 değişkenlerini hiç geçirmez ve uyarı loglar.
-
-## Adımlar
+## Yerel geliştirme
 
 ```bash
-cd services/api
+cd services/workers-api
+cp .dev.vars.example .dev.vars   # değerleri doldur
+cargo install worker-build --locked
+npx wrangler dev                 # Node >= 22 gerekir
+BASE=http://localhost:8787 TOKEN_DIR=... tests/smoke.sh
+```
 
-# 1) Kimlik (CI'da CLOUDFLARE_API_TOKEN ortam değişkeni kullanılabilir)
-npx wrangler login
+Not: `wrangler dev` R2 binding'ini yerelde simüle eder; presigned URL ise gerçek R2'ye gider. Bu yüzden `complete` adımı yerelde 409 verir; tam akış dağıtılmış Worker üzerinde test edilir.
 
-# 2) Secret'lar (her komut değeri gizli olarak sorar)
+## GitHub Actions ile dağıtım
+
+1. Repo ayarlarında Secrets ekle: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit yetkisi), `CLOUDFLARE_ACCOUNT_ID`.
+2. Worker secret'larını bir kez yaz (CI bunları değiştirmez):
+
+```bash
+cd services/workers-api
 npx wrangler secret put DATABASE_URL
-npx wrangler secret put SUPABASE_URL
-npx wrangler secret put SUPABASE_JWT_AUDIENCE
-npx wrangler secret put R2_ACCOUNT_ID
 npx wrangler secret put R2_ACCESS_KEY_ID
 npx wrangler secret put R2_SECRET_ACCESS_KEY
-npx wrangler secret put R2_BUCKET_NAME
-npx wrangler secret put R2_ENDPOINT
-npx wrangler secret put R2_REGION
-
-# 3) Deploy
-npx wrangler deploy
 ```
+
+3. `main` dalına push veya Actions > workers-api > Run workflow (deploy işaretli). Workflow: fmt, native test, wasm clippy, `worker-build --release`, boyut kontrolü, `wrangler deploy`.
+4. `wrangler.jsonc` içindeki `CORS_ALLOWED_ORIGINS` değerini gerçek web kaynağına ayarla.
 
 ## Doğrulama
 
 ```bash
-curl -sS https://<API_HOST>/health
+curl https://websachat-api.websachat.workers.dev/health
 # {"status":"ok","database":"up"}
-
-# Yetkilendirilmiş yükleme akışı (TOKEN: Supabase erişim token'ı)
-curl -sS -X POST https://<API_HOST>/v1/media/upload-url \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"mime_type":"image/png","byte_size":12345}'
-
-# Dönen upload_url'e dosyayı, dönen content-type başlığıyla PUT et, sonra:
-curl -sS -X POST https://<API_HOST>/v1/media/<MEDIA_ID>/complete -H "Authorization: Bearer $TOKEN"
-curl -sS https://<API_HOST>/v1/media/<MEDIA_ID>/url -H "Authorization: Bearer $TOKEN"
 ```
 
-Beklenen davranış: `complete` gerçek boyut/tür beyanla uyuşmazsa `422` döner ve kayıt `failed` olur; yayındaki gönderiye bağlı medya `DELETE` ile silinmez.
+## Geri alma ve yedek yol
 
-## CI
-
-`.github/workflows/api-ci.yml` her PR'da `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, release build ve Docker image build çalıştırır. Deploy iş akışı bilerek eklenmedi: repo secret'ları ve plan yükseltmesi tamamlanmadan çalıştırmak yanıltıcı olur.
-
-## Geri alma
-
-```bash
-npx wrangler deployments list
-npx wrangler rollback
-```
-
-Secret'lar deploy'dan bağımsızdır; geri alma veritabanı veya R2 içeriğini etkilemez.
+- Önceki sürüm: `npx wrangler rollback`.
+- Klasik sunucu: `docker build -f services/api/Dockerfile services` ile Axum imajı; aynı uç noktalar, aynı JSON.

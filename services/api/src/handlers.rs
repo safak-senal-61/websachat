@@ -3,18 +3,17 @@ use axum::{
     extract::{Path, Query, State},
     http::HeaderMap,
 };
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sqlx::Row;
-use uuid::Uuid;
+use websachat_core::{
+    dto::{
+        CreatePostRequest, FeedAuthorDto, FeedPostDto, HealthResponse, PostDto, ProfileDto,
+        UpsertProfileRequest,
+    },
+    validation,
+};
 
 use crate::{AppState, error::AppError};
-
-#[derive(Serialize)]
-pub struct HealthResponse {
-    status: &'static str,
-    database: &'static str,
-}
 
 pub async fn health(State(state): State<AppState>) -> Result<Json<HealthResponse>, AppError> {
     sqlx::query_scalar::<_, i32>("select 1")
@@ -28,54 +27,6 @@ pub async fn health(State(state): State<AppState>) -> Result<Json<HealthResponse
     }))
 }
 
-#[derive(Serialize)]
-pub struct ProfileDto {
-    id: Uuid,
-    handle: String,
-    display_name: String,
-    bio: Option<String>,
-    is_private: bool,
-}
-
-#[derive(Serialize)]
-pub struct FeedAuthorDto {
-    id: Uuid,
-    handle: String,
-    display_name: String,
-}
-
-#[derive(Serialize)]
-pub struct FeedPostDto {
-    id: Uuid,
-    caption: Option<String>,
-    visibility: String,
-    created_at: DateTime<Utc>,
-    author: FeedAuthorDto,
-    like_count: i64,
-    comment_count: i64,
-}
-
-#[derive(Serialize)]
-pub struct PostDto {
-    id: Uuid,
-    caption: String,
-    visibility: String,
-    created_at: DateTime<Utc>,
-}
-
-#[derive(Deserialize)]
-pub struct UpsertProfileRequest {
-    handle: String,
-    display_name: String,
-    bio: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub struct CreatePostRequest {
-    caption: String,
-    visibility: Option<String>,
-}
-
 #[derive(Deserialize)]
 pub struct FeedQuery {
     limit: Option<i64>,
@@ -85,7 +36,7 @@ pub async fn get_feed(
     State(state): State<AppState>,
     Query(query): Query<FeedQuery>,
 ) -> Result<Json<Vec<FeedPostDto>>, AppError> {
-    let limit = query.limit.unwrap_or(20).clamp(1, 50);
+    let limit = validation::feed_limit(query.limit);
     let rows = sqlx::query(
         r#"
         select
@@ -170,25 +121,9 @@ pub async fn upsert_me(
     Json(payload): Json<UpsertProfileRequest>,
 ) -> Result<Json<ProfileDto>, AppError> {
     let user_id = state.auth.verify_bearer(&headers).await?;
-    let handle = normalize_handle(&payload.handle)?;
-    let display_name = payload.display_name.trim();
-    if display_name.is_empty() || display_name.chars().count() > 80 {
-        return Err(AppError::Validation(
-            "Görünen ad 1 ile 80 karakter arasında olmalı.",
-        ));
-    }
-    let bio = payload
-        .bio
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    if bio
-        .as_ref()
-        .is_some_and(|value| value.chars().count() > 300)
-    {
-        return Err(AppError::Validation(
-            "Biyografi en fazla 300 karakter olabilir.",
-        ));
-    }
+    let handle = validation::normalize_handle(&payload.handle)?;
+    let display_name = validation::validate_display_name(&payload.display_name)?;
+    let bio = validation::normalize_bio(payload.bio)?;
 
     let row = sqlx::query(
         r#"
@@ -219,16 +154,8 @@ pub async fn create_post(
     Json(payload): Json<CreatePostRequest>,
 ) -> Result<Json<PostDto>, AppError> {
     let user_id = state.auth.verify_bearer(&headers).await?;
-    let caption = payload.caption.trim();
-    if caption.is_empty() || caption.chars().count() > 2200 {
-        return Err(AppError::Validation(
-            "Gönderi metni 1 ile 2200 karakter arasında olmalı.",
-        ));
-    }
-    let visibility = payload.visibility.unwrap_or_else(|| "public".to_string());
-    if !matches!(visibility.as_str(), "public" | "followers" | "private") {
-        return Err(AppError::Validation("Geçersiz görünürlük değeri."));
-    }
+    let caption = validation::validate_caption(&payload.caption)?;
+    let visibility = validation::normalize_visibility(payload.visibility)?;
 
     let profile_exists =
         sqlx::query_scalar::<_, bool>("select exists(select 1 from profiles where id = $1)")
@@ -281,36 +208,4 @@ fn map_unique_violation(error: sqlx::Error) -> AppError {
         return AppError::Conflict("Bu kullanıcı adı zaten kullanılıyor.");
     }
     AppError::internal(error)
-}
-
-fn normalize_handle(value: &str) -> Result<String, AppError> {
-    let handle = value.trim();
-    let valid_length = (3..=30).contains(&handle.len());
-    let valid_chars = handle
-        .bytes()
-        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
-    if !valid_length || !valid_chars {
-        return Err(AppError::Validation(
-            "Kullanıcı adı 3-30 karakter olmalı; yalnızca küçük harf, rakam ve alt çizgi içermeli.",
-        ));
-    }
-    Ok(handle.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::normalize_handle;
-
-    #[test]
-    fn normalizes_valid_handle() {
-        assert_eq!(normalize_handle("  deniz_42 ").unwrap(), "deniz_42");
-    }
-
-    #[test]
-    fn rejects_invalid_handles() {
-        assert!(normalize_handle("ab").is_err());
-        assert!(normalize_handle("Deniz").is_err());
-        assert!(normalize_handle("deniz-42").is_err());
-        assert!(normalize_handle("deniz 42").is_err());
-    }
 }

@@ -11,82 +11,17 @@ use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
 };
-use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use uuid::Uuid;
+use websachat_core::{
+    dto::{CreateUploadRequest, MediaAssetDto, MediaUrlDto, UploadTicket},
+    validation::{normalize_mime, validate_upload},
+};
 
 use crate::{AppState, error::AppError, r2::R2Error};
 
-const MIB: i64 = 1024 * 1024;
 const UPLOAD_URL_TTL_SECONDS: u64 = 600;
 const DOWNLOAD_URL_TTL_SECONDS: u64 = 300;
-
-struct MimeRule {
-    extension: &'static str,
-    max_bytes: i64,
-}
-
-fn mime_rule(mime: &str) -> Option<MimeRule> {
-    let (extension, max_bytes) = match mime {
-        "image/jpeg" => ("jpg", 10 * MIB),
-        "image/png" => ("png", 10 * MIB),
-        "image/webp" => ("webp", 10 * MIB),
-        "image/heic" => ("heic", 15 * MIB),
-        "image/avif" => ("avif", 10 * MIB),
-        "video/mp4" => ("mp4", 100 * MIB),
-        "video/quicktime" => ("mov", 100 * MIB),
-        "video/webm" => ("webm", 100 * MIB),
-        "audio/mpeg" => ("mp3", 25 * MIB),
-        "audio/mp4" => ("m4a", 25 * MIB),
-        "audio/aac" => ("aac", 25 * MIB),
-        "audio/ogg" => ("ogg", 25 * MIB),
-        "audio/wav" => ("wav", 25 * MIB),
-        _ => return None,
-    };
-
-    Some(MimeRule {
-        extension,
-        max_bytes,
-    })
-}
-
-fn normalize_mime(value: &str) -> String {
-    value
-        .split(';')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_ascii_lowercase()
-}
-
-#[derive(Deserialize)]
-pub struct CreateUploadRequest {
-    mime_type: String,
-    byte_size: i64,
-}
-
-#[derive(Serialize)]
-pub struct UploadTicket {
-    media_id: Uuid,
-    upload_url: String,
-    method: &'static str,
-    headers: BTreeMap<String, String>,
-    expires_in: u64,
-}
-
-#[derive(Serialize)]
-pub struct MediaAssetDto {
-    id: Uuid,
-    status: String,
-    mime_type: String,
-    byte_size: i64,
-}
-
-#[derive(Serialize)]
-pub struct MediaUrlDto {
-    url: String,
-    expires_in: u64,
-}
 
 pub async fn create_upload_url(
     State(state): State<AppState>,
@@ -97,18 +32,7 @@ pub async fn create_upload_url(
     let r2 = state.r2.as_ref().ok_or(AppError::Unavailable)?;
 
     let mime_type = normalize_mime(&payload.mime_type);
-    let rule = mime_rule(&mime_type).ok_or(AppError::Validation(
-        "Desteklenmeyen dosya türü. Yalnızca görsel, video ve ses dosyaları yüklenebilir.",
-    ))?;
-
-    if payload.byte_size <= 0 {
-        return Err(AppError::Validation("Dosya boyutu sıfırdan büyük olmalı."));
-    }
-    if payload.byte_size > rule.max_bytes {
-        return Err(AppError::Validation(
-            "Dosya boyutu bu tür için izin verilen sınırı aşıyor.",
-        ));
-    }
+    let rule = validate_upload(&mime_type, payload.byte_size)?;
 
     let profile_exists =
         sqlx::query_scalar::<_, bool>("select exists(select 1 from profiles where id = $1)")
@@ -374,30 +298,4 @@ async fn mark_failed(state: &AppState, media_id: Uuid) -> Result<(), AppError> {
         .await
         .map_err(AppError::internal)?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{mime_rule, normalize_mime};
-
-    #[test]
-    fn normalizes_mime_with_parameters() {
-        assert_eq!(normalize_mime("Image/PNG; charset=binary"), "image/png");
-    }
-
-    #[test]
-    fn rejects_executable_types() {
-        assert!(mime_rule("application/x-msdownload").is_none());
-        assert!(mime_rule("text/html").is_none());
-    }
-
-    #[test]
-    fn accepts_images_and_limits_video() {
-        let image = mime_rule("image/png").expect("png should be allowed");
-        assert_eq!(image.extension, "png");
-        assert_eq!(image.max_bytes, 10 * 1024 * 1024);
-
-        let video = mime_rule("video/mp4").expect("mp4 should be allowed");
-        assert_eq!(video.max_bytes, 100 * 1024 * 1024);
-    }
 }
