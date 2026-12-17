@@ -50,9 +50,23 @@ jobs:
       - name: Flutter Version
         run: flutter --version
 
+      - name: Setup Android SDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-37"
+
+      - name: Accept Android Licenses
+        shell: bash
+        run: yes | flutter doctor --android-licenses
+
       - name: Install Dependencies
         working-directory: ${{ steps.find.outputs.project_dir }}
         run: flutter pub get
+
+      - name: Analyze
+        working-directory: ${{ steps.find.outputs.project_dir }}
+        run: flutter analyze
 
       - name: Build Release APK
         working-directory: ${{ steps.find.outputs.project_dir }}

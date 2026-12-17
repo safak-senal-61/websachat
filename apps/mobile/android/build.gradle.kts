@@ -5,6 +5,11 @@ allprojects {
     }
 }
 
+// Agora's Android module reads compileSdkVersion from the root project and
+// falls back to 31 when it is absent, which is too low for its AndroidX
+// dependencies. Keep all plugin modules aligned with the app's compileSdk.
+rootProject.extensions.extraProperties.set("compileSdkVersion", 37)
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")
