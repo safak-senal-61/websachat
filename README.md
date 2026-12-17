@@ -10,8 +10,8 @@ Bu depo şu anda production-ready bir sosyal platform değil. Çalışan bir tem
 | --- | --- | --- |
 | Flutter temel ve tema | Çalışıyor | Açık/koyu/sistem teması, kalıcı tercih, Manrope + Fraunces |
 | Onboarding | Çalışıyor | Üç sayfalı tanıtım ve atlama |
-| Giriş | Kısmi | Supabase e-posta/parola girişi var; ana navigasyona tam bağlı değil |
-| Kayıt / şifre sıfırlama | Yok | Roadmap'te Faz 2 |
+| Giriş | Kısmi | Supabase e-posta/parola girişi ve feed yönlendirmesi var; auth gate yok |
+| Kayıt / şifre sıfırlama | Kısmi | Supabase kayıt ve sıfırlama istekleri bağlı; canlı e-posta/oturum doğrulaması bekliyor |
 | Feed | Kısmi | Önizleme verisiyle beğeni, kaydetme ve yorum; gerçek API değil |
 | Görüşmeler | Kısmi | Agora/RealtimeKit, sesli/görüntülü/yayın, oda kodu, gelen arama |
 | Mesajlaşma / sosyal grafik | Yok | Roadmap'te Faz 3-4 |
@@ -26,6 +26,7 @@ Bu depo şu anda production-ready bir sosyal platform değil. Çalışan bir tem
 
 - Üç sayfalı onboarding ve atlama.
 - Supabase e-posta/parola girişi, oturum saklama ve token yenileme.
+- Kayıt ve şifre sıfırlama ekranları; Supabase signup ve recover çağrıları.
 - Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme. Veriler yereldir.
 - Tema seçimi ve cihazda kalıcılık.
 - Agora ve Cloudflare RealtimeKit sağlayıcı adaptörleri.
@@ -53,7 +54,7 @@ Supabase JWKS/JWT doğrulaması, R2 presigned medya akışı ve Agora/RealtimeKi
 
 ## Henüz olmayanlar
 
-- Kayıt, e-posta doğrulama, şifre sıfırlama ve onboarding hesap adımları.
+- E-posta doğrulama, şifre yenileme sonrası ekran ve onboarding hesap adımları.
 - Beş bölümlü ana navigasyon; keşfet, canlı, sohbet, mesajlar ve profil.
 - Gerçek feed, takip, arkadaşlık, arama ve profil API'leri.
 - DM, grup sohbeti, bildirimler ve FCM/APNs.

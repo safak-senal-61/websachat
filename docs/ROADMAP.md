@@ -11,7 +11,7 @@
 
 ## 1. Yönetici özeti
 
-Websachat bugün çalışan bir monorepo temeline sahip: Flutter uygulamasında onboarding, Supabase e-posta/parola girişi, önizleme feed'i, Agora/RealtimeKit tabanlı sesli-görüntülü görüşme akışı ve gelen arama katmanı var. Rust tarafında Cloudflare Worker üzerinde health, feed, profil, gönderi, R2 medya ve çağrı uçları çalışıyor; Axum servisi yedek yol olarak duruyor. Android release APK/AAB build'i GitHub Actions üzerinde başarıyla üretiliyor.
+Websachat bugün çalışan bir monorepo temeline sahip: Flutter uygulamasında onboarding, Supabase e-posta/parola girişi, kayıt ve şifre sıfırlama ekranları, önizleme feed'i, Agora/RealtimeKit tabanlı sesli-görüntülü görüşme akışı ve gelen arama katmanı var. Rust tarafında Cloudflare Worker üzerinde health, feed, profil, gönderi, R2 medya ve çağrı uçları çalışıyor; Axum servisi yedek yol olarak duruyor. Android release APK/AAB build'i GitHub Actions üzerinde başarıyla üretiliyor.
 
 Master brief'teki 148 ekranlık ürün, sosyal grafik, DM, canlı yayın, sesli odalar, eşleştirme, cüzdan/VIP/hediye, moderasyon ve admin paneli henüz yok. Mevcut uygulama bir ürün iskeleti ve çalışan görüşme dilimidir; production-ready sosyal platform değildir.
 
@@ -30,6 +30,7 @@ Master brief'teki 148 ekranlık ürün, sosyal grafik, DM, canlı yayın, sesli 
 
 - [x] Üç sayfalı tanıtım/onboarding ve atlama akışı.
 - [x] Supabase e-posta/parola giriş ekranı ve oturum saklama.
+- [ ] Kayıt ve şifre sıfırlama ekranları — kısmi: Supabase signup/recover çağrıları bağlı; canlı doğrulama bekliyor.
 - [x] Erişim tokenı yenileme ve korumalı API istemcisi.
 - [x] Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme (yerel veri).
 - [x] Açık/koyu/sistem teması ve tema tercihinin kalıcılığı.
@@ -97,15 +98,15 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### Faz 2 — Kimlik, kayıt ve onboarding
 
-- [ ] Kayıt ekranı ve Supabase kayıt akışı.
+- [ ] Kayıt ekranı ve Supabase kayıt akışı — kısmi: ekran ve signup çağrısı var; canlı oturum doğrulaması bekliyor.
 - [ ] E-posta kodu göndermeden çalışan kayıt; doğrulama sonraki faza bayraklı.
-- [ ] Şifremi unuttum ve şifre sıfırlama.
+- [ ] Şifremi unuttum ve şifre sıfırlama — kısmi: ekran ve recover çağrısı var; e-posta teslimi Supabase ayarına bağlı.
 - [ ] Kullanıcı adı, doğum tarihi, ilgi alanları, cinsiyet/tercih adımları.
 - [ ] Profil fotoğrafı ve izin onboarding'i.
 - [ ] Kayıt sonrası oturumun güvenli saklanması ve yönlendirme.
 - [ ] Giriş ekranının onboarding ve ana navigasyona bağlanması.
 - [ ] Hesap silme ve çıkış akışları.
-- [ ] Auth hata, yükleme ve doğrulama durumları.
+- [ ] Auth hata, yükleme ve doğrulama durumları — kısmi: giriş/kayıt/sıfırlama formlarında temel doğrulama ve hata gösterimi var.
 
 ### Faz 3 — Keşfet, profil ve sosyal grafik
 
@@ -189,12 +190,12 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 - [ ] 1 Splash — kısmi: platform launch ekranı var, markalı Flutter splash yok.
 - [x] 2 Tanıtım — üç sayfalı onboarding çalışıyor.
-- [ ] 3 Kayıt
-- [x] 4 Giriş — Supabase e-posta/parola girişi var; ana navigasyona bağlantı ve kayıt akışı yok.
+- [ ] 3 Kayıt — kısmi: Supabase kayıt ekranı ve signup çağrısı var; canlı doğrulama bekliyor.
+- [x] 4 Giriş — Supabase e-posta/parola girişi var; auth gate ve onboarding bağlantısı yok.
 - [ ] 5 Telefon doğrulama
 - [ ] 6 E-posta doğrulama
 - [ ] 7 Şifre oluşturma
-- [ ] 8 Şifremi unuttum
+- [ ] 8 Şifremi unuttum — kısmi: ekran ve recover çağrısı var; e-posta teslimi yapılandırılmalı.
 - [ ] 9 Doğum tarihi
 - [ ] 10 Kullanıcı adı
 - [ ] 11 Profil fotoğrafı
@@ -368,7 +369,7 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ## 7. Backend modülleri
 
-- [ ] `auth` — kısmi: Supabase giriş ve JWT doğrulama var; kayıt, sıfırlama ve doğrulama yok.
+- [ ] `auth` — kısmi: Supabase giriş, istemci kayıt/sıfırlama çağrıları ve JWT doğrulama var; backend auth modülü ve doğrulama yok.
 - [ ] `users` — kısmi: profil okuma/yazma var; kullanıcı ve cihaz yönetimi yok.
 - [ ] `profiles` — kısmi: profil ve public handle var; sosyal alanlar eksik.
 - [ ] `friends` — yok.
@@ -451,7 +452,7 @@ Mevcut çekirdek şema ve master hedefi arasında isim ve kapsam farkı var; mev
 ## 11. Sıradaki en küçük dilim
 
 1. Tasarım ve backend kanonu kararını netleştir.
-2. Kayıt + şifremi unuttum + onboarding hesap akışını, e-posta kodu göndermeden çalıştır.
+2. Kayıt + şifremi unuttum + onboarding hesap akışını, e-posta kodu göndermeden çalıştır. Kayıt ve sıfırlama ekranları eklendi; canlı doğrulama ve hesap adımları açık.
 3. Giriş ve kayıt ekranlarını ana navigasyona bağla.
 4. Profil ve takip API'sini mevcut Supabase kimliğiyle uçtan uca bağla.
 5. Beş bölümlü ana navigasyonu ve gerçek profil ekranını ekle.
