@@ -59,11 +59,11 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37"
+          "$SDKMANAGER" "platforms;android-37.0"
 
       - name: Accept Android Licenses
         shell: bash
-        run: yes | flutter doctor --android-licenses
+        run: yes | flutter doctor --android-licenses || true
 
       - name: Install Dependencies
         working-directory: ${{ steps.find.outputs.project_dir }}
