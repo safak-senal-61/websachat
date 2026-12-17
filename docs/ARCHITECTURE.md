@@ -2,7 +2,7 @@
 
 ## Kapsam ve mevcut durum
 
-Depo boş bir GitHub deposu olarak başladı; korunacak mevcut özellik yok. İlk kilometre taşı tasarım sistemi, uygulama kabuğu ve çalışan bir feed önizlemesidir. Neon üzerinde çekirdek PostgreSQL şeması ve Supabase Auth projesi mevcut; Rust API, gerçek kimlik doğrulama entegrasyonu, gerçek zamanlı mesajlaşma ve arama henüz uygulanmadı. Altyapı sorumlulukları `docs/INFRASTRUCTURE.md` içinde.
+Depo boş bir GitHub deposu olarak başladı; korunacak mevcut özellik yok. İlk kilometre taşı tasarım sistemi, uygulama kabuğu ve çalışan bir feed önizlemesidir. Neon üzerinde çekirdek PostgreSQL şeması, Supabase Auth projesi ve Cloudflare R2 medya bucket'ı mevcut. Rust API'nin ilk dilimi health, feed, profil ve metin gönderisi uçlarıyla derlendi; production deployment, mobil auth entegrasyonu, medya yükleme, gerçek zamanlı mesajlaşma ve arama henüz yok. Altyapı sorumlulukları `docs/INFRASTRUCTURE.md` içinde.
 
 Bu depo bir monorepo:
 

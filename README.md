@@ -2,7 +2,7 @@
 
 Websachat için Flutter mobil uygulaması ve Rust backend için monorepo temeli.
 
-Depo boş bir GitHub deposu olarak başladı. Bu ilk kilometre taşı tasarım sistemini, onboarding akışını ve çalışan bir feed önizlemesini kurar. Neon üzerinde çekirdek PostgreSQL şeması ve Supabase Auth projesi mevcut; Rust API, gerçek kimlik doğrulama entegrasyonu ve gerçek zamanlı özellikler henüz yok.
+Depo boş bir GitHub deposu olarak başladı. Bu kilometre taşı tasarım sistemini, onboarding akışını, feed önizlemesini, Neon şemasını, Supabase auth altyapısını ve Rust API'nin ilk dilimini kurar. Gerçek mobil kimlik doğrulama, medya yükleme, production deployment ve gerçek zamanlı özellikler henüz yok.
 
 ## Şu an çalışanlar
 
@@ -19,14 +19,22 @@ Feed içeriği `InMemoryFeedRepository` içindeki önizleme verisidir; gerçek k
 ## Altyapı
 
 - Neon `production` branch'inde çekirdek PostgreSQL şeması uygulandı: profil, medya, gönderi, yorum, beğeni, kaydetme ve takip.
-- Supabase Auth projesi kimlik doğrulama için ayrıldı; mobil ve API entegrasyonu henüz yapılmadı.
-- Cloudflare hesabı bağlı ancak R2 etkin değil; medya yükleme ve CDN yapılandırması henüz kurulmadı.
+- Supabase Auth projesi kimlik doğrulama için ayrıldı; API tarafında JWKS/JWT doğrulaması kodlandı, mobil giriş akışı henüz yok.
+- Cloudflare R2 etkin; `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu. Presigned upload ve CDN bağlantısı henüz yok.
 - Ayrıntılar ve güvenlik sınırları `docs/INFRASTRUCTURE.md` içinde.
+
+## Backend
+
+- `services/api` içinde Axum + Tokio tabanlı ilk Rust API dilimi var.
+- `GET /health`, `GET /v1/feed`, profil okuma/oluşturma ve metin gönderisi oluşturma uçları kodlandı.
+- Korumalı uçlar Supabase JWKS üzerinden ES256 JWT doğruluyor; profil kimliği token `sub` değerinden alınıyor.
+- `cargo test` ile 3 test geçti. Canlı Neon/Supabase bağlantısı ve gerçek token ile uçtan uca API testi henüz yapılmadı.
 
 ## Henüz olmayanlar
 
-- Gerçek kimlik doğrulama, profil ve hesap akışları; Supabase Auth ve API JWT doğrulaması dahil.
-- Rust API servisi, Redis, R2, WebSocket.
+- Mobil kimlik doğrulama, profil ve hesap ekranları; Supabase Auth giriş/çıkış akışı dahil.
+- Tam backend kapsamı: yorum, beğeni, takip, medya presigned upload, Redis, WebSocket.
+- Production API deployment ve canlı entegrasyon testleri.
 - Mesajlaşma, bildirimler, hikâyeler, reels, arama, keşfet.
 - Agora veya Cloudflare RealtimeKit görüntülü görüşme.
 - FCM, Sentry, analitik.
@@ -38,7 +46,7 @@ Ayrıntılı sıra `docs/ROADMAP.md`, mimari `docs/ARCHITECTURE.md`, görsel dil
 
 ```text
 apps/mobile/       Flutter uygulaması
-services/api/      Rust API alanı ve PostgreSQL migration'ları (servis henüz yok)
+services/api/      Rust API ilk dilimi ve PostgreSQL migration'ları
 docs/              Mimari, tasarım, yol haritası
 ```
 
@@ -79,6 +87,14 @@ flutter test
 
 Bu ortamda Flutter 3.50.3 ile `flutter analyze` temiz ve 15 test geçti. Android SDK veya fiziksel cihaz olmadığı için mağaza/APK derlemesi ve gerçek cihaz performans testi yapılmadı.
 
+Rust API doğrulaması:
+
+```bash
+cd services/api
+cargo test
+cargo fmt --check
+```
+
 ## Bağımlılık gerekçeleri
 
 - `flutter_riverpod`: test edilebilir durum yönetimi ve bağımlılık enjeksiyonu.
@@ -93,5 +109,6 @@ Dio, Freezed ve secure storage, gerçek API ve kimlik doğrulama geldiğinde ekl
 
 - Adı geçen Frontend Design, UI UX Pro Max, Impeccable, Taste, Magic UI, 21st ve React Bits becerileri bu ortamda kurulu değildi; varmış gibi davranılmadı.
 - Görsel doğrulama widget testleri ve dar ekran kontrolüyle sınırlı. Cihaz üzerinde ekran görüntüsü alınmadı.
-- `services/api` içinde çekirdek PostgreSQL migration'ı var; çalışan Rust servisi bir sonraki backend aşamasında oluşturulacak.
-- Neon şeması SQLx migration geçmişine işlenmedi; ilk servis eklenirken mevcut şemayı bozmadan migration yöntemi belirlenecek.
+- `services/api` içinde çalışan ilk Rust API dilimi ve PostgreSQL migration'ı var; production deployment yok.
+- Neon şeması SQLx migration geçmişine işlenmedi; mevcut şemayı bozmadan migration yöntemi belirlenecek.
+- R2 bucket'ı hazır ancak presigned upload ve medya API'si henüz uygulanmadı.

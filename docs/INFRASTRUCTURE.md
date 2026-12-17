@@ -7,8 +7,8 @@ Bu belge bağlı altyapı servislerinin rolünü ve mevcut sınırları kaydeder
 | Servis | Kaynak | Rol | Durum |
 | --- | --- | --- | --- |
 | Neon | `fragrant-sea-20192693`, `production` branch, `aws-eu-central-1`, PostgreSQL 18 | Uygulama verisinin birincil PostgreSQL veritabanı | Çekirdek şema uygulandı |
-| Supabase | `ryyjcevrlossytntfajk`, `eu-central-1`, PostgreSQL 17 | Kimlik doğrulama sağlayıcısı; parola, e-posta/telefon doğrulama ve oturum yönetimi | Yerleşik auth şeması mevcut; yapılandırma ve mobil/API entegrasyonu henüz doğrulanmadı |
-| Cloudflare | Hesap `71c7e2624f6066f7f357a0006c88120b` | İleride CDN, R2 medya ve RealtimeKit | Hesap erişimi var; R2 etkin değil |
+| Supabase | `ryyjcevrlossytntfajk`, `eu-central-1`, PostgreSQL 17 | Kimlik doğrulama sağlayıcısı; parola, e-posta/telefon doğrulama ve oturum yönetimi | Yerleşik auth şeması mevcut; API JWKS/JWT doğrulaması kodlandı; mobil giriş akışı henüz yok |
+| Cloudflare | Hesap `71c7e2624f6066f7f357a0006c88120b` | CDN, R2 medya ve RealtimeKit | R2 etkin; `websachat-media` bucket'ı `EEUR` konumunda; Workers/Pages/D1 yok |
 
 ## Veri sahipliği
 
@@ -30,24 +30,24 @@ Bu belge bağlı altyapı servislerinin rolünü ve mevcut sınırları kaydeder
 - `post_saves`
 - `follows`
 
-Şema boş `public` alanına tek transaction içinde uygulandı. Yabancı anahtarlar, benzersizlik ve temel içerik kısıtları veritabanı tarafında doğrulandı. Uygulama seviyesinde kimlik doğrulama ve yetkilendirme henüz olmadığı için tablolara dışarıdan yazma açılmadı.
+Şema boş `public` alanına tek transaction içinde uygulandı. Yabancı anahtarlar, benzersizlik ve temel içerik kısıtları veritabanı tarafında doğrulandı. Tablolara doğrudan dış yazma açılmadı; yazma işlemleri API üzerinden yapılacak.
 
 ## Güvenlik sınırları
 
 - Mobil uygulama yalnızca Supabase'in yayımlanabilir anahtarını kullanacak; veritabanı bağlantısı ve servis rolü anahtarı istemciye verilmeyecek.
-- Rust API, Supabase JWT'sini JWKS üzerinden doğrulayacak. `profiles.id` yalnızca doğrulanmış `sub` değerinden alınacak.
+- Rust API, Supabase JWT'sini JWKS üzerinden doğrular. `profiles.id` yalnızca doğrulanmış `sub` değerinden alınır.
 - Neon bağlantı dizesi yalnızca API çalışma ortamında `DATABASE_URL` olarak bulunacak; repoya veya mobil uygulamaya yazılmayacak.
 - R2 erişim anahtarları yalnızca API ortamında tutulacak; yükleme istemciye presigned URL ile verilecek.
 - Supabase publishable anahtarı istemci için tasarlanmıştır; service role anahtarı asla mobil uygulamada kullanılmayacak.
 
 ## Cloudflare durumu
 
-Cloudflare hesabında Workers, Pages veya D1 kaynağı yok. R2 buckets isteği `R2 is not enabled` hatası döndürdü; R2'nin Cloudflare panelinden etkinleştirilmesi ve gerekli ödeme/hesap ayarının kullanıcı tarafından onaylanması gerekiyor. Bu nedenle medya yükleme henüz gerçek R2'ye bağlanmadı ve mevcut feed görselleri yerel önizleme olarak kalıyor.
+Cloudflare hesabında Workers, Pages veya D1 kaynağı yok. R2 etkinleştirildi ve `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu. Bucket'ta henüz medya API'si için erişim anahtarı, CORS veya presigned upload akışı kurulmadı; mevcut feed görselleri yerel önizleme olarak kalıyor.
 
 ## Bilinen altyapı sınırları
 
-- Rust API servisi henüz yazılmadı; `services/api` içinde yalnızca migration var.
+- Rust API'nin ilk dilimi yazıldı ve derlendi; health, feed, profil ve metin gönderisi uçları var. Production deployment yok.
 - Redis yönetilen bir servis olarak bağlı değil.
-- Cloudflare R2 etkin değil; presigned yükleme ve CDN yapılandırması yapılamaz.
-- Supabase Auth ile mobil giriş akışı ve API JWT doğrulaması henüz uygulanmadı.
-- Neon şeması SQLx migration geçmişiyle işaretlenmedi; ilk Rust servisi eklenirken migration uygulama yöntemi netleştirilecek. Şema dosyası kaynak kabul edilerek ilerlenmeli, körlemesine yeniden çalıştırılmamalı.
+- R2 bucket'ı hazır; presigned yükleme, bucket CORS ve medya API'si henüz uygulanmadı.
+- Supabase Auth ile mobil giriş akışı yok; API tarafında JWKS/JWT doğrulaması kodlandı ancak gerçek token ile uçtan uca test edilmedi.
+- Neon şeması SQLx migration geçmişiyle işaretlenmedi; migration runner eklenirken mevcut şemayı bozmadan uygulama yöntemi netleştirilecek. Şema dosyası kaynak kabul edilerek ilerlenmeli, körlemesine yeniden çalıştırılmamalı.

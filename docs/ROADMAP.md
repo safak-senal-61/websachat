@@ -26,13 +26,14 @@ Her aşama çalışan, test edilmiş ve belgelenmiş bir dilim bırakır. Bir ö
 
 ## Aşama 3 — Backend çekirdeği
 
-- [ ] Rust/Axum servis iskeleti ve health endpoint'i
+- [x] Rust/Axum servis iskeleti ve health endpoint'i
 - [x] PostgreSQL çekirdek şeması (Neon)
 - [ ] SQLx migration runner ve sürüm geçmişi
 - [ ] Supabase Auth entegrasyonu: kayıt, giriş, e-posta/telefon doğrulama ve JWT doğrulama
 - [ ] Kullanıcı, profil, takip
 - [ ] Gönderi, yorum, beğeni, kaydetme
-- [ ] R2 presigned medya yükleme (Cloudflare R2 henüz etkin değil)
+- [x] Cloudflare R2 medya bucket'ı (`websachat-media`, `EEUR`)
+- [ ] R2 presigned medya yükleme ve bucket CORS
 - [ ] Feed sorgusu ve pagination
 - [ ] Rate limit ve moderasyon temelleri
 
@@ -65,6 +66,6 @@ Her aşama çalışan, test edilmiş ve belgelenmiş bir dilim bırakır. Bir ö
 
 - Bu ortamda Android SDK ve fiziksel cihaz yok; mağaza derlemesi ve gerçek cihaz performans testi yapılmadı.
 - Feed verisi önizleme amaçlıdır; gerçek kullanıcı veya sunucu verisi değildir.
-- Rust API henüz oluşturulmadı; Neon çekirdek şeması ve Supabase Auth projesi mevcut.
-- Cloudflare R2 etkin değil; medya yükleme ve CDN yapılandırması yapılmadı.
+- Rust API'nin ilk dilimi var ancak production deployment ve canlı uçtan uca test yok.
+- Cloudflare R2 bucket'ı hazır; presigned upload, bucket CORS ve CDN yapılandırması yapılmadı.
 - Görsel doğrulama widget testleriyle sınırlı; cihaz üzerinde ekran görüntüsü alınmadı.
