@@ -189,11 +189,7 @@ async fn verify_es256(key: &CryptoKey, data: &[u8], signature: &[u8]) -> Result<
 
     let signature = signature.to_vec();
     let data = data.to_vec();
-    let promise = subtle()?.verify_with_object_and_u8_array_and_u8_array(
-        &algorithm,
-        key,
-        &signature,
-        &data,
-    )?;
+    let promise = subtle()?
+        .verify_with_object_and_u8_array_and_u8_array(&algorithm, key, &signature, &data)?;
     Ok(JsFuture::from(promise).await?.as_bool().unwrap_or(false))
 }
