@@ -53,7 +53,7 @@ jobs:
         run: cargo install worker-build --locked
       - name: Build Worker bundle
         run: worker-build --release
-      - name: Bundle size check (Free plan: 3 MB compressed)
+      - name: Bundle size check (Free plan 3 MB compressed)
         run: |
           gzip -c build/index_bg.wasm | wc -c | awk '{ print "gzip bytes:", $1; if ($1 > 3000000) exit 1 }'
 
