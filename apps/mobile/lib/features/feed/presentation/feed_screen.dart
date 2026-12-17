@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_spacing.dart';
@@ -40,8 +41,24 @@ class FeedScreen extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          const Wordmark(),
+                          const Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Wordmark(),
+                            ),
+                          ),
                           const Spacer(),
+                          IconButton(
+                            tooltip: 'Görüşme',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 36,
+                              height: 40,
+                            ),
+                            onPressed: () => context.push('/calls'),
+                            icon: const Icon(Icons.videocam_outlined, size: 22),
+                          ),
                           IconButton(
                             tooltip: 'Görünüm',
                             onPressed: () => showAppearanceSheet(context),

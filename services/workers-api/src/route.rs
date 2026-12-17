@@ -15,6 +15,7 @@ pub enum Route {
     MediaUrl(Result<Uuid, ()>),
     DeleteMedia(Result<Uuid, ()>),
     CreateCall,
+    CallStatus,
     Realtime,
     JoinCall(Result<Uuid, ()>),
     EndCall(Result<Uuid, ()>),
@@ -87,6 +88,10 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         ["v1", "calls"] => match method {
             "POST" => Matched(Route::CreateCall),
             _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "calls", "status"] => match method {
+            "GET" => Matched(Route::CallStatus),
+            _ => MethodNotAllowed("GET"),
         },
         ["v1", "calls", id, "token"] => match method {
             "POST" => Matched(Route::JoinCall(uuid_segment(id))),

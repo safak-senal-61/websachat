@@ -1,0 +1,30 @@
+/// Build-time configuration. Values come from `--dart-define`; nothing secret
+/// is stored here. The Supabase key must be the publishable (anon) key.
+class ApiConfig {
+  const ApiConfig._();
+
+  static const baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://websachat-api.websachat.workers.dev',
+  );
+  static const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://ryyjcevrlossytntfajk.supabase.co',
+  );
+  static const supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  );
+
+  static Uri api(String path, [Map<String, String>? query]) {
+    final base = Uri.parse(baseUrl);
+    return base.replace(path: path, queryParameters: query);
+  }
+
+  static Uri realtime() {
+    final base = Uri.parse(baseUrl);
+    return base.replace(
+      scheme: base.scheme == 'http' ? 'ws' : 'wss',
+      path: '/v1/realtime',
+    );
+  }
+}
