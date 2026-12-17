@@ -1,0 +1,73 @@
+
+name: Flutter Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Build APK and AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Find Flutter Project
+        id: find
+        shell: bash
+        run: |
+          PROJECT_DIR=$(find . -name pubspec.yaml \
+            -not -path './.git/*' -print -quit)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Flutter pubspec.yaml bulunamadi!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_DIR")
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Flutter project: $PROJECT_DIR"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter Version
+        run: flutter --version
+
+      - name: Install Dependencies
+        working-directory: ${{ steps.find.outputs.project_dir }}
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: ${{ steps.find.outputs.project_dir }}
+        run: flutter build apk --release
+
+      - name: Build Release AAB
+        working-directory: ${{ steps.find.outputs.project_dir }}
+        run: flutter build appbundle --release
+
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flutter-Android-Release
+          path: |
+            ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/*.apk
+            ${{ steps.find.outputs.project_dir }}/build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
