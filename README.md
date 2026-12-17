@@ -20,7 +20,7 @@ Feed içeriği `InMemoryFeedRepository` içindeki önizleme verisidir; gerçek k
 
 - Neon `production` branch'inde çekirdek PostgreSQL şeması uygulandı: profil, medya, gönderi, yorum, beğeni, kaydetme ve takip.
 - Supabase Auth projesi kimlik doğrulama için ayrıldı; API tarafında JWKS/JWT doğrulaması kodlandı, mobil giriş akışı henüz yok.
-- Cloudflare R2 etkin; `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu. Presigned upload ve CDN bağlantısı henüz yok.
+- Cloudflare R2 etkin; `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu ve bucket CORS politikası eklendi. Presigned upload ve CDN bağlantısı henüz yok.
 - Ayrıntılar ve güvenlik sınırları `docs/INFRASTRUCTURE.md` içinde.
 
 ## Backend
@@ -28,7 +28,7 @@ Feed içeriği `InMemoryFeedRepository` içindeki önizleme verisidir; gerçek k
 - `services/api` içinde Axum + Tokio tabanlı ilk Rust API dilimi var.
 - `GET /health`, `GET /v1/feed`, profil okuma/oluşturma ve metin gönderisi oluşturma uçları kodlandı.
 - Korumalı uçlar Supabase JWKS üzerinden ES256 JWT doğruluyor; profil kimliği token `sub` değerinden alınıyor.
-- `cargo test` ile 3 test geçti. Canlı Neon/Supabase bağlantısı ve gerçek token ile uçtan uca API testi henüz yapılmadı.
+- `cargo test` ile 3 test geçti. Yerel API canlı Neon'e bağlanarak health ve feed istekleri doğrulandı; Supabase auth kullanıcısı olmadığı için gerçek token ile uçtan uca test yapılmadı.
 
 ## Henüz olmayanlar
 
@@ -111,4 +111,4 @@ Dio, Freezed ve secure storage, gerçek API ve kimlik doğrulama geldiğinde ekl
 - Görsel doğrulama widget testleri ve dar ekran kontrolüyle sınırlı. Cihaz üzerinde ekran görüntüsü alınmadı.
 - `services/api` içinde çalışan ilk Rust API dilimi ve PostgreSQL migration'ı var; production deployment yok.
 - Neon şeması SQLx migration geçmişine işlenmedi; mevcut şemayı bozmadan migration yöntemi belirlenecek.
-- R2 bucket'ı hazır ancak presigned upload ve medya API'si henüz uygulanmadı.
+- R2 bucket'ı ve CORS hazır; presigned upload ve medya API'si henüz uygulanmadı.

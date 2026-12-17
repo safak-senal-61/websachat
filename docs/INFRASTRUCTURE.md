@@ -42,12 +42,12 @@ Bu belge bağlı altyapı servislerinin rolünü ve mevcut sınırları kaydeder
 
 ## Cloudflare durumu
 
-Cloudflare hesabında Workers, Pages veya D1 kaynağı yok. R2 etkinleştirildi ve `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu. Bucket'ta henüz medya API'si için erişim anahtarı, CORS veya presigned upload akışı kurulmadı; mevcut feed görselleri yerel önizleme olarak kalıyor.
+Cloudflare hesabında Workers, Pages veya D1 kaynağı yok. R2 etkinleştirildi ve `websachat-media` bucket'ı `EEUR` konumunda oluşturuldu. Bucket'a tarayıcı yüklemeleri için CORS politikası eklendi. Medya API'si için erişim anahtarı ve presigned upload akışı henüz kurulmadı; mevcut feed görselleri yerel önizleme olarak kalıyor.
 
 ## Bilinen altyapı sınırları
 
-- Rust API'nin ilk dilimi yazıldı ve derlendi; health, feed, profil ve metin gönderisi uçları var. Production deployment yok.
+- Rust API'nin ilk dilimi yazıldı ve derlendi; health, feed, profil ve metin gönderisi uçları var. Yerel API canlı Neon'e bağlanarak health ve feed istekleri doğrulandı; production deployment yok.
 - Redis yönetilen bir servis olarak bağlı değil.
-- R2 bucket'ı hazır; presigned yükleme, bucket CORS ve medya API'si henüz uygulanmadı.
-- Supabase Auth ile mobil giriş akışı yok; API tarafında JWKS/JWT doğrulaması kodlandı ancak gerçek token ile uçtan uca test edilmedi.
+- R2 bucket'ı ve CORS hazır; presigned yükleme ve medya API'si henüz uygulanmadı.
+- Supabase Auth ile mobil giriş akışı yok; API tarafında JWKS/JWT doğrulaması kodlandı ancak projede auth kullanıcısı olmadığı için gerçek token ile uçtan uca test edilmedi.
 - Neon şeması SQLx migration geçmişiyle işaretlenmedi; migration runner eklenirken mevcut şemayı bozmadan uygulama yöntemi netleştirilecek. Şema dosyası kaynak kabul edilerek ilerlenmeli, körlemesine yeniden çalıştırılmamalı.

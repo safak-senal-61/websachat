@@ -2,7 +2,7 @@
 
 Rust/Axum API ve PostgreSQL migration alanı.
 
-Neon üzerinde çekirdek uygulama şeması uygulandı. Kimlik doğrulama Supabase Auth tarafından yönetilir; API, Supabase JWKS üzerinden ES256 JWT doğrular. Cloudflare R2'de `websachat-media` bucket'ı oluşturuldu, ancak medya presigned upload endpoint'i henüz yok.
+Neon üzerinde çekirdek uygulama şeması uygulandı. Kimlik doğrulama Supabase Auth tarafından yönetilir; API, Supabase JWKS üzerinden ES256 JWT doğrular. Cloudflare R2'de `websachat-media` bucket'ı ve bucket CORS politikası oluşturuldu, ancak medya presigned upload endpoint'i henüz yok.
 
 ## Mevcut uçlar
 
@@ -53,12 +53,12 @@ cargo test
 cargo fmt --check
 ```
 
-Bu ortamda `cargo test` 3 test geçti; bunlar kullanıcı adı doğrulaması ve router çakışma kontrolüdür. Canlı Neon/Supabase entegrasyon testi ve gerçek JWT ile uçtan uca istek testi yapılmadı.
+Bu ortamda `cargo test` 3 test geçti; bunlar kullanıcı adı doğrulaması ve router çakışma kontrolüdür. Yerel API canlı Neon'e bağlanarak health ve feed istekleri doğrulandı. Supabase auth kullanıcısı olmadığı için gerçek JWT ile korumalı uç testi yapılmadı.
 
 ## Henüz olmayanlar
 
 - Supabase Auth mobil giriş/çıkış akışı ve token yenileme entegrasyonu.
-- R2 presigned upload, medya doğrulama ve bucket CORS ayarları.
+- R2 presigned upload ve medya doğrulama.
 - Yorum, beğeni, takip ve mesajlaşma endpoint'leri.
 - Feed cursor pagination, Redis rate limit, moderasyon ve WebSocket.
 - Production deployment; bu ortamda API host'u seçilmedi.

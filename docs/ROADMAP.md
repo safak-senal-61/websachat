@@ -33,7 +33,8 @@ Her aşama çalışan, test edilmiş ve belgelenmiş bir dilim bırakır. Bir ö
 - [ ] Kullanıcı, profil, takip
 - [ ] Gönderi, yorum, beğeni, kaydetme
 - [x] Cloudflare R2 medya bucket'ı (`websachat-media`, `EEUR`)
-- [ ] R2 presigned medya yükleme ve bucket CORS
+- [x] R2 bucket CORS politikası
+- [ ] R2 presigned medya yükleme
 - [ ] Feed sorgusu ve pagination
 - [ ] Rate limit ve moderasyon temelleri
 
@@ -67,5 +68,5 @@ Her aşama çalışan, test edilmiş ve belgelenmiş bir dilim bırakır. Bir ö
 - Bu ortamda Android SDK ve fiziksel cihaz yok; mağaza derlemesi ve gerçek cihaz performans testi yapılmadı.
 - Feed verisi önizleme amaçlıdır; gerçek kullanıcı veya sunucu verisi değildir.
 - Rust API'nin ilk dilimi var ancak production deployment ve canlı uçtan uca test yok.
-- Cloudflare R2 bucket'ı hazır; presigned upload, bucket CORS ve CDN yapılandırması yapılmadı.
+- Cloudflare R2 bucket'ı ve CORS hazır; presigned upload ve CDN yapılandırması yapılmadı.
 - Görsel doğrulama widget testleriyle sınırlı; cihaz üzerinde ekran görüntüsü alınmadı.
