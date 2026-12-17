@@ -14,6 +14,10 @@ pub enum Route {
     CompleteUpload(Result<Uuid, ()>),
     MediaUrl(Result<Uuid, ()>),
     DeleteMedia(Result<Uuid, ()>),
+    CreateCall,
+    Realtime,
+    JoinCall(Result<Uuid, ()>),
+    EndCall(Result<Uuid, ()>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -75,6 +79,22 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         ["v1", "media", id] if !id.is_empty() => match method {
             "DELETE" => Matched(Route::DeleteMedia(uuid_segment(id))),
             _ => MethodNotAllowed("DELETE"),
+        },
+        ["v1", "realtime"] => match method {
+            "GET" => Matched(Route::Realtime),
+            _ => MethodNotAllowed("GET"),
+        },
+        ["v1", "calls"] => match method {
+            "POST" => Matched(Route::CreateCall),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "calls", id, "token"] => match method {
+            "POST" => Matched(Route::JoinCall(uuid_segment(id))),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "calls", id, "end"] => match method {
+            "POST" => Matched(Route::EndCall(uuid_segment(id))),
+            _ => MethodNotAllowed("POST"),
         },
         _ => Resolved::NotFound,
     }
@@ -140,6 +160,22 @@ mod tests {
             resolve("GET", "/v1/media/upload-url"),
             Resolved::MethodNotAllowed(_)
         ));
+        assert_eq!(
+            resolve("POST", "/v1/calls"),
+            Resolved::Matched(Route::CreateCall)
+        );
+        assert_eq!(
+            resolve("POST", &format!("/v1/calls/{ID}/token")),
+            Resolved::Matched(Route::JoinCall(Ok(Uuid::parse_str(ID).unwrap())))
+        );
+        assert_eq!(
+            resolve("POST", &format!("/v1/calls/{ID}/end")),
+            Resolved::Matched(Route::EndCall(Ok(Uuid::parse_str(ID).unwrap())))
+        );
+        assert_eq!(
+            resolve("GET", "/v1/calls"),
+            Resolved::MethodNotAllowed("POST")
+        );
         assert_eq!(resolve("GET", "/v1/unknown"), Resolved::NotFound);
         assert_eq!(resolve("GET", "/v1/feed/"), Resolved::NotFound);
         assert_eq!(resolve("GET", "/v1/profiles/"), Resolved::NotFound);

@@ -28,6 +28,7 @@ const DOWNLOAD_URL_TTL_SECONDS: u64 = 300;
 const FEED_CACHE_TTL_MS: i64 = 10_000;
 
 pub struct Ctx<'a> {
+    pub calls: &'a crate::calls::CallsConfig,
     pub db: &'a Db,
     pub auth: &'a SupabaseAuth,
     pub media: Option<&'a Media>,
@@ -42,6 +43,10 @@ pub struct Reply {
 }
 
 impl Reply {
+    pub fn json_pub<T: Serialize>(status: u16, value: &T) -> Result<Self, ApiError> {
+        Self::json(status, value)
+    }
+
     fn json<T: Serialize>(status: u16, value: &T) -> Result<Self, ApiError> {
         serde_json::to_string(value)
             .map(|body| Self {
@@ -53,22 +58,22 @@ impl Reply {
     }
 }
 
-fn internal(error: impl std::fmt::Display) -> ApiError {
+pub fn internal(error: impl std::fmt::Display) -> ApiError {
     log_error(&format!("internal server error: {error}"));
     ApiError::Internal
 }
 
-fn unavailable(error: impl std::fmt::Display) -> ApiError {
+pub fn unavailable(error: impl std::fmt::Display) -> ApiError {
     log_error(&format!("upstream service unavailable: {error}"));
     ApiError::Unavailable
 }
 
-fn db_internal(error: DbError) -> ApiError {
+pub fn db_internal(error: DbError) -> ApiError {
     internal(error)
 }
 
 impl Ctx<'_> {
-    async fn user(&self) -> Result<Uuid, ApiError> {
+    pub async fn user(&self) -> Result<Uuid, ApiError> {
         self.auth.verify_bearer(self.authorization.as_deref()).await
     }
 
@@ -348,6 +353,7 @@ pub async fn create_upload_url(
     let upload_url = media.presigned_put(
         &storage_key,
         &mime_type,
+        payload.byte_size as u64,
         Duration::from_secs(UPLOAD_URL_TTL_SECONDS),
     );
     let mut headers = std::collections::BTreeMap::new();

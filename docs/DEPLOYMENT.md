@@ -18,6 +18,9 @@ Hiçbiri repoda tutulmaz.
 | `DATABASE_URL` | secret | Neon bağlantı dizesi (pooler) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | R2 S3 API token'ı |
 | `R2_ACCOUNT_ID` | var | Cloudflare hesap kimliği |
+| `RTK_APP_ID`, `CALL_PRIMARY_PROVIDER`, `CALL_MONTHLY_LIMIT_MINUTES` | var | RealtimeKit uygulaması, birincil sağlayıcı (`realtimekit`/`agora`), aylık dakika sınırı |
+| `RTK_API_TOKEN` | secret | Realtime Admin API token'ı |
+| `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | secret | Agora konsolundan (isteğe bağlı; yoksa yalnızca RealtimeKit kullanılır) |
 | `SUPABASE_URL`, `SUPABASE_JWT_AUDIENCE` | var | `wrangler.jsonc` |
 | `CORS_ALLOWED_ORIGINS` | var | Web istemci kaynakları, virgülle ayrılmış. Boş = hiçbir tarayıcı kaynağına izin yok. Mobil (Flutter) CORS gerektirmez. |
 
@@ -45,6 +48,9 @@ cd services/workers-api
 npx wrangler secret put DATABASE_URL
 npx wrangler secret put R2_ACCESS_KEY_ID
 npx wrangler secret put R2_SECRET_ACCESS_KEY
+npx wrangler secret put RTK_API_TOKEN
+npx wrangler secret put AGORA_APP_ID
+npx wrangler secret put AGORA_APP_CERTIFICATE
 ```
 
 3. `main` dalına push veya Actions > workers-api > Run workflow (deploy işaretli). Workflow: fmt, native test, wasm clippy, `worker-build --release`, boyut kontrolü, `wrangler deploy`.

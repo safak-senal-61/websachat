@@ -23,9 +23,15 @@ pub struct ObjectMeta {
 }
 
 impl Media {
-    pub fn presigned_put(&self, key: &str, content_type: &str, expires: Duration) -> String {
+    pub fn presigned_put(
+        &self,
+        key: &str,
+        content_type: &str,
+        content_length: u64,
+        expires: Duration,
+    ) -> String {
         self.signer
-            .presigned_put(key, content_type, expires, now_utc())
+            .presigned_put(key, content_type, content_length, expires, now_utc())
     }
 
     pub fn presigned_get(&self, key: &str, expires: Duration) -> String {

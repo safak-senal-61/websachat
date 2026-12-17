@@ -13,6 +13,7 @@ use websachat_core::{
 
 use crate::{
     auth::SupabaseAuth,
+    calls::{self, CallsConfig},
     config::{self, Config},
     cors,
     db::Db,
@@ -92,6 +93,9 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             response.headers().set("Allow", allow)?;
             return base.finish(response);
         }
+        Resolved::Matched(Route::Realtime) => {
+            return realtime(&req, &env, &config, &base).await;
+        }
         Resolved::Matched(route) => {
             let body = match read_body(&mut req).await {
                 Ok(body) => body,
@@ -116,7 +120,9 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                 config.jwt_audience.clone(),
             );
             let media = build_media(&env);
+            let calls_config = CallsConfig::from_env(&env);
             let ctx = Ctx {
+                calls: &calls_config,
                 db: &db,
                 auth: &auth,
                 media: media.as_ref(),
@@ -149,6 +155,10 @@ async fn dispatch(
     Ok(match route {
         Route::Health => handlers::health(ctx).await?,
         Route::Feed => handlers::get_feed(ctx, feed_limit(url)?).await?,
+        Route::CreateCall => calls::create_call(ctx).await?,
+        Route::JoinCall(id) => calls::join_call(ctx, id.map_err(|_| BAD_URL)?).await?,
+        Route::EndCall(id) => calls::end_call(ctx, id.map_err(|_| BAD_URL)?).await?,
+        Route::Realtime => Fail::Plain(404, "Not found").into_err()?,
         Route::GetMe => handlers::get_me(ctx).await?,
         Route::UpsertMe => {
             let payload: UpsertProfileRequest = parse_json(content_type, body)?;
@@ -270,6 +280,10 @@ fn build_media(env: &Env) -> Option<Media> {
 }
 
 impl Fail {
+    fn into_err<T>(self) -> std::result::Result<T, Fail> {
+        Err(self)
+    }
+
     fn into_response(self) -> Result<Response> {
         match self {
             Self::Api(error) => api_error_response(&error),
@@ -338,4 +352,56 @@ impl<'a> Base<'a> {
         }
         Ok(response)
     }
+}
+
+/// `GET /v1/realtime`: authenticated WebSocket, handled by the caller's hub.
+async fn realtime(req: &Request, env: &Env, config: &Config, base: &Base<'_>) -> Result<Response> {
+    // Browsers always send Origin on WebSocket upgrades; native apps do not.
+    if let Some(origin) = req.headers().get("origin")?
+        && cors::allowed_origin(Some(&origin), &config.cors_origins).is_none()
+    {
+        return base.finish(Response::error("Origin not allowed", 403)?);
+    }
+    let is_upgrade = req
+        .headers()
+        .get("upgrade")?
+        .is_some_and(|value| value.eq_ignore_ascii_case("websocket"));
+    if !is_upgrade {
+        return base.finish(Response::error("Expected WebSocket upgrade", 426)?);
+    }
+
+    let auth = SupabaseAuth::new(
+        &config.supabase_url,
+        config.jwt_issuer.clone(),
+        config.jwt_audience.clone(),
+    );
+    let authorization = req.headers().get("authorization")?;
+    let user_id = match auth.verify_bearer(authorization.as_deref()).await {
+        Ok(user_id) => user_id,
+        Err(error) => return base.finish(api_error_response(&error)?),
+    };
+
+    let namespace = match env.durable_object("USER_HUB") {
+        Ok(namespace) => namespace,
+        Err(error) => {
+            log_error(&format!("USER_HUB binding missing: {error}"));
+            return base.finish(api_error_response(&ApiError::Unavailable)?);
+        }
+    };
+    let stub = namespace.id_from_name(&user_id.to_string())?.get_stub()?;
+    let headers = Headers::new();
+    headers.set("Upgrade", "websocket")?;
+    headers.set("x-user-id", &user_id.to_string())?;
+    let mut init = worker::RequestInit::new();
+    init.with_method(worker::Method::Get).with_headers(headers);
+    let forwarded = Request::new_with_init("https://hub/connect", &init)?;
+    let response = stub.fetch_with_request(forwarded).await?;
+    if response.status_code() == 101 {
+        // WebSocket responses carry immutable headers; return them untouched.
+        return Ok(response);
+    }
+    base.finish(Response::error(
+        "Realtime unavailable",
+        response.status_code(),
+    )?)
 }

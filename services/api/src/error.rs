@@ -45,7 +45,7 @@ impl From<ApiError> for AppError {
             ApiError::NotFound(message) => Self::NotFound(message),
             ApiError::Conflict(message) => Self::Conflict(message),
             ApiError::Validation(message) => Self::Validation(message),
-            ApiError::Unavailable => Self::Unavailable,
+            ApiError::Unavailable | ApiError::CallQuotaExhausted => Self::Unavailable,
             ApiError::Internal => Self::Internal,
         }
     }

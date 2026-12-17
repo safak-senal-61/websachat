@@ -4,6 +4,8 @@
 //! `services/workers-api` (Cloudflare Workers, WASM). Nothing in here touches
 //! the network, the filesystem or the system clock.
 
+pub mod agora;
+pub mod calls;
 pub mod dto;
 pub mod error;
 pub mod jwt;

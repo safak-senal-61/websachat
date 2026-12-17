@@ -67,6 +67,7 @@ pub async fn create_upload_url(
     let upload_url = r2.presigned_put(
         &storage_key,
         &mime_type,
+        payload.byte_size as u64,
         Duration::from_secs(UPLOAD_URL_TTL_SECONDS),
     );
 

@@ -52,9 +52,15 @@ impl R2Client {
         Ok(Self { http, signer })
     }
 
-    pub fn presigned_put(&self, key: &str, content_type: &str, expires: Duration) -> String {
+    pub fn presigned_put(
+        &self,
+        key: &str,
+        content_type: &str,
+        content_length: u64,
+        expires: Duration,
+    ) -> String {
         self.signer
-            .presigned_put(key, content_type, expires, Utc::now())
+            .presigned_put(key, content_type, content_length, expires, Utc::now())
     }
 
     pub fn presigned_get(&self, key: &str, expires: Duration) -> String {

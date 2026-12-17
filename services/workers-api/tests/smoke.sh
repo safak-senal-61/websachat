@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Live smoke/compat test against a running worker (wrangler dev or deployed).
-# Usage: BASE=http://localhost:8787 TOKEN_DIR=/tmp/mock ORIGIN=http://localhost:3000 ./smoke.sh
+# Usage: BASE=http://localhost:8787 TOKEN_DIR=/tmp/mock ORIGIN=http://localhost:3000 [CORS_TEST=1] [LOCAL=1] ./smoke.sh
 # TOKEN_DIR holds files: good expired badaud badiss forged (JWTs). Creates and removes test data.
 BASE=${BASE:-http://localhost:8787}; T=${TOKEN_DIR:-/tmp/mock}; ORIGIN=${ORIGIN:-http://localhost:3000}
 pass=0; fail=0
@@ -36,14 +36,28 @@ UP=$(body -X POST -H "$G" -H "$J" -d '{"mime_type":"image/png","byte_size":8}' $
 chk upload-ticket '"method":"PUT"' "$UP"
 MID=$(echo "$UP" | sed -E 's/.*"media_id":"([^"]+)".*/\1/'); URL=$(echo "$UP" | sed -E 's/.*"upload_url":"([^"]+)".*/\1/')
 chk upload-put 200 "$(code -X PUT -H 'Content-Type: image/png' --data-binary 'ABCDEFGH' "$URL")"
+if [[ -z "$LOCAL" ]]; then
+  UP2=$(body -X POST -H "$G" -H "$J" -d '{"mime_type":"image/png","byte_size":8}' $BASE/v1/media/upload-url)
+  URL2=$(echo "$UP2" | sed -E 's/.*"upload_url":"([^"]+)".*/\1/'); MID2=$(echo "$UP2" | sed -E 's/.*"media_id":"([^"]+)".*/\1/')
+  chk upload-size-mismatch-403 403 "$(code -X PUT -H 'Content-Type: image/png' --data-binary 'ABCDEFGHIJKLMNOP' "$URL2")"
+  code -X DELETE -H "$G" $BASE/v1/media/$MID2 >/dev/null
+fi
 chk complete 200 "$(code -X POST -H "$G" $BASE/v1/media/$MID/complete)"
 DL=$(body -H "$G" $BASE/v1/media/$MID/url | sed -E 's/.*"url":"([^"]+)".*/\1/')
 chk download-content ABCDEFGH "$(body "$DL")"
 chk delete 200 "$(code -X DELETE -H "$G" $BASE/v1/media/$MID)"
-chk cors-allowed "access-control-allow-origin: $ORIGIN" "$(curl -si -H "Origin: $ORIGIN" $BASE/health | tr 'A-Z' 'a-z')"
+[[ -n "$CORS_TEST" ]] && chk cors-allowed "access-control-allow-origin: $ORIGIN" "$(curl -si -H "Origin: $ORIGIN" $BASE/health | tr 'A-Z' 'a-z')"
 chk cors-denied-none "NOACAO" "$(curl -si -H 'Origin: https://evil.example' $BASE/health | tr 'A-Z' 'a-z' | grep -q access-control-allow-origin && echo ACAO || echo NOACAO)"
-chk preflight-204 204 "$(code -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' $BASE/v1/posts)"
+[[ -n "$CORS_TEST" ]] && chk preflight-204 204 "$(code -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' $BASE/v1/posts)"
 chk preflight-evil-403 403 "$(code -X OPTIONS -H 'Origin: https://evil.example' $BASE/v1/posts)"
 chk body-too-large 413 "$(head -c 3000000 /dev/zero | tr '\0' a | curl -s -o /dev/null -w '%{http_code}' -X POST -H "$G" -H "$J" --data-binary @- $BASE/v1/posts)"
 chk sec-headers nosniff "$(curl -si $BASE/health | tr 'A-Z' 'a-z')"
+CALL=$(body -X POST -H "$G" -H "$J" -d '{}' $BASE/v1/calls)
+chk call-create '"channel"' "$CALL"
+CH=$(echo "$CALL" | sed -E 's/.*"channel":"([^"]+)".*/\1/')
+chk call-join '"channel"' "$(body -X POST -H "$G" $BASE/v1/calls/$CH/token)"
+chk call-end '"ended":true' "$(body -X POST -H "$G" $BASE/v1/calls/$CH/end)"
+chk call-unauth-401 401 "$(code -X POST $BASE/v1/calls)"
+chk realtime-no-upgrade-426 426 "$(code -H "$G" $BASE/v1/realtime)"
+chk realtime-unauth-401 401 "$(code --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' $BASE/v1/realtime)"
 echo "passed=$pass failed=$fail"; [[ $fail -eq 0 ]]

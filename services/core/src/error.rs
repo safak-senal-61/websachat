@@ -10,6 +10,8 @@ pub enum ApiError {
     Conflict(&'static str),
     Validation(&'static str),
     Unavailable,
+    /// Both call providers reached their configured monthly free quota.
+    CallQuotaExhausted,
     Internal,
 }
 
@@ -20,7 +22,7 @@ impl ApiError {
             Self::NotFound(_) => 404,
             Self::Conflict(_) => 409,
             Self::Validation(_) => 422,
-            Self::Unavailable => 503,
+            Self::Unavailable | Self::CallQuotaExhausted => 503,
             Self::Internal => 500,
         }
     }
@@ -32,6 +34,7 @@ impl ApiError {
             Self::Conflict(_) => "conflict",
             Self::Validation(_) => "validation_error",
             Self::Unavailable => "unavailable",
+            Self::CallQuotaExhausted => "calls_quota_exhausted",
             Self::Internal => "internal_error",
         }
     }
@@ -43,6 +46,7 @@ impl ApiError {
                 message
             }
             Self::Unavailable => "Servis şu anda kullanılamıyor.",
+            Self::CallQuotaExhausted => "Görüşme kotası bu ay için doldu.",
             Self::Internal => "Beklenmeyen bir sunucu hatası oluştu.",
         }
     }

@@ -66,14 +66,22 @@ impl R2Signer {
         &self,
         key: &str,
         content_type: &str,
+        content_length: u64,
         expires: Duration,
         now: DateTime<Utc>,
     ) -> String {
-        self.presign("PUT", key, Some(content_type), expires, now)
+        self.presign(
+            "PUT",
+            key,
+            Some(content_type),
+            Some(content_length),
+            expires,
+            now,
+        )
     }
 
     pub fn presigned_get(&self, key: &str, expires: Duration, now: DateTime<Utc>) -> String {
-        self.presign("GET", key, None, expires, now)
+        self.presign("GET", key, None, None, expires, now)
     }
 
     pub fn canonical_uri(&self, key: &str) -> String {
@@ -100,6 +108,7 @@ impl R2Signer {
         method: &str,
         key: &str,
         content_type: Option<&str>,
+        content_length: Option<u64>,
         expires: Duration,
         now: DateTime<Utc>,
     ) -> String {
@@ -109,20 +118,23 @@ impl R2Signer {
         let scope = self.scope(&date);
         let expires_seconds = expires.as_secs().clamp(1, 604_800).to_string();
 
-        let signed_headers = if content_type.is_some() {
-            "content-type;host"
-        } else {
-            "host"
-        };
-
-        let canonical_headers = match content_type {
-            Some(value) => format!(
-                "content-type:{}\nhost:{}\n",
-                value.trim().to_ascii_lowercase(),
-                self.host
-            ),
-            None => format!("host:{}\n", self.host),
-        };
+        // Signing content-length makes R2 reject bodies of any other size.
+        let mut signed_names = Vec::new();
+        let mut canonical_headers = String::new();
+        if let Some(length) = content_length {
+            signed_names.push("content-length");
+            canonical_headers.push_str(&format!("content-length:{length}\n"));
+        }
+        if let Some(value) = content_type {
+            signed_names.push("content-type");
+            canonical_headers.push_str(&format!(
+                "content-type:{}\n",
+                value.trim().to_ascii_lowercase()
+            ));
+        }
+        signed_names.push("host");
+        canonical_headers.push_str(&format!("host:{}\n", self.host));
+        let signed_headers = signed_names.join(";");
 
         let credential = format!("{}/{}", self.access_key_id, scope);
         let mut params = [
@@ -130,10 +142,7 @@ impl R2Signer {
             ("X-Amz-Credential".to_string(), credential),
             ("X-Amz-Date".to_string(), amz_date.clone()),
             ("X-Amz-Expires".to_string(), expires_seconds),
-            (
-                "X-Amz-SignedHeaders".to_string(),
-                signed_headers.to_string(),
-            ),
+            ("X-Amz-SignedHeaders".to_string(), signed_headers.clone()),
         ];
         params.sort_by(|left, right| left.0.cmp(&right.0));
         let canonical_query = params
@@ -260,6 +269,7 @@ mod signing_tests {
             "PUT",
             "u/owner/photo.png",
             Some("image/png"),
+            None,
             Duration::from_secs(600),
             now,
         );
@@ -277,12 +287,35 @@ mod signing_tests {
     }
 
     #[test]
+    fn presigned_put_signs_content_length_when_given() {
+        let client = client();
+        let now = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let url = client.presigned_put(
+            "u/o/p.png",
+            "image/png",
+            1234,
+            Duration::from_secs(600),
+            now,
+        );
+        assert!(url.contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost"));
+        let other = client.presigned_put(
+            "u/o/p.png",
+            "image/png",
+            1235,
+            Duration::from_secs(600),
+            now,
+        );
+        assert_ne!(url, other);
+    }
+
+    #[test]
     fn presigned_get_signs_host_only() {
         let client = client();
         let now = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
         let url = client.presign(
             "GET",
             "u/owner/photo.png",
+            None,
             None,
             Duration::from_secs(300),
             now,
@@ -303,6 +336,7 @@ mod signing_tests {
             "PUT",
             "u/owner/photo.png",
             Some("image/png"),
+            None,
             Duration::from_secs(600),
             now,
         );
@@ -313,6 +347,7 @@ mod signing_tests {
         let get = client.presign(
             "GET",
             "u/owner/photo.png",
+            None,
             None,
             Duration::from_secs(300),
             now,
@@ -349,12 +384,14 @@ mod signing_tests {
             "GET",
             "u/owner/photo.png",
             None,
+            None,
             Duration::from_secs(300),
             now,
         );
         let second = client.presign(
             "GET",
             "u/owner/photo.png",
+            None,
             None,
             Duration::from_secs(300),
             now,

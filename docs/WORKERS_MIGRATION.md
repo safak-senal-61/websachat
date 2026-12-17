@@ -42,8 +42,8 @@ Dağıtılmış Worker (Workers Free), gerçek Neon, gerçek Supabase token'ı v
 
 ## Gerçek zamanlı özellikler (değerlendirme, uygulanmadı)
 
-- WebSocket mesajlaşma, varlık ve bildirim: Durable Objects gerekir. Free planda yalnızca SQLite tabanlı DO kullanılabilir; günlük 100.000 DO isteği ve 13.000 GB-sn süre sınırı var, aşınca hata döner. WebSocket mesajları 20:1 oranında istek sayılır. Başlangıç için uygun, ama sürekli bağlı çok kullanıcıda süre kotası hızlı dolar.
-- Görüntülü/sesli görüşme: medya Rust API'den geçmemeli. Agora (bulut) veya Cloudflare RealtimeKit; Worker yalnızca token üretir. Ücretsiz dakika kotaları sağlayıcıya göre değişir ve aşımda ücretlenir.
+- WebSocket mesajlaşma ve varlık (uygulandı): `GET /v1/realtime`, kullanıcı başına bir `UserHub` Durable Object (SQLite, hibernation). Çerçeveler: `ping`, `send` ({to, payload}), `presence` ({users}); 16 KiB çerçeve sınırı, 10 sn'de 40 çerçeve, kullanıcı başına en fazla 5 soket. Alıcı çevrimdışıysa gönderene `undelivered` döner; çevrimdışı kuyruk ve push bildirimi yoktur. Free planda günlük 100.000 DO isteği sınırı vardır; WebSocket mesajları 20:1 sayılır.
+- Görüntülü/sesli görüşme (uygulandı): `POST /v1/calls`, `POST /v1/calls/{id}/token`, `POST /v1/calls/{id}/end`. Medya Rust API'den geçmez; Worker yalnızca Agora token'ı veya RealtimeKit katılım token'ı üretir. Dakikalar `call_sessions` tablosunda sayılır; birincil sağlayıcı sağlayıcı başına aylık sınıra (varsayılan 9000 dk) yaklaşınca ikincisine geçilir, ikisi de dolunca `503 calls_quota_exhausted` döner ve ücretli kullanıma geçilmez.
 - Öneri: bildirim için FCM, canlı sohbet için ayrı bir onayla DO tabanlı oda.
 
 ## Eksikler
