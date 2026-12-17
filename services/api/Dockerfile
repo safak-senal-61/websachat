@@ -1,16 +1,19 @@
 # syntax=docker/dockerfile:1
+# Build context is services/ (docker build -f services/api/Dockerfile services)
 
 FROM rust:1.88-bookworm AS builder
 
-WORKDIR /app
+WORKDIR /app/api
 
-COPY Cargo.toml Cargo.lock ./
+COPY core /app/core
+COPY api/Cargo.toml api/Cargo.lock ./
 RUN mkdir src \
     && printf 'fn main() {}\n' > src/main.rs \
     && cargo build --release --locked \
     && rm -rf src
 
-COPY src ./src
+COPY api/src ./src
+COPY api/migrations ./migrations
 RUN cargo build --release --locked
 
 FROM debian:bookworm-slim AS runtime
@@ -21,7 +24,7 @@ RUN apt-get update \
     && groupadd --system --gid 10001 websachat \
     && useradd --system --uid 10001 --gid websachat --home-dir /nonexistent --shell /usr/sbin/nologin websachat
 
-COPY --from=builder /app/target/release/websachat-api /usr/local/bin/websachat-api
+COPY --from=builder /app/api/target/release/websachat-api /usr/local/bin/websachat-api
 
 ENV BIND_ADDR=0.0.0.0:8080 \
     RUST_LOG=websachat_api=info

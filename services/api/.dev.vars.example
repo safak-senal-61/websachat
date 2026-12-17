@@ -1,0 +1,13 @@
+# Copy to `services/api/.dev.vars` for `wrangler dev`. Never commit real values.
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DB?sslmode=require
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_JWT_AUDIENCE=authenticated
+CORS_ALLOWED_ORIGIN=http://localhost:3000
+
+# Optional: media storage stays disabled while the group is empty.
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=websachat-media
+R2_ENDPOINT=
+R2_REGION=auto

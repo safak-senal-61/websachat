@@ -3,7 +3,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde_json::json;
+use websachat_core::error::ApiError;
 
 #[derive(Debug)]
 pub enum AppError {
@@ -25,39 +25,39 @@ impl AppError {
         tracing::error!(error = %error, "upstream service unavailable");
         Self::Unavailable
     }
+
+    fn into_api(self) -> ApiError {
+        match self {
+            Self::Unauthorized => ApiError::Unauthorized,
+            Self::NotFound(message) => ApiError::NotFound(message),
+            Self::Conflict(message) => ApiError::Conflict(message),
+            Self::Validation(message) => ApiError::Validation(message),
+            Self::Unavailable => ApiError::Unavailable,
+            Self::Internal => ApiError::Internal,
+        }
+    }
+}
+
+impl From<ApiError> for AppError {
+    fn from(error: ApiError) -> Self {
+        match error {
+            ApiError::Unauthorized => Self::Unauthorized,
+            ApiError::NotFound(message) => Self::NotFound(message),
+            ApiError::Conflict(message) => Self::Conflict(message),
+            ApiError::Validation(message) => Self::Validation(message),
+            ApiError::Unavailable | ApiError::CallQuotaExhausted => Self::Unavailable,
+            ApiError::Internal => Self::Internal,
+        }
+    }
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, code, message) = match self {
-            Self::Unauthorized => (
-                StatusCode::UNAUTHORIZED,
-                "unauthorized",
-                "Geçerli bir erişim token'ı gerekli.",
-            ),
-            Self::NotFound(message) => (StatusCode::NOT_FOUND, "not_found", message),
-            Self::Conflict(message) => (StatusCode::CONFLICT, "conflict", message),
-            Self::Validation(message) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "validation_error",
-                message,
-            ),
-            Self::Unavailable => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                "unavailable",
-                "Servis şu anda kullanılamıyor.",
-            ),
-            Self::Internal => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal_error",
-                "Beklenmeyen bir sunucu hatası oluştu.",
-            ),
-        };
-
-        (
-            status,
-            Json(json!({ "error": { "code": code, "message": message } })),
-        )
-            .into_response()
+        // Status codes, error codes and messages live in websachat-core so the
+        // Axum server and the Workers API return identical error bodies.
+        let error = self.into_api();
+        let status =
+            StatusCode::from_u16(error.status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        (status, Json(error.body())).into_response()
     }
 }

@@ -1,0 +1,88 @@
+//! JSON response/request shapes. Field names and types are the wire contract.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Serialize)]
+pub struct HealthResponse {
+    pub status: &'static str,
+    pub database: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ProfileDto {
+    pub id: Uuid,
+    pub handle: String,
+    pub display_name: String,
+    pub bio: Option<String>,
+    pub is_private: bool,
+}
+
+#[derive(Serialize)]
+pub struct FeedAuthorDto {
+    pub id: Uuid,
+    pub handle: String,
+    pub display_name: String,
+}
+
+#[derive(Serialize)]
+pub struct FeedPostDto {
+    pub id: Uuid,
+    pub caption: Option<String>,
+    pub visibility: String,
+    pub created_at: DateTime<Utc>,
+    pub author: FeedAuthorDto,
+    pub like_count: i64,
+    pub comment_count: i64,
+}
+
+#[derive(Serialize)]
+pub struct PostDto {
+    pub id: Uuid,
+    pub caption: String,
+    pub visibility: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+pub struct UpsertProfileRequest {
+    pub handle: String,
+    pub display_name: String,
+    pub bio: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct CreatePostRequest {
+    pub caption: String,
+    pub visibility: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct CreateUploadRequest {
+    pub mime_type: String,
+    pub byte_size: i64,
+}
+
+#[derive(Serialize)]
+pub struct UploadTicket {
+    pub media_id: Uuid,
+    pub upload_url: String,
+    pub method: &'static str,
+    pub headers: std::collections::BTreeMap<String, String>,
+    pub expires_in: u64,
+}
+
+#[derive(Serialize)]
+pub struct MediaAssetDto {
+    pub id: Uuid,
+    pub status: String,
+    pub mime_type: String,
+    pub byte_size: i64,
+}
+
+#[derive(Serialize)]
+pub struct MediaUrlDto {
+    pub url: String,
+    pub expires_in: u64,
+}

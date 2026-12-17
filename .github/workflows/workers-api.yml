@@ -1,0 +1,89 @@
+name: workers-api
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/workers-api/**"
+      - "services/core/**"
+      - ".github/workflows/workers-api.yml"
+  pull_request:
+    paths:
+      - "services/workers-api/**"
+      - "services/core/**"
+      - ".github/workflows/workers-api.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to Cloudflare Workers (needs repo secrets)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: workers-api-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: wasm build + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/workers-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            services/workers-api
+            services/core
+      - run: cargo fmt --all -- --check
+      - name: Native unit tests
+        run: cargo test --locked --target x86_64-unknown-linux-gnu
+      - name: Clippy (wasm32)
+        run: cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+      - name: Install worker-build
+        run: cargo install worker-build --locked
+      - name: Build Worker bundle
+        run: worker-build --release
+      - name: Bundle size check (Free plan 3 MB compressed)
+        run: |
+          gzip -c build/index_bg.wasm | wc -c | awk '{ print "gzip bytes:", $1; if ($1 > 3000000) exit 1 }'
+
+  deploy:
+    name: deploy to Cloudflare Workers
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy)
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: services/workers-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            services/workers-api
+            services/core
+      - run: cargo install worker-build --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: services/workers-api
+          command: deploy
