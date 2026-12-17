@@ -1,0 +1,125 @@
+# Websachat Tasarım Sistemi
+
+## Yön
+
+Websachat'in görsel dili **sıcak kâğıt + mürekkep + kiremit** üzerine kurulu. Amaç, içeriği bir kart galerisinin içine hapsetmek değil; fotoğrafa, videoya ve metne nefes alan bir sahne vermek.
+
+Tasarım referansları moda editoryallerinden ve bağımsız dergi düzenlerinden geliyor. Sosyal ürün alışkanlıkları korunuyor, fakat yüzeyler sakin, tipografi karakterli ve vurgular ölçülü.
+
+### Yapılmayacaklar
+
+- Mor/menekşe varsayılan tema, neon vurgular, cam efektleri.
+- Her ekranda gradient, her içerikte yuvarlatılmış kart ve gölge.
+- Aynı kart düzeninin ekran boyunca tekrarı.
+- Süs olsun diye hareket eden bileşenler.
+- Web dashboard estetiğinin mobil uygulamaya taşınması.
+
+## Renk
+
+Renkler `WebsachatColors` tema uzantısında tutulur. Ekranlarda sabit renk kullanılmaz.
+
+| Token | Açık tema | Koyu tema | Kullanım |
+| --- | --- | --- | --- |
+| background | `#F6F3EC` | `#0C0D0B` | Sayfa zemini |
+| surface | `#FCFAF4` | `#141512` | Yükseltilmiş yüzey |
+| surfaceElevated | `#FFFFFF` | `#1B1D18` | Seçili ve geçici yüzeyler |
+| card | `#FFFDF8` | `#171814` | Nadir kart kullanımı |
+| textPrimary | `#171714` | `#F1EEE6` | Ana metin |
+| textSecondary | `#66645C` | `#A8A69D` | İkincil metin |
+| textDisabled | `#A3A096` | `#66675F` | Pasif durum |
+| border | `#DED9CD` | `#2B2D26` | Kontrol kenarları |
+| divider | `#E9E4D9` | `#23251F` | İnce ayırıcılar |
+| accent | `#C44727` | `#F17855` | Beğeni, aktif işaret, nadir vurgu |
+| strong | `#171714` | `#F1EEE6` | Yüksek kontrast buton zemini |
+| onStrong | `#F6F3EC` | `#141512` | Yüksek kontrast buton metni |
+| success | `#2E6B4F` | `#7FC7A3` | Başarı |
+| warning | `#8A5A12` | `#E2B15F` | Uyarı |
+| error | `#B3261E` | `#FF8A80` | Hata |
+| info | `#2C5E7A` | `#8CC5DF` | Bilgi |
+
+Accent, arayüzün tamamını boyamaz. Beğeni, odak halkası, aktif sekme işareti ve tek birincil vurgu için kullanılır. Birincil butonlarda `strong / onStrong` çifti kullanılır; böylece koyu temada da kontrast korunur.
+
+## Tipografi
+
+- **Fraunces** yalnızca display ve büyük editoryal başlıklarda.
+- **Manrope** tüm arayüz, gövde ve etiket metinlerinde.
+- Türkçe karakterler iki fontta da doğrulanmıştır.
+- Fontlar uygulama içinde paketlenmiştir; çalışma anında indirilmez.
+
+Ölçek:
+
+| Rol | Boyut / satır yüksekliği | Ağırlık |
+| --- | --- | --- |
+| displayLarge | 44 / 46 | 600 |
+| displayMedium | 36 / 40 | 600 |
+| headlineLarge | 30 / 34 | 600 |
+| headlineMedium | 26 / 30 | 600 |
+| titleLarge | 20 / 26 | 700 |
+| titleMedium | 17 / 23 | 650 |
+| bodyLarge | 16 / 24 | 450 |
+| bodyMedium | 15 / 22 | 450 |
+| labelLarge | 14 / 18 | 650 |
+| labelSmall | 12 / 16 | 600 |
+| caption | 12 / 16 | 500 |
+
+Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutlarda kullanılır.
+
+## Boşluk ve biçim
+
+- 4 tabanlı ölçek: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
+- Ekran yatay boşluğu: telefonlarda 20, geniş ekranlarda 32.
+- Dokunma hedefi en az 48 dp.
+- Köşe yarıçapı: kontrol 12, medya 16, büyük yüzey 20. Her bileşen yuvarlatılmaz.
+- Gölge yalnızca gerçekten yüzen katmanlarda; feed kartları gölge kullanmaz.
+- Feed ayırıcısı 1 px `divider`; kart yerine editoryal ritim.
+
+## İmza düzenler
+
+### Feed
+
+- Tam genişlik medya, kenarlıksız.
+- Gönderi başlığında 32 dp baş harf avatarı, kullanıcı adı ve zaman.
+- Eylem satırında yalnızca çalışan eylemler: beğeni, yorum, kaydetme.
+- Beğeni sayısı eylem satırının altında, güçlü ama küçük.
+- Gönderiler arasında 1 px ayırıcı ve geniş dikey boşluk.
+
+### Onboarding
+
+- Üç sayfa, her sayfada tek bir düşünce.
+- Büyük Fraunces başlık, kısa Manrope açıklama, sayfa göstergesi.
+- Süs illüstrasyonu yerine tipografi ve ince çizgi kompozisyonu.
+- Hareket yalnızca sayfa geçişinde ve girişte.
+
+### Profil ve diğer modüller
+
+Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
+
+## Hareket
+
+- Süre: kısa 160 ms, standart 240 ms, vurgu 320 ms.
+- Eğri: `easeOutCubic` ağırlıklı; yay (spring) yalnızca doğrudan manipülasyonda.
+- Beğeni: 1.0 → 1.18 → 1.0, 240 ms; renk ve ikon aynı anda değişir.
+- Sayfa geçişi: yatay, düşük mesafe, içerik gecikmesi yok.
+- `MediaQuery.disableAnimations` açıksa tüm dekoratif hareketler kapanır; işlevsel geri bildirim korunur.
+- 60 FPS hedefi; ağır blur, sürekli gölge animasyonu ve gereksiz rebuild yok.
+
+## Erişilebilirlik
+
+- Anlamlı `Semantics` etiketleri; ikon butonlarda araç ipucu ve etiket.
+- Kontrast: metin için en az 4.5:1, büyük metin için 3:1.
+- Sistem yazı ölçeği desteklenir; sabit yükseklikle metin kırpılmaz.
+- SafeArea, çentik ve klavye açılması hesaba katılır.
+- Renk tek başına durum taşımaz; ikon ve metin eşlik eder.
+
+## Tasarım kalite kapısı
+
+Her ekran için:
+
+1. Jenerik AI dashboard görünümü var mı?
+2. Gereksiz gradient, gölge veya yuvarlatılmış kart var mı?
+3. Tipografi ve boşluk ölçeği tutarlı mı?
+4. Açık ve koyu tema ayrı ayrı okunuyor mu?
+5. Küçük ekran ve büyük yazıda taşma var mı?
+6. Her görünür eylem gerçekten çalışıyor mu?
+7. Hareket amaca hizmet ediyor mu?
+8. Ekran okuyucuyla anlamlı mı?
