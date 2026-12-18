@@ -44,36 +44,246 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/onboarding', builder: (_, _) => const DesignPage('s01')),
-      GoRoute(path: '/login', builder: (_, _) => const DesignPage('s02')),
-      GoRoute(path: '/register', builder: (_, _) => const DesignPage('s03')),
-      GoRoute(path: '/interests', builder: (_, _) => const DesignPage('s04')),
-      GoRoute(path: '/discover', builder: (_, _) => const DesignPage('s05')),
-      GoRoute(path: '/rooms', builder: (_, _) => const DesignPage('s06')),
-      GoRoute(path: '/room-view', builder: (_, _) => const DesignPage('s07')),
-      GoRoute(path: '/room-new', builder: (_, _) => const DesignPage('s08')),
-      GoRoute(path: '/room-manage', builder: (_, _) => const DesignPage('s09')),
-      GoRoute(path: '/room-level', builder: (_, _) => const DesignPage('s10')),
-      GoRoute(path: '/live', builder: (_, _) => const DesignPage('s11')),
-      GoRoute(path: '/live-watch', builder: (_, _) => const DesignPage('s12')),
-      GoRoute(path: '/live-new', builder: (_, _) => const DesignPage('s13')),
-      GoRoute(path: '/shorts', builder: (_, _) => const DesignPage('s14')),
-      GoRoute(path: '/gifts', builder: (_, _) => const DesignPage('s15')),
-      GoRoute(path: '/feed', builder: (_, _) => const DesignPage('s16')),
-      GoRoute(path: '/post-new', builder: (_, _) => const DesignPage('s17')),
-      GoRoute(path: '/post', builder: (_, _) => const DesignPage('s18')),
-      GoRoute(path: '/messages', builder: (_, _) => const DesignPage('s19')),
-      GoRoute(path: '/chat', builder: (_, _) => const DesignPage('s20')),
-      GoRoute(path: '/incoming', builder: (_, _) => const DesignPage('s21')),
-      GoRoute(path: '/call-voice', builder: (_, _) => const DesignPage('s22')),
-      GoRoute(path: '/call-video', builder: (_, _) => const DesignPage('s23')),
-      GoRoute(path: '/notifications', builder: (_, _) => const DesignPage('s24')),
-      GoRoute(path: '/profile', builder: (_, _) => const DesignPage('s25')),
-      GoRoute(path: '/profile-edit', builder: (_, _) => const DesignPage('s26')),
-      GoRoute(path: '/friends', builder: (_, _) => const DesignPage('s27')),
-      GoRoute(path: '/wallet', builder: (_, _) => const DesignPage('s28')),
-      GoRoute(path: '/settings', builder: (_, _) => const DesignPage('s29')),
-      GoRoute(path: '/safety', builder: (_, _) => const DesignPage('s30')),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, state) => DesignPage(
+          's01',
+          params: state.uri.queryParameters,
+          key: ValueKey('s01\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (_, state) => DesignPage(
+          's02',
+          params: state.uri.queryParameters,
+          key: ValueKey('s02\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (_, state) => DesignPage(
+          's03',
+          params: state.uri.queryParameters,
+          key: ValueKey('s03\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/interests',
+        builder: (_, state) => DesignPage(
+          's04',
+          params: state.uri.queryParameters,
+          key: ValueKey('s04\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/discover',
+        builder: (_, state) => DesignPage(
+          's05',
+          params: state.uri.queryParameters,
+          key: ValueKey('s05\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/rooms',
+        builder: (_, state) => DesignPage(
+          's06',
+          params: state.uri.queryParameters,
+          key: ValueKey('s06\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/room-view',
+        builder: (_, state) => DesignPage(
+          's07',
+          params: state.uri.queryParameters,
+          key: ValueKey('s07\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/room-new',
+        builder: (_, state) => DesignPage(
+          's08',
+          params: state.uri.queryParameters,
+          key: ValueKey('s08\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/room-manage',
+        builder: (_, state) => DesignPage(
+          's09',
+          params: state.uri.queryParameters,
+          key: ValueKey('s09\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/room-level',
+        builder: (_, state) => DesignPage(
+          's10',
+          params: state.uri.queryParameters,
+          key: ValueKey('s10\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/live',
+        builder: (_, state) => DesignPage(
+          's11',
+          params: state.uri.queryParameters,
+          key: ValueKey('s11\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/live-watch',
+        builder: (_, state) => DesignPage(
+          's12',
+          params: state.uri.queryParameters,
+          key: ValueKey('s12\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/live-new',
+        builder: (_, state) => DesignPage(
+          's13',
+          params: state.uri.queryParameters,
+          key: ValueKey('s13\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/shorts',
+        builder: (_, state) => DesignPage(
+          's14',
+          params: state.uri.queryParameters,
+          key: ValueKey('s14\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/gifts',
+        builder: (_, state) => DesignPage(
+          's15',
+          params: state.uri.queryParameters,
+          key: ValueKey('s15\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/feed',
+        builder: (_, state) => DesignPage(
+          's16',
+          params: state.uri.queryParameters,
+          key: ValueKey('s16\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/post-new',
+        builder: (_, state) => DesignPage(
+          's17',
+          params: state.uri.queryParameters,
+          key: ValueKey('s17\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/post',
+        builder: (_, state) => DesignPage(
+          's18',
+          params: state.uri.queryParameters,
+          key: ValueKey('s18\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/messages',
+        builder: (_, state) => DesignPage(
+          's19',
+          params: state.uri.queryParameters,
+          key: ValueKey('s19\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/chat',
+        builder: (_, state) => DesignPage(
+          's20',
+          params: state.uri.queryParameters,
+          key: ValueKey('s20\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/incoming',
+        builder: (_, state) => DesignPage(
+          's21',
+          params: state.uri.queryParameters,
+          key: ValueKey('s21\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/call-voice',
+        builder: (_, state) => DesignPage(
+          's22',
+          params: state.uri.queryParameters,
+          key: ValueKey('s22\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/call-video',
+        builder: (_, state) => DesignPage(
+          's23',
+          params: state.uri.queryParameters,
+          key: ValueKey('s23\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, state) => DesignPage(
+          's24',
+          params: state.uri.queryParameters,
+          key: ValueKey('s24\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (_, state) => DesignPage(
+          's25',
+          params: state.uri.queryParameters,
+          key: ValueKey('s25\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/profile-edit',
+        builder: (_, state) => DesignPage(
+          's26',
+          params: state.uri.queryParameters,
+          key: ValueKey('s26\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/friends',
+        builder: (_, state) => DesignPage(
+          's27',
+          params: state.uri.queryParameters,
+          key: ValueKey('s27\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/wallet',
+        builder: (_, state) => DesignPage(
+          's28',
+          params: state.uri.queryParameters,
+          key: ValueKey('s28\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (_, state) => DesignPage(
+          's29',
+          params: state.uri.queryParameters,
+          key: ValueKey('s29\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/safety',
+        builder: (_, state) => DesignPage(
+          's30',
+          params: state.uri.queryParameters,
+          key: ValueKey('s30\${state.uri}'),
+        ),
+      ),
       GoRoute(
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),

@@ -62,6 +62,10 @@ class ApiClient {
     Map<String, dynamic>? body,
   ]) async => _object(await _send('POST', path, body ?? const {}));
 
+  /// POST that returns any JSON value (object or array).
+  Future<dynamic> postAny(String path, [Map<String, dynamic>? body]) =>
+      _send('POST', path, body ?? const {});
+
   Future<dynamic> _send(
     String method,
     String path, [

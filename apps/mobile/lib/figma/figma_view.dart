@@ -20,6 +20,84 @@ class FigmaInput {
   final VoidCallback? onSubmit;
 }
 
+/// One data row of a [FigmaList].
+class FigmaItem {
+  const FigmaItem({
+    this.texts = const [],
+    this.seed,
+    this.onTap,
+    this.taps = const {},
+    this.variant = 0,
+    this.dim = false,
+    this.dropMedia = false,
+  });
+
+  /// Replacement texts in depth-first order; null keeps the template text.
+  final List<String?> texts;
+  final String? seed;
+  final VoidCallback? onTap;
+
+  /// Handlers for inner frames by frame name.
+  final Map<String, VoidCallback> taps;
+
+  /// Index into [FigmaList.templates].
+  final int variant;
+  final bool dim;
+  final bool dropMedia;
+}
+
+/// Replaces the children `[from, to)` of a container with one clone of a
+/// template child per item.
+class FigmaList {
+  const FigmaList({
+    required this.templates,
+    required this.items,
+    this.from = 0,
+    int? to,
+    this.empty,
+    this.scroll = false,
+    this.extras = const [],
+  }) : to = to ?? from + 1;
+
+  /// Templates from other screens, addressed after the container's own
+  /// children (index `children.length + n`).
+  final List<FigmaNode> extras;
+
+  /// Indexes (in the original container) of the template children.
+  final List<int> templates;
+  final int from;
+  final int to;
+  final List<FigmaItem> items;
+  final String? empty;
+
+  /// Scrolls a horizontal row sideways when it overflows.
+  final bool scroll;
+
+  FigmaNode apply(FigmaNode container) {
+    final kids = container.children;
+    final built = <FigmaNode>[];
+    for (final item in items) {
+      final at = templates[item.variant.clamp(0, templates.length - 1)];
+      final tpl = at < kids.length ? kids[at] : extras[at - kids.length];
+      var node = tpl.instantiate(
+        texts: item.texts,
+        seed: item.seed,
+        onTap: item.onTap,
+        taps: item.taps,
+        dropMedia: item.dropMedia,
+      );
+      if (item.dim) node = node.dimmed();
+      built.add(node);
+    }
+    if (built.isEmpty && empty != null) built.add(FigmaNode.note(empty!));
+    return container.withChildren([
+      ...kids.sublist(0, from),
+      ...built,
+      ...kids.sublist(to.clamp(from, kids.length)),
+    ]);
+  }
+}
+
 /// Interaction points attached to a design by label or node id.
 class FigmaHooks {
   const FigmaHooks({
@@ -29,7 +107,31 @@ class FigmaHooks {
     this.inputs = const {},
     this.textOverrides = const {},
     this.replace = const {},
+    this.lists = const {},
+    this.textById = const {},
+    this.inputsById = const {},
+    this.hideIds = const {},
+    this.dimIds = const {},
+    this.restyle = const {},
   });
+
+  /// Selected (true) or unselected (false) look for option tiles by id.
+  final Map<String, bool> restyle;
+
+  /// Nodes that are not drawn.
+  final Set<String> hideIds;
+
+  /// Nodes drawn faded (unselected options).
+  final Set<String> dimIds;
+
+  /// Data lists by container node id.
+  final Map<String, List<FigmaList>> lists;
+
+  /// Replacement strings by text node id.
+  final Map<String, String> textById;
+
+  /// Text inputs by text node id.
+  final Map<String, FigmaInput> inputsById;
 
   /// Tap handlers by the joined text of a frame (`a|b`). The outermost
   /// matching frame that is no taller than 140 logical pixels gets the tap.
@@ -57,17 +159,47 @@ class FigmaBuilder {
 
   final FigmaHooks hooks;
   final _usedLabels = <String>{};
+  FigmaNode? _scrollNode;
 
-  Widget build(FigmaNode node, {String? parentLayout}) {
+  Widget build(FigmaNode source, {String? parentLayout}) {
+    if (hooks.hideIds.contains(source.id)) return const SizedBox.shrink();
+    final lists = hooks.lists[source.id];
+    var node = source;
+    var scroll = false;
+    if (lists != null) {
+      final ordered = [...lists]..sort((a, b) => b.from.compareTo(a.from));
+      for (final l in ordered) {
+        node = l.apply(node);
+        scroll = scroll || l.scroll;
+      }
+    }
+    final style = hooks.restyle[source.id];
+    if (style != null) {
+      node = style
+          ? node.restyled(const Color(0xFF293025), const Color(0xFF829348))
+          : node.restyled(const Color(0xFF211E2D), const Color(0xFF3B344A));
+    }
     final custom = hooks.replace[node.id];
+    final outer = _scrollNode;
+    if (scroll) _scrollNode = node;
     Widget child = custom != null ? custom(node) : _content(node);
+    _scrollNode = outer;
+    if (scroll) {
+      child = SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: child,
+      );
+    }
     child = _tap(node, child);
+    if (hooks.dimIds.contains(source.id)) {
+      child = Opacity(opacity: 0.4, child: child);
+    }
     if (node.opacity < 1) child = Opacity(opacity: node.opacity, child: child);
     return child;
   }
 
   Widget _tap(FigmaNode node, Widget child) {
-    VoidCallback? handler = hooks.onId[node.id];
+    VoidCallback? handler = node.tap ?? hooks.onId[node.id];
     if (handler == null && node.type == 'F') handler = hooks.onName[node.name];
     if (handler == null &&
         node.type == 'F' &&
@@ -97,6 +229,7 @@ class FigmaBuilder {
   }
 
   Widget _content(FigmaNode n) {
+    if (n.avatarSeed != null) return _avatar(n);
     switch (n.type) {
       case 'T':
         return _text(n);
@@ -141,10 +274,40 @@ class FigmaBuilder {
     decoration: TextDecoration.none,
   );
 
+  Widget _avatar(FigmaNode n) {
+    final seed = n.avatarSeed!.trim();
+    final initial = seed.isEmpty ? '?' : seed.characters.first.toUpperCase();
+    const palette = [
+      Color(0xFFD8FF76),
+      Color(0xFFFF8DBA),
+      Color(0xFFA99BFF),
+      Color(0xFF7BE8C6),
+      Color(0xFFFFC27A),
+    ];
+    final color = palette[seed.codeUnits.fold<int>(0, (a, b) => a + b) % 5];
+    return Container(
+      width: n.w,
+      height: n.h,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: const Color(0xFF15131D),
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w700,
+          fontSize: (n.h * 0.4).clamp(10, 28).toDouble(),
+          decoration: TextDecoration.none,
+        ),
+      ),
+    );
+  }
+
   Widget _text(FigmaNode n) {
-    final input = hooks.inputs[n.text];
+    final input = hooks.inputsById[n.id] ?? hooks.inputs[n.text];
     if (input != null) return _input(n, input);
-    var value = hooks.textOverrides[n.text] ?? n.text ?? '';
+    var value =
+        hooks.textById[n.id] ?? hooks.textOverrides[n.text] ?? n.text ?? '';
     if (n.upper) value = value.toUpperCase();
     final wraps = n.autoResize == 'HEIGHT' || n.autoResize == 'NONE';
     final text = Text(
@@ -166,7 +329,7 @@ class FigmaBuilder {
 
   Widget _input(FigmaNode n, FigmaInput input) {
     final hint = _style(n);
-    return TextField(
+    final field = TextField(
       controller: input.controller,
       obscureText: input.obscure,
       keyboardType: input.keyboard,
@@ -179,6 +342,11 @@ class FigmaBuilder {
         hintText: hooks.textOverrides[n.text] ?? n.text,
         hintStyle: hint,
       ),
+    );
+    return LayoutBuilder(
+      builder: (_, c) => c.maxWidth.isFinite
+          ? field
+          : SizedBox(width: n.w < 200 ? 200 : n.w, child: field),
     );
   }
 
@@ -203,7 +371,11 @@ class FigmaBuilder {
     final radius = shape == BoxShape.circle ? null : _radius(n);
     switch (fill.kind) {
       case 's':
-        return BoxDecoration(color: fill.color, shape: shape, borderRadius: radius);
+        return BoxDecoration(
+          color: fill.color,
+          shape: shape,
+          borderRadius: radius,
+        );
       case 'i':
         return BoxDecoration(
           shape: shape,
@@ -242,7 +414,12 @@ class FigmaBuilder {
     final padding = n.padding;
     if (inner != null && padding != null) {
       inner = Padding(
-        padding: EdgeInsets.fromLTRB(padding[3], padding[0], padding[1], padding[2]),
+        padding: EdgeInsets.fromLTRB(
+          padding[3],
+          padding[0],
+          padding[1],
+          padding[2],
+        ),
         child: inner,
       );
     }
@@ -256,7 +433,9 @@ class FigmaBuilder {
         fit: StackFit.passthrough,
         children: [
           for (final f in fills)
-            Positioned.fill(child: DecoratedBox(decoration: _fillDecoration(n, f))),
+            Positioned.fill(
+              child: DecoratedBox(decoration: _fillDecoration(n, f)),
+            ),
           ?inner,
         ],
       );
@@ -288,10 +467,18 @@ class FigmaBuilder {
             Positioned(
               left: c.x,
               top: c.y,
-              width: c.type == 'F' || c.type == 'R' || c.type == 'E' || c.type == 'V'
+              width:
+                  c.type == 'F' ||
+                      c.type == 'R' ||
+                      c.type == 'E' ||
+                      c.type == 'V'
                   ? c.w
                   : null,
-              height: c.type == 'F' || c.type == 'R' || c.type == 'E' || c.type == 'V'
+              height:
+                  c.type == 'F' ||
+                      c.type == 'R' ||
+                      c.type == 'E' ||
+                      c.type == 'V'
                   ? c.h
                   : null,
               child: build(c),
@@ -300,16 +487,19 @@ class FigmaBuilder {
       );
     }
     final horizontal = n.layout == 'H';
-    final flowing = [for (final c in n.children) if (!c.absolute) c];
-    final overlay = [for (final c in n.children) if (c.absolute) c];
-
-    final kids = <Widget>[
-      for (final c in flowing) _place(n, c, build(c)),
+    final flowing = [
+      for (final c in n.children)
+        if (!c.absolute) c,
     ];
+    final overlay = [
+      for (final c in n.children)
+        if (c.absolute) c,
+    ];
+
+    final kids = <Widget>[for (final c in flowing) _place(n, c, build(c))];
     // A hug-width column with fill children: children match the widest one.
-    final stretchCol = !horizontal &&
-        n.sw == 'H' &&
-        flowing.any((c) => c.sw == 'F');
+    final stretchCol =
+        !horizontal && n.sw == 'H' && flowing.any((c) => c.sw == 'F');
     final main = switch (n.primary) {
       'CENTER' => MainAxisAlignment.center,
       'MAX' => MainAxisAlignment.end,
@@ -345,7 +535,13 @@ class FigmaBuilder {
       children: [
         flex,
         for (final c in overlay)
-          Positioned(left: c.x, top: c.y, width: c.w, height: c.h, child: build(c)),
+          Positioned(
+            left: c.x,
+            top: c.y,
+            width: c.w,
+            height: c.h,
+            child: build(c),
+          ),
       ],
     );
   }
@@ -355,11 +551,17 @@ class FigmaBuilder {
     final inRow = parent.layout == 'H';
     final hugParent = parent.sw == 'H';
     final textLike = c.type == 'T';
-    final fixedW = c.sw == 'X' && !(textLike && c.autoResize == 'WIDTH_AND_HEIGHT');
+    final fixedW =
+        c.sw == 'X' && !(textLike && c.autoResize == 'WIDTH_AND_HEIGHT');
     if (inRow) {
-      if (c.sw == 'F' && hugParent) return _fixH(c, child);
+      if (c.sw == 'F' && (hugParent || identical(parent, _scrollNode))) {
+        return _fixH(c, child);
+      }
       if (c.sw == 'F') {
-        return Expanded(flex: c.grow > 0 ? c.grow.round() : 1, child: _fixH(c, child));
+        return Expanded(
+          flex: c.grow > 0 ? c.grow.round() : 1,
+          child: _fixH(c, child),
+        );
       }
       if (c.sw == 'X' && c.type != 'T') {
         return SizedBox(width: c.w, child: _fixH(c, child));

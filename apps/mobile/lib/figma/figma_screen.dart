@@ -8,7 +8,13 @@ const figmaBackground = Color(0xFF15131D);
 /// Renders one exported design screen (`assets/figma/<asset>.json`) with a
 /// fixed app bar, a scrolling body and a fixed bottom bar.
 class FigmaScreen extends StatefulWidget {
-  const FigmaScreen(this.asset, {this.hooks = const FigmaHooks(), this.footer, super.key});
+  const FigmaScreen(
+    this.asset, {
+    this.hooks = const FigmaHooks(),
+    this.footer,
+    this.stickKey,
+    super.key,
+  });
 
   final String asset;
   final FigmaHooks hooks;
@@ -16,17 +22,34 @@ class FigmaScreen extends StatefulWidget {
   /// Extra content shown under the scrolling body (errors, links).
   final Widget? footer;
 
+  /// When this value changes the body scrolls to its end (chat).
+  final Object? stickKey;
+
   @override
   State<FigmaScreen> createState() => _FigmaScreenState();
 }
 
 class _FigmaScreenState extends State<FigmaScreen> {
   late Future<FigmaNode> _future = FigmaNode.load(widget.asset);
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(FigmaScreen old) {
     super.didUpdateWidget(old);
     if (old.asset != widget.asset) _future = FigmaNode.load(widget.asset);
+    if (old.stickKey != widget.stickKey && widget.stickKey != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
+    }
   }
 
   @override
@@ -54,6 +77,12 @@ class _FigmaScreenState extends State<FigmaScreen> {
         inputs: hooks.inputs,
         textOverrides: hooks.textOverrides,
         replace: hooks.replace,
+        lists: hooks.lists,
+        textById: hooks.textById,
+        inputsById: hooks.inputsById,
+        hideIds: hooks.hideIds,
+        dimIds: hooks.dimIds,
+        restyle: hooks.restyle,
       ),
     );
     FigmaNode? top, body, bottom;
@@ -68,13 +97,15 @@ class _FigmaScreenState extends State<FigmaScreen> {
       }
     }
     // The status bar and home indicator belong to the phone, not the app.
-    FigmaNode strip(FigmaNode n) => FigmaNode.copyWithout(
-      n,
-      const {'Durum çubuğu', 'Ana ekran göstergesi'},
-    );
+    FigmaNode strip(FigmaNode n) => FigmaNode.copyWithout(n, const {
+      'Durum çubuğu',
+      'Ana ekran göstergesi',
+    });
     final topWidget = top == null ? null : barBuilder.build(strip(top));
     final bodyWidget = body == null ? null : builder.build(body);
-    final bottomWidget = bottom == null ? null : barBuilder.build(strip(bottom));
+    final bottomWidget = bottom == null
+        ? null
+        : barBuilder.build(strip(bottom));
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -86,6 +117,7 @@ class _FigmaScreenState extends State<FigmaScreen> {
               SafeArea(bottom: false, child: const SizedBox.shrink()),
             Expanded(
               child: SingleChildScrollView(
+                controller: _scroll,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
@@ -94,8 +126,7 @@ class _FigmaScreenState extends State<FigmaScreen> {
                 ),
               ),
             ),
-            if (bottomWidget != null)
-              SafeArea(top: false, child: bottomWidget),
+            if (bottomWidget != null) SafeArea(top: false, child: bottomWidget),
           ],
         ),
       ),

@@ -1,25 +1,74 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app/app_api.dart';
 import '../core/auth/session_controller.dart';
+import '../core/theme/theme_controller.dart';
+import '../features/calls/data/call_engine.dart';
+import '../features/calls/data/call_invites.dart';
 import '../features/calls/domain/call_mode.dart';
 import '../features/calls/presentation/call_controller.dart';
 import '../features/calls/presentation/call_failure_text.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
-import '../core/theme/theme_controller.dart';
+import 'figma_node.dart';
 import 'figma_screen.dart';
 import 'figma_view.dart';
 
+part 'screens_discover.dart';
+part 'screens_rooms.dart';
+part 'screens_social.dart';
+part 'screens_account.dart';
+
 const _lime = Color(0xFFD8FF76);
 const _pink = Color(0xFFFF8DBA);
+const _surface = Color(0xFF211E2D);
+const _share = 'https://safak-senal-61.github.io/websachat/';
+
+/// Collects the interaction points of one screen.
+class _H {
+  final names = <String, VoidCallback>{};
+  final labels = <String, VoidCallback>{};
+  final ids = <String, VoidCallback>{};
+  final inputs = <String, FigmaInput>{};
+  final inputsById = <String, FigmaInput>{};
+  final overrides = <String, String>{};
+  final textById = <String, String>{};
+  final lists = <String, List<FigmaList>>{};
+  final hide = <String>{};
+  final dim = <String>{};
+  final restyle = <String, bool>{};
+  final replace = <String, Widget Function(FigmaNode)>{};
+
+  void list(String id, FigmaList list) => (lists[id] ??= []).add(list);
+
+  FigmaHooks build() => FigmaHooks(
+    onName: names,
+    onLabel: labels,
+    onId: ids,
+    inputs: inputs,
+    inputsById: inputsById,
+    textOverrides: overrides,
+    textById: textById,
+    lists: lists,
+    hideIds: hide,
+    dimIds: dim,
+    restyle: restyle,
+    replace: replace,
+  );
+}
 
 /// One page of the design (`assets/figma/<asset>.json`) wired to the app.
 class DesignPage extends ConsumerStatefulWidget {
-  const DesignPage(this.asset, {super.key});
+  const DesignPage(this.asset, {this.params = const {}, super.key});
 
   final String asset;
+
+  /// Query parameters of the route (room id, user id, ...).
+  final Map<String, String> params;
 
   @override
   ConsumerState<DesignPage> createState() => _DesignPageState();
@@ -30,21 +79,120 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   final _password = TextEditingController();
   final _name = TextEditingController();
   final _username = TextEditingController();
+  final _search = TextEditingController();
+  final _compose = TextEditingController();
+  final _title = TextEditingController();
+  final _desc = TextEditingController();
+  final _chat = TextEditingController();
+  final _bio = TextEditingController();
+  final _interestsText = TextEditingController();
+  final _details = TextEditingController();
+
   bool _busy = false;
   String? _error;
+  Timer? _poll;
+  Timer? _debounce;
+  String _query = '';
+  bool _leaving = false;
+  bool _prefilled = false;
+  int _lastCount = 0;
+
+  // Selections.
+  final _picked = <String>{};
+  String _roomFilter = 'Senin için';
+  String _discoverFilter = 'SANA ÖZEL';
+  String _liveFilter = 'Önerilen';
+  String _feedMode = 'foryou';
+  String _msgTab = 'Tümü';
+  String _notifTab = 'Tümü';
+  String _friendTab = 'Arkadaşlar';
+  String _profileTab = 'Gönderiler';
+  String _giftFilter = 'Popüler';
+  String _category = 'Sohbet';
+  int _capacity = 8;
+  bool _public = true;
+  bool _chatOpen = true;
+  bool _micPref = true;
+  bool _camPref = true;
+  String _gift = 'gul';
+  int _qty = 1;
+  String _reportKind = 'Kullanıcı';
+  String _reportReason = 'Taciz veya rahatsız etme';
+  final _extra = <String, FigmaNode>{};
+
+  String get _asset => widget.asset;
+  Map<String, String> get _params => widget.params;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(_onSearch);
+    final every = switch (_asset) {
+      's07' || 's09' || 's10' || 's12' || 's20' => 3,
+      's19' || 's24' => 6,
+      's05' || 's06' || 's11' || 's27' => 10,
+      's16' || 's18' || 's25' => 20,
+      _ => 0,
+    };
+    if (every > 0) {
+      _poll = Timer.periodic(Duration(seconds: every), (_) {
+        if (!mounted) return;
+        if (ModalRoute.of(context)?.isCurrent != true) return;
+        ref.invalidate(appQueryProvider);
+      });
+    }
+    for (final id in _extraScreens) {
+      FigmaNode.load(id).then((node) {
+        if (mounted) setState(() => _extra[id] = node);
+      });
+    }
+  }
+
+  Set<String> get _extraScreens => switch (_asset) {
+    's25' => {'s16'},
+    _ => const {},
+  };
 
   @override
   void dispose() {
-    _email.dispose();
-    _password.dispose();
-    _name.dispose();
-    _username.dispose();
+    _poll?.cancel();
+    _debounce?.cancel();
+    for (final c in [
+      _email,
+      _password,
+      _name,
+      _username,
+      _search,
+      _compose,
+      _title,
+      _desc,
+      _chat,
+      _bio,
+      _interestsText,
+      _details,
+    ]) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  void _onSearch() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted && _query != _search.text.trim()) {
+        setState(() => _query = _search.text.trim());
+      }
+    });
   }
 
   // ---- helpers -----------------------------------------------------------
 
+  void _set(VoidCallback f) => setState(f);
+
+  AppApi get _api => ref.read(appApiProvider);
+
   void _snack(String text) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
@@ -62,26 +210,98 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   void _soon(String what) => _snack('$what yakında.');
 
-  Future<void> _open(CallMode mode) async {
-    if (_busy) return;
-    if (ref.read(sessionControllerProvider) == null) {
-      _snack('Önce giriş yapmalısın.');
-      context.go('/login');
-      return;
+  dynamic _q(String fn, [Map<String, dynamic> args = const {}]) =>
+      ref.watch(appQueryProvider(AppQuery(fn, args))).value;
+
+  Map<String, dynamic> _qm(String fn, [Map<String, dynamic> args = const {}]) {
+    final v = _q(fn, args);
+    return v is Map<String, dynamic> ? v : const {};
+  }
+
+  List<dynamic> _ql(String fn, [Map<String, dynamic> args = const {}]) {
+    final v = _q(fn, args);
+    return v is List ? v : const [];
+  }
+
+  /// Runs a write call, refreshes every cached read and reports failures.
+  Future<dynamic> _act(
+    String fn, [
+    Map<String, dynamic> args = const {},
+    String? ok,
+  ]) async {
+    try {
+      final result = await _api.call(fn, args);
+      ref.invalidate(appQueryProvider);
+      if (ok != null) _snack(ok);
+      return result ?? true;
+    } on Object catch (e) {
+      _snack(appErrorText(e));
+      return null;
     }
-    setState(() => _busy = true);
-    _snack('Bağlanıyor…');
-    final controller = ref.read(callControllerProvider.notifier)..reset();
-    await controller.host(mode);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    final state = ref.read(callControllerProvider);
-    if (state.phase == CallPhase.active) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      context.go('/room');
-    } else {
-      _snack(failureText(state.failure) ?? 'Bağlantı kurulamadı.');
+  }
+
+  Map<String, dynamic> _asMap(Object? v) =>
+      v is Map<String, dynamic> ? v : const {};
+
+  List<dynamic> _asList(Object? v) => v is List ? v : const [];
+
+  String _s(Object? v, [String fallback = '']) =>
+      v == null ? fallback : v.toString();
+
+  String _first(String name) {
+    final t = name.trim();
+    return t.isEmpty ? '' : t.split(' ').first;
+  }
+
+  String _handle(Map<String, dynamic> p) => '@${_s(p['handle'])}';
+
+  String _ago(Object? iso) {
+    final at = DateTime.tryParse(_s(iso))?.toLocal();
+    if (at == null) return '';
+    final d = DateTime.now().difference(at);
+    if (d.inMinutes < 1) return 'şimdi';
+    if (d.inMinutes < 60) return '${d.inMinutes} dk önce';
+    if (d.inHours < 24) return '${d.inHours} sa önce';
+    if (d.inHours < 48) return 'Dün';
+    return '${at.day}.${at.month.toString().padLeft(2, '0')}';
+  }
+
+  String _clock(Object? iso) {
+    final at = DateTime.tryParse(_s(iso))?.toLocal();
+    if (at == null) return '';
+    return '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _coins(num n) {
+    final s = n.round().toString();
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+      b.write(s[i]);
     }
+    return b.toString();
+  }
+
+  String _level(num n) => n.round().toString().padLeft(2, '0');
+
+  /// Chip row items: the selected label uses the first template.
+  List<FigmaItem> _chips(
+    List<String> labels,
+    String selected,
+    void Function(String) onSelect, {
+    String Function(String)? text,
+  }) => [
+    for (final l in labels)
+      FigmaItem(
+        texts: [text == null ? l : text(l)],
+        variant: l == selected ? 0 : 1,
+        onTap: () => onSelect(l),
+      ),
+  ];
+
+  Future<void> _copy(String text, String done) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    _snack(done);
   }
 
   Future<void> _signIn() async {
@@ -161,193 +381,79 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     'Profil': () => context.go('/profile'),
   };
 
+  bool get _isTab =>
+      const {'s05', 's06', 's11', 's16', 's19', 's25'}.contains(_asset) &&
+      (_asset != 's25' || _params['u'] == null);
+
   FigmaHooks _hooks() {
-    final names = <String, VoidCallback>{
+    final h = _H();
+    h.names.addAll({
       'back': _back,
       'bell': () => _push('/notifications'),
-      'search': () => widget.asset == 's19' ? _push('/friends') : _push('/rooms'),
+      'search': () => _asset == 's19' ? _push('/friends') : _push('/rooms'),
       'gear': () => _push('/settings'),
-      'share': () async {
-        await Clipboard.setData(
-          const ClipboardData(text: 'https://safak-senal-61.github.io/websachat/'),
-        );
-        _snack('Bağlantı kopyalandı.');
-      },
-    };
-    final labels = <String, VoidCallback>{};
-    final inputs = <String, FigmaInput>{};
-    final overrides = <String, String>{};
-    final ids = <String, VoidCallback>{};
-
-    switch (widget.asset) {
-      case 's01':
-        names['Ana eylem'] = () async {
-          await _completeOnboarding();
-          if (mounted) context.go('/register');
-        };
-        labels['Zaten bir hesabın var mı?*'] = () async {
-          await _completeOnboarding();
-          if (mounted) context.go('/login');
-        };
-      case 's02':
-        names['back'] = () => context.go('/onboarding');
-        names['Ana eylem'] = _signIn;
-        inputs['ornek@eposta.com'] = FigmaInput(
-          _email,
-          keyboard: TextInputType.emailAddress,
-        );
-        inputs['••••••••'] = FigmaInput(
-          _password,
-          obscure: true,
-          onSubmit: _signIn,
-        );
-        labels['Şifremi unuttum'] = () => _push('/forgot-password');
-        labels['Google ile devam et'] = () => _soon('Google ile giriş');
-        labels['Telefon numarasıyla giriş'] = () => _soon('Telefonla giriş');
-      case 's03':
-        names['back'] = () => context.go('/login');
-        names['Ana eylem'] = _signUp;
-        inputs['Adın ve soyadın'] = FigmaInput(_name);
-        inputs['@kullaniciadi'] = FigmaInput(_username);
-        inputs['ornek@eposta.com'] = FigmaInput(
-          _email,
-          keyboard: TextInputType.emailAddress,
-        );
-        inputs['En az 8 karakter'] = FigmaInput(
-          _password,
-          obscure: true,
-          onSubmit: _signUp,
-        );
+      'share': () => _copy(_share, 'Bağlantı kopyalandı.'),
+    });
+    switch (_asset) {
+      case 's01' || 's02' || 's03':
+        _wireAuth(h);
       case 's04':
-        names['back'] = () => context.go('/register');
-        names['Ana eylem'] = () => context.go('/discover');
+        _wireInterests(h);
       case 's05':
-        labels['Gece Frekansı|*'] = () => _push('/room-view');
-        labels['Stüdyo Gece*'] = () => _push('/live-watch');
-        labels['Şehrin sesi*'] = () => _push('/shorts');
-        labels['Şu an yayında|Tümünü gör'] = () => context.go('/live');
+        _wireDiscover(h);
       case 's06':
-        names['plus'] = () => _push('/room-new');
-        labels['Oda kur'] = () => _push('/room-new');
-        labels['Oda veya konu ara'] = () => _push('/calls');
-        labels['Oyun Molası*'] = () => _push('/room-view');
-        labels['Sabaha Karşı*'] = () => _push('/room-view');
+        _wireRooms(h);
       case 's07':
-        names['Odadan ayrıl'] = _back;
-        names['more'] = () => _push('/room-manage');
-        names['gift'] = () => _push('/gifts');
-        labels['SEVİYE 07*'] = () => _push('/room-level');
+        _wireRoomView(h);
       case 's08':
-        names['Ana eylem'] = () => _open(CallMode.voice);
+        _wireRoomNew(h);
       case 's09':
-        labels['Odayı kapat'] = _back;
-        labels['Duru Yılmaz*'] = () => _push('/room-level');
+        _wireRoomManage(h);
       case 's10':
-        names['Ana eylem'] = _back;
+        _wireRoomLevel(h);
       case 's11':
-        names['plus'] = () => _push('/live-new');
-        labels['Yayın başlat'] = () => _push('/live-new');
-        labels['Aras|*'] = () => _push('/live-watch');
-        labels['Ece|*'] = () => _push('/live-watch');
-        labels['CANLI*'] = () => _push('/live-watch');
+        _wireLive(h);
       case 's12':
-        names['gift'] = () => _push('/gifts');
+        _wireLiveWatch(h);
       case 's13':
-        names['Ana eylem'] = () => _open(CallMode.broadcast);
+        _wireLiveNew(h);
+      case 's14':
+        _wireShorts(h);
       case 's15':
-        names['Ana eylem'] = () {
-          _snack('Hediye gönderildi.');
-          _back();
-        };
+        _wireGifts(h);
       case 's16':
-        names['plus'] = () => _push('/post-new');
-        labels['Duru Yılmaz*'] = () => _push('/post');
-        labels['Ece Kaya*'] = () => _push('/post');
+        _wireFeed(h);
       case 's17':
-        names['Ana eylem'] = () {
-          _snack('Gönderin paylaşıldı.');
-          _back();
-        };
+        _wirePostNew(h);
+      case 's18':
+        _wirePost(h);
       case 's19':
-        labels['Aras Demir|Bu akşam*'] = () => _push('/chat');
-        labels['Ece Kaya*'] = () => _push('/chat');
-        labels['Deniz Aydın*'] = () => _push('/chat');
-        labels['Aras Demir|Giden*'] = () => _push('/call-voice');
+        _wireMessages(h);
       case 's20':
-        names['phone'] = () => _open(CallMode.voice);
-        names['video'] = () => _open(CallMode.video);
-        labels['Gece Frekansı*'] = () => _push('/room-view');
-      case 's21':
-        names['leave'] = _back;
-        names['Yanıtla'] = () => context.pushReplacement('/call-voice');
-      case 's22':
-        names['Aramayı bitir'] = _back;
-        names['video'] = () => context.pushReplacement('/call-video');
-      case 's23':
-        names['Aramayı bitir'] = _back;
+        _wireChat(h);
+      case 's21' || 's22' || 's23':
+        _wireCallPages(h);
       case 's24':
-        labels['Aras Demir gönderini*'] = () => _push('/post');
-        labels['Gece Frekansı*'] = () => _push('/room-level');
-        labels['Ece Kaya seni*'] = () => _push('/friends');
-        labels['Deniz Aydın odana*'] = () => _push('/room-manage');
+        _wireNotifications(h);
       case 's25':
-        labels['Profili düzenle'] = () => _push('/profile-edit');
-        labels['Paylaş'] = () async {
-          await Clipboard.setData(
-            const ClipboardData(text: 'https://safak-senal-61.github.io/websachat/'),
-          );
-          _snack('Bağlantı kopyalandı.');
-        };
-        labels['Gece Frekansı|Odan*'] = () => _push('/room-manage');
-        labels['Duru Yılmaz|@duru|SV. 12'] = () => _push('/room-level');
+        _wireProfile(h);
       case 's26':
-        names['Ana eylem'] = () {
-          _snack('Değişiklikler kaydedildi.');
-          _back();
-        };
+        _wireProfileEdit(h);
       case 's27':
-        labels['Aras Demir*'] = () => _push('/chat');
-        labels['Ece Kaya*'] = () => _push('/chat');
-        labels['Davet bağlantısını paylaş'] = () async {
-          await Clipboard.setData(
-            const ClipboardData(text: 'https://safak-senal-61.github.io/websachat/'),
-          );
-          _snack('Davet bağlantısı kopyalandı.');
-        };
+        _wireFriends(h);
       case 's28':
-        names['Ana eylem'] = () => _soon('Jeton satın alma');
-        labels['200 jeton*'] = () => _soon('Jeton satın alma');
-        labels['600 jeton*'] = () => _soon('Jeton satın alma');
-        labels['1.500 jeton*'] = () => _soon('Jeton satın alma');
+        _wireWallet(h);
       case 's29':
-        labels['Profil bilgileri*'] = () => _push('/profile-edit');
-        labels['Gizlilik ve güvenlik*'] = () => _push('/safety');
-        labels['Bildirimler|*'] = () => _push('/notifications');
-        labels['Yardım merkezi*'] = () => _push('/safety');
-        labels['Dil*'] = () => _snack('Şu anda yalnızca Türkçe var.');
-        labels['Görünüm*'] = () => _snack('Koyu tema kullanılıyor.');
+        _wireSettings(h);
       case 's30':
-        names['Ana eylem'] = () {
-          _snack('Şikâyetin alındı.');
-          _back();
-        };
+        _wireSafety(h);
     }
-
-    if (_isTab) names.addAll(_tabs);
-    return FigmaHooks(
-      onName: names,
-      onLabel: labels,
-      onId: ids,
-      inputs: inputs,
-      textOverrides: overrides,
-    );
+    if (_isTab) h.names.addAll(_tabs);
+    return h.build();
   }
 
-  bool get _isTab => const {'s05', 's06', 's11', 's16', 's19', 's25'}
-      .contains(widget.asset);
-
   Widget? _footer() {
-    final a = widget.asset;
+    final a = _asset;
     if (a == 's02' || a == 's03') {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -362,21 +468,15 @@ class _DesignPageState extends ConsumerState<DesignPage> {
                   style: const TextStyle(color: _pink, fontSize: 13),
                 ),
               ),
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: _lime),
-                ),
-              ),
+            if (_busy) _spinner(),
             TextButton(
               onPressed: _busy
                   ? null
                   : () => context.go(a == 's02' ? '/register' : '/login'),
               child: Text(
-                a == 's02' ? 'Hesabın yok mu? Kayıt ol' : 'Zaten hesabın var mı? Giriş yap',
+                a == 's02'
+                    ? 'Hesabın yok mu? Kayıt ol'
+                    : 'Zaten hesabın var mı? Giriş yap',
                 style: const TextStyle(color: _lime),
               ),
             ),
@@ -393,26 +493,45 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         ),
       );
     }
-    if (a == 's08' || a == 's13') {
-      if (_busy) {
-        return const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2, color: _lime),
-            ),
-          ),
-        );
-      }
-    }
+    if (a == 's25' && _params['u'] != null) return _otherProfileFooter();
+    if (_busy) return _spinner();
     return null;
   }
+
+  Widget _spinner() => const Padding(
+    padding: EdgeInsets.all(16),
+    child: Center(
+      child: SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2, color: _lime),
+      ),
+    ),
+  );
+
+  Object? get _stick => switch (_asset) {
+    's20' || 's07' || 's12' => _lastCount,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
     ref.watch(callControllerProvider);
-    return FigmaScreen(widget.asset, hooks: _hooks(), footer: _footer());
+    final screen = FigmaScreen(
+      _asset,
+      hooks: _hooks(),
+      footer: _footer(),
+      stickKey: _stick,
+    );
+    if (_asset == 's07' || _asset == 's12') {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _leaveRoomUi();
+        },
+        child: screen,
+      );
+    }
+    return screen;
   }
 }

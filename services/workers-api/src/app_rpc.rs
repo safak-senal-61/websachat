@@ -18,7 +18,7 @@ const MIGRATIONS: [&str; 2] = [
 ];
 
 /// Must match the comment placed on `app_rpc` at the end of 0004_app.sql.
-const SCHEMA_VERSION: &str = "v1";
+const SCHEMA_VERSION: &str = "v2";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };

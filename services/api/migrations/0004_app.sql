@@ -569,6 +569,8 @@ begin
         from rooms r
         where r.status = 'open' and r.kind = k and r.is_public
           and r.created_at > now() - interval '12 hours'
+          and exists (select 1 from room_members h where h.room_id = r.id and h.role = 'host' and h.left_at is null
+                      and h.last_seen_at > now() - interval '3 minutes')
           and not app_is_blocked(uid, r.owner_id)
           and (q = '' or r.title ilike '%' || q || '%' or r.category ilike '%' || q || '%')
           and (c is null or r.category = c)
@@ -825,4 +827,4 @@ end
 $$
 
 -- @@
-comment on function app_rpc(text, uuid, jsonb) is 'v1';
+comment on function app_rpc(text, uuid, jsonb) is 'v2';
