@@ -11,6 +11,10 @@ class ApiConfig {
     'SUPABASE_URL',
     defaultValue: 'https://ryyjcevrlossytntfajk.supabase.co',
   );
+  static const emailConfirmedUrl = String.fromEnvironment(
+    'EMAIL_CONFIRMED_URL',
+    defaultValue: 'https://safak-senal-61.github.io/websachat/dogrulandi/',
+  );
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
   );

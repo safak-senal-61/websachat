@@ -85,7 +85,9 @@ class SessionController extends Notifier<Session?> {
   Future<void> signUp(String email, String password) async {
     _ensureConfigured();
     final response = await client.post(
-      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/signup'),
+      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/signup').replace(
+        queryParameters: {'redirect_to': ApiConfig.emailConfirmedUrl},
+      ),
       headers: {
         'apikey': ApiConfig.supabasePublishableKey,
         'content-type': 'application/json',
