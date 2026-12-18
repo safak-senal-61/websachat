@@ -24,7 +24,11 @@ class Wordmark extends StatelessWidget {
               color: colors.accent,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.graphic_eq, size: fontSize * .58, color: colors.onStrong),
+            child: Icon(
+              Icons.graphic_eq,
+              size: fontSize * .58,
+              color: colors.onStrong,
+            ),
           ),
           const SizedBox(width: 8),
           Text(

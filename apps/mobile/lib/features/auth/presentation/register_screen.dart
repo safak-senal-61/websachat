@@ -104,10 +104,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xxl),
-                        Text(
-                          'Hesap oluştur',
-                          style: context.text.displaySmall,
-                        ),
+                        Text('Hesap oluştur', style: context.text.displaySmall),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           'E-posta ve parolanı belirleyerek topluluğa katıl.',
@@ -149,10 +146,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                         if (_error != null) ...[
                           const SizedBox(height: AppSpacing.md),
-                          Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
+                          Text(_error!, style: TextStyle(color: colors.error)),
                         ],
                         const SizedBox(height: AppSpacing.xl),
                         PrimaryButton(

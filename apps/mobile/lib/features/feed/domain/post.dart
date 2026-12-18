@@ -42,6 +42,7 @@ class Post {
     this.mediaAspectRatio = 0.82,
     this.isLiked = false,
     this.isSaved = false,
+    this.remoteCommentCount,
   });
 
   final String id;
@@ -55,8 +56,9 @@ class Post {
   final double mediaAspectRatio;
   final bool isLiked;
   final bool isSaved;
+  final int? remoteCommentCount;
 
-  int get commentCount => comments.length;
+  int get commentCount => remoteCommentCount ?? comments.length;
 
   Post copyWith({
     int? likeCount,
@@ -76,6 +78,7 @@ class Post {
       mediaAspectRatio: mediaAspectRatio,
       isLiked: isLiked ?? this.isLiked,
       isSaved: isSaved ?? this.isSaved,
+      remoteCommentCount: remoteCommentCount,
     );
   }
 }

@@ -12,9 +12,9 @@ Bu depo şu anda production-ready bir sosyal platform değil. Çalışan bir tem
 | Onboarding | Çalışıyor | Üç sayfalı tanıtım ve atlama |
 | Giriş | Kısmi | Supabase e-posta/parola girişi ve feed yönlendirmesi var; auth gate yok |
 | Kayıt / şifre sıfırlama | Kısmi | Supabase kayıt ve sıfırlama istekleri bağlı; canlı e-posta/oturum doğrulaması bekliyor |
-| Feed | Kısmi | Önizleme verisiyle beğeni, kaydetme ve yorum; gerçek API değil |
+| Feed | Kısmi | Önizleme akışı; `/v1/feed` için opt-in adapter, yerel gönderi desteği ve beğeni/kaydetme/yorum UI |
 | Görüşmeler | Kısmi | Agora/RealtimeKit, sesli/görüntülü/yayın, oda kodu, gelen arama |
-| Mesajlaşma / sosyal grafik | Yok | Roadmap'te Faz 3-4 |
+| Mesajlaşma / sosyal grafik | Kısmi | Yerel önizleme mesajlar/profil; mesaj backend uçları bekliyor |
 | Canlı yayın / sesli odalar / eşleştirme | Yok | Roadmap'te Faz 5-6 |
 | Cüzdan / VIP / hediye | Yok | Roadmap'te Faz 7 |
 | Admin ve moderasyon | Yok | Roadmap'te Faz 8 |
@@ -27,7 +27,10 @@ Bu depo şu anda production-ready bir sosyal platform değil. Çalışan bir tem
 - Üç sayfalı onboarding ve atlama.
 - Supabase e-posta/parola girişi, oturum saklama ve token yenileme.
 - Kayıt ve şifre sıfırlama ekranları; Supabase signup ve recover çağrıları.
-- Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme. Veriler yereldir.
+- Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme.
+- Ana sayfa, keşfet, oluştur, mesajlar ve profil için sekme durumunu koruyan kayan cam navigasyon.
+- Gönderi oluşturma, mesajlaşma ve profil düzenleme için hesap bazlı yerel önizleme.
+- Türkçe metinler ve REST gövdeleri UTF-8 işlenir.
 - Tema seçimi ve cihazda kalıcılık.
 - Agora ve Cloudflare RealtimeKit sağlayıcı adaptörleri.
 - Sesli oda, görüntülü görüşme ve görüntülü yayın başlatma.
@@ -55,8 +58,8 @@ Supabase JWKS/JWT doğrulaması, R2 presigned medya akışı ve Agora/RealtimeKi
 ## Henüz olmayanlar
 
 - E-posta doğrulama, şifre yenileme sonrası ekran ve onboarding hesap adımları.
-- Beş bölümlü ana navigasyon; keşfet, canlı, sohbet, mesajlar ve profil.
-- Gerçek feed, takip, arkadaşlık, arama ve profil API'leri.
+- Gerçek takip, arkadaşlık, arama ve profil sosyal grafiği API'leri.
+- Mesajlaşma sunucu uçları, gerçek zamanlı teslimat ve bildirimler.
 - DM, grup sohbeti, bildirimler ve FCM/APNs.
 - Canlı yayın, sesli oda keşfi, rastgele eşleştirme ve grup görüntülü görüşme.
 - Coin, VIP, hediye, seviye, görev ve ödeme sistemleri.
@@ -88,8 +91,10 @@ lib/
     auth/
     calls/
     feed/
+    navigation/
     onboarding/
     realtime/
+    social/
   app.dart
   main.dart
 ```
@@ -138,7 +143,7 @@ flutter analyze
 flutter test
 ```
 
-Depoda 23 Flutter test tanımı var; tam test paketi bu README güncellenirken yeniden çalıştırılmadı. Android CI hattı analyze ve release build'i doğruluyor; testleri zorunlu CI adımı yapmak roadmap'te açık.
+Depoda 38 Flutter test tanımı var; 18 Aralık 2026 tarihinde `flutter analyze` ve `flutter test` başarıyla geçti. Android debug APK oluşturulup V2109 cihaza kuruldu; son görsel kontrol cihaz kilidi açık olmadığı için sınırlı kaldı. Android CI hattı analyze ve release build'i doğruluyor; testleri zorunlu CI adımı yapmak roadmap'te açık.
 
 Rust:
 
@@ -160,6 +165,7 @@ cargo fmt --check
 - `agora_rtc_engine`: Agora tabanlı sesli/görüntülü görüşme sağlayıcısı.
 - `realtimekit_core`: Cloudflare RealtimeKit sağlayıcısı.
 - `permission_handler`: mikrofon/kamera izinleri.
+- `flutter_floating_bottom_bar`: SafeArea uyumlu kayan cam navigasyon, seçili gösterge, haptic ve rozet altyapısı.
 - `material_ui`: Flutter'ın güncel Material kütüphanesi.
 - `Manrope` + `Fraunces`: uygulama içinde paketli; çalışma anında font indirmez.
 

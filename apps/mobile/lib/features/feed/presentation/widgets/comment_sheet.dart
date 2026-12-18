@@ -13,6 +13,7 @@ Future<void> showCommentSheet(BuildContext context, String postId) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true,
     useSafeArea: true,
     showDragHandle: false,
     builder: (_) => CommentSheet(postId: postId),

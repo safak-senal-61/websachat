@@ -8,6 +8,9 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
+import '../../features/feed/presentation/explore_screen.dart';
+import '../../features/navigation/app_shell.dart';
+import '../../features/social/presentation/social_screens.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../auth/session_controller.dart';
 import '../theme/theme_controller.dart';
@@ -32,7 +35,47 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
-      GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
+      GoRoute(path: '/home', redirect: (_, _) => '/feed'),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/explore',
+                builder: (_, _) => const ExploreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/messages',
+                builder: (_, _) => const MessagesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(path: '/create', builder: (_, _) => const CreatePostScreen()),
+      GoRoute(
+        path: '/messages/:id',
+        builder: (_, state) =>
+            ConversationScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/calls',
         redirect: (_, _) =>

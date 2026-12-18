@@ -7,17 +7,17 @@ void main() {
   testWidgets('moves through onboarding and opens the feed', (tester) async {
     final preferences = await pumpWebsachatApp(tester);
 
-    expect(find.text('Sosyal,\nkendi ritminde.'), findsOneWidget);
+    expect(find.text('Sohbet burada başlar.'), findsOneWidget);
 
-    await tester.tap(find.text('Devam'));
+    await tester.tap(find.text('Başlayalım'));
     await tester.pumpAndSettle();
-    expect(find.text('İçerik\nnefes alır.').hitTestable(), findsOneWidget);
+    expect(find.text('İlk yankını bırak.').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.text('Devam'));
+    await tester.tap(find.text('Başlayalım'));
     await tester.pumpAndSettle();
-    expect(find.text('İyi olan\nkalsın.').hitTestable(), findsOneWidget);
+    expect(find.text('Seni ne çeker?').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.text('Akışa geç'));
+    await tester.tap(find.text('Devam et'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bugün'), findsOneWidget);

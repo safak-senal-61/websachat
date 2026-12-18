@@ -24,13 +24,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool get _isLast => _page == 2;
 
   Future<void> _finish() async {
-    await ref.read(sharedPreferencesProvider).setBool(onboardingCompleteKey, true);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setBool(onboardingCompleteKey, true);
     if (mounted) context.go('/feed');
   }
 
   void _next() {
-    if (_isLast) return _finish();
-    _pageController.nextPage(duration: AppMotion.emphasis, curve: Curves.easeOutCubic);
+    if (_isLast) {
+      _finish();
+      return;
+    }
+    _pageController.nextPage(
+      duration: AppMotion.emphasis,
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -54,7 +62,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   const Spacer(),
                   TextButton(
                     onPressed: _finish,
-                    child: Text('Atla', style: context.text.labelLarge?.copyWith(color: colors.textSecondary)),
+                    child: Text(
+                      'Atla',
+                      style: context.text.labelLarge?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -63,16 +76,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (value) => setState(() => _page = value),
-                children: const [_WelcomePage(), _AccountPage(), _InterestPage()],
+                children: const [
+                  _WelcomePage(),
+                  _AccountPage(),
+                  _InterestPage(),
+                ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: Column(
                 children: [
-                  PrimaryButton(label: _isLast ? 'Devam et' : 'BaÅŸlayalÄ±m', onPressed: _next),
+                  PrimaryButton(
+                    label: _isLast ? 'Devam et' : 'Başlayalım',
+                    onPressed: _next,
+                  ),
                   const SizedBox(height: 10),
-                  Container(width: 106, height: 4, decoration: BoxDecoration(color: colors.textDisabled, borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    width: 106,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.textDisabled,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -92,28 +119,76 @@ class _WelcomePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       children: [
-        _Kicker('YENÄ° NESÄ°L SOSYAL ALAN'),
+        _Kicker('YENİ NESİL SOSYAL ALAN'),
         const SizedBox(height: 8),
-        Text('Sohbet burada baÅŸlar.', style: context.text.displaySmall?.copyWith(fontSize: 34, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1.1)),
+        Text(
+          'Sohbet burada başlar.',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.1,
+          ),
+        ),
         const SizedBox(height: 8),
-        Text('Bir odaya gir, sesini aÃ§ ve aynÄ± frekanstaki insanlarla tanÄ±ÅŸ.', style: context.text.bodyMedium?.copyWith(color: colors.textSecondary)),
+        Text(
+          'Bir odaya gir, sesini aç ve aynı frekanstaki insanlarla tanış.',
+          style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
+        ),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: colors.card, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Column(
             children: [
-              ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.asset('assets/images/night_frequency.png', height: 274, width: double.infinity, fit: BoxFit.cover)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: Image.asset(
+                  'assets/images/night_frequency.png',
+                  height: 274,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
               const SizedBox(height: 11),
-              const Row(children: [_Tag('SES ODALARI'), SizedBox(width: 6), _Tag('CANLI YAYIN', color: Color(0xFFFF8DBA)), SizedBox(width: 6), _Tag('KISA VÄ°DEO', color: Color(0xFFBC9FFF))]),
+              const Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _Tag('SES ODALARI'),
+                  _Tag('CANLI YAYIN', color: Color(0xFFFF8DBA)),
+                  _Tag('KISA VİDEO', color: Color(0xFFBC9FFF)),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: colors.card, border: Border.all(color: colors.border), borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Zaten bir hesabÄ±n var?', style: context.text.titleSmall), const SizedBox(height: 5), TextButton(onPressed: () => context.push('/login'), style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero), child: const Text('GiriÅŸ yap  â†’'))]),
+          decoration: BoxDecoration(
+            color: colors.card,
+            border: Border.all(color: colors.border),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Zaten bir hesabın var?', style: context.text.titleSmall),
+              const SizedBox(height: 5),
+              TextButton(
+                onPressed: () => context.push('/login'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                ),
+                child: const Text('Giriş yap  →'),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -128,16 +203,40 @@ class _AccountPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       children: [
-        const _Kicker('01 / 02 Â· HESAP BÄ°LGÄ°LERÄ°'),
+        const _Kicker('01 / 02 · HESAP BİLGİLERİ'),
         const SizedBox(height: 8),
-        Text('Ä°lk yankÄ±nÄ± bÄ±rak.', style: context.text.displaySmall?.copyWith(fontSize: 34, height: 1.12, fontWeight: FontWeight.w800)),
+        Text(
+          'İlk yankını bırak.',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 8),
-        Text('Kendine bir kullanÄ±cÄ± adÄ± seÃ§ ve topluluÄŸa kat.', style: context.text.bodyMedium?.copyWith(color: context.colors.textSecondary)),
+        Text(
+          'Kendine bir kullanıcı adı seç ve topluluğa kat.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 18),
-        _Field(label: 'GÃ¶rÃ¼nen ad', hint: 'AdÄ±n ve soyadÄ±n', icon: Icons.person_outline),
-        _Field(label: 'KullanÄ±cÄ± adÄ±', hint: '@kullaniciadi'),
-        _Field(label: 'E-posta', hint: 'ornek@eposta.com', icon: Icons.mail_outline),
-        _Field(label: 'Åifre', hint: 'En az 8 karakter', icon: Icons.lock_outline),
+        _Field(
+          label: 'Görünen ad',
+          hint: 'Adın ve soyadın',
+          icon: Icons.person_outline,
+        ),
+        _Field(label: 'Kullanıcı adı', hint: '@kullaniciadi'),
+        _Field(
+          label: 'E-posta',
+          hint: 'ornek@eposta.com',
+          icon: Icons.mail_outline,
+        ),
+        _Field(
+          label: 'Şifre',
+          hint: 'En az 8 karakter',
+          icon: Icons.lock_outline,
+        ),
       ],
     );
   }
@@ -150,22 +249,58 @@ class _InterestPage extends StatefulWidget {
 }
 
 class _InterestPageState extends State<_InterestPage> {
-  final selected = <String>{'MÃ¼zik', 'Sohbet', 'Oyun'};
-  final interests = const ['MÃ¼zik', 'Oyun', 'Sohbet', 'Sinema', 'GÃ¼ndem', 'YaÅŸam', 'ArkadaÅŸlÄ±k', 'PopÃ¼ler'];
+  final selected = <String>{'Müzik', 'Sohbet', 'Oyun'};
+  final interests = const [
+    'Müzik',
+    'Oyun',
+    'Sohbet',
+    'Sinema',
+    'Gündem',
+    'Yaşam',
+    'Arkadaşlık',
+    'Popüler',
+  ];
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       children: [
-        const _Kicker('02 / 02 Â· Ä°LGÄ° ALANLARI'),
+        const _Kicker('02 / 02 · İLGİ ALANLARI'),
         const SizedBox(height: 8),
-        Text('Seni ne Ã§eker?', style: context.text.displaySmall?.copyWith(fontSize: 34, height: 1.12, fontWeight: FontWeight.w800)),
+        Text(
+          'Seni ne çeker?',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 8),
-        Text('En az Ã¼Ã§ konu seÃ§. Sana uygun odalarÄ± ve yayÄ±nlarÄ± Ã¶nerelim.', style: context.text.bodyMedium?.copyWith(color: context.colors.textSecondary)),
+        Text(
+          'En az üç konu seç. Sana uygun odaları ve yayınları önerelim.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 18),
-        Wrap(spacing: 10, runSpacing: 10, children: [for (final interest in interests) _InterestChip(label: interest, selected: selected.contains(interest), onTap: () => setState(() => selected.contains(interest) ? selected.remove(interest) : selected.add(interest)))]),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final interest in interests)
+              _InterestChip(
+                label: interest,
+                selected: selected.contains(interest),
+                onTap: () => setState(
+                  () => selected.contains(interest)
+                      ? selected.remove(interest)
+                      : selected.add(interest),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 18),
-        _Tag('${selected.length} KONU SEÃ‡Ä°LDÄ°'),
+        _Tag('${selected.length} KONU SEÇİLDİ'),
       ],
     );
   }
@@ -175,7 +310,14 @@ class _Kicker extends StatelessWidget {
   const _Kicker(this.label);
   final String label;
   @override
-  Widget build(BuildContext context) => Text(label, style: context.text.labelSmall?.copyWith(color: context.colors.accent, letterSpacing: 1.1, fontSize: 10));
+  Widget build(BuildContext context) => Text(
+    label,
+    style: context.text.labelSmall?.copyWith(
+      color: context.colors.accent,
+      letterSpacing: 1.1,
+      fontSize: 10,
+    ),
+  );
 }
 
 class _Tag extends StatelessWidget {
@@ -183,7 +325,21 @@ class _Tag extends StatelessWidget {
   final String label;
   final Color? color;
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: context.colors.accentSoft, borderRadius: BorderRadius.circular(100)), child: Text(label, style: context.text.labelSmall?.copyWith(color: color ?? context.colors.accent, fontSize: 10, letterSpacing: .2)));
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: context.colors.accentSoft,
+      borderRadius: BorderRadius.circular(100),
+    ),
+    child: Text(
+      label,
+      style: context.text.labelSmall?.copyWith(
+        color: color ?? context.colors.accent,
+        fontSize: 10,
+        letterSpacing: .2,
+      ),
+    ),
+  );
 }
 
 class _Field extends StatelessWidget {
@@ -192,14 +348,63 @@ class _Field extends StatelessWidget {
   final String hint;
   final IconData? icon;
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: context.text.labelMedium), const SizedBox(height: 6), TextField(decoration: InputDecoration(prefixIcon: icon == null ? null : Icon(icon, size: 18), hintText: hint))]));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: context.text.labelMedium),
+        const SizedBox(height: 6),
+        TextField(
+          obscureText: label == 'Şifre',
+          decoration: InputDecoration(
+            prefixIcon: icon == null ? null : Icon(icon, size: 18),
+            hintText: hint,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _InterestChip extends StatelessWidget {
-  const _InterestChip({required this.label, required this.selected, required this.onTap});
+  const _InterestChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
   final String label;
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: Container(width: (MediaQuery.sizeOf(context).width - 50) / 2, height: 80, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: selected ? context.colors.accentSoft : context.colors.card, border: Border.all(color: selected ? context.colors.accent : context.colors.border), borderRadius: BorderRadius.circular(14)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.graphic_eq, size: 22, color: selected ? context.colors.accent : context.colors.textSecondary), const Spacer(), Text(label, style: context.text.titleSmall)])));
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      width: (MediaQuery.sizeOf(context).width - 50) / 2,
+      height: 80,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: selected ? context.colors.accentSoft : context.colors.card,
+        border: Border.all(
+          color: selected ? context.colors.accent : context.colors.border,
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.graphic_eq,
+            size: 22,
+            color: selected
+                ? context.colors.accent
+                : context.colors.textSecondary,
+          ),
+          const Spacer(),
+          Text(label, style: context.text.titleSmall),
+        ],
+      ),
+    ),
+  );
 }

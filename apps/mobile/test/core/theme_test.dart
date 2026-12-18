@@ -17,9 +17,9 @@ void main() {
       expect(light, isNotNull);
       expect(dark, isNotNull);
       expect(light!.background, const Color(0xFFF6F3EC));
-      expect(dark!.background, const Color(0xFF0C0D0B));
+      expect(dark!.background, const Color(0xFF15131D));
       expect(light.accent, const Color(0xFFC44727));
-      expect(dark.accent, const Color(0xFFF17855));
+      expect(dark.accent, const Color(0xFFD8FF76));
     });
 
     test('keeps editorial and interface type families distinct', () {

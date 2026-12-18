@@ -55,14 +55,15 @@ class PostCard extends ConsumerWidget {
             ],
           ),
         ),
-        AspectRatio(
-          aspectRatio: post.mediaAspectRatio,
-          child: Image.asset(
-            post.mediaAsset,
-            fit: BoxFit.cover,
-            semanticLabel: post.mediaAlt,
+        if (post.mediaAsset.isNotEmpty)
+          AspectRatio(
+            aspectRatio: post.mediaAspectRatio,
+            child: Image.asset(
+              post.mediaAsset,
+              fit: BoxFit.cover,
+              semanticLabel: post.mediaAlt,
+            ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.xs,

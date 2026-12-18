@@ -1,6 +1,7 @@
 # Websachat Master Roadmap
 
 > Son güncelleme: 18 Aralık 2026
+> Son uygulama dilimi: premium kayan navigasyon, Türkçe UTF-8 düzeltmeleri ve backend bağlantı iskeleti
 > Bu belge, mevcut çalışan kodun envanterini ve master ürün brief'indeki hedefe giden sırayı kaydeder.
 
 ## Durum işaretleri
@@ -11,13 +12,14 @@
 
 ## 1. Yönetici özeti
 
-Websachat bugün çalışan bir monorepo temeline sahip: Flutter uygulamasında onboarding, Supabase e-posta/parola girişi, kayıt ve şifre sıfırlama ekranları, önizleme feed'i, Agora/RealtimeKit tabanlı sesli-görüntülü görüşme akışı ve gelen arama katmanı var. Rust tarafında Cloudflare Worker üzerinde health, feed, profil, gönderi, R2 medya ve çağrı uçları çalışıyor; Axum servisi yedek yol olarak duruyor. Android release APK/AAB build'i GitHub Actions üzerinde başarıyla üretiliyor.
+Websachat bugün çalışan bir monorepo temeline sahip: Flutter uygulamasında onboarding, Supabase e-posta/parola girişi, kayıt ve şifre sıfırlama ekranları, sekme durumunu koruyan beş bölümlü shell navigasyonu, premium kayan cam alt menü, önizleme feed'i, keşfet ekranı, yerel gönderi/mesaj/profil dilimleri, Agora/RealtimeKit tabanlı sesli-görüntülü görüşme akışı ve gelen arama katmanı var. Rust tarafında Cloudflare Worker üzerinde health, feed, profil, gönderi, R2 medya ve çağrı uçları çalışıyor; Axum servisi yedek yol olarak duruyor. Android release APK/AAB build'i GitHub Actions üzerinde başarıyla üretiliyor.
 
 Master brief'teki 148 ekranlık ürün, sosyal grafik, DM, canlı yayın, sesli odalar, eşleştirme, cüzdan/VIP/hediye, moderasyon ve admin paneli henüz yok. Mevcut uygulama bir ürün iskeleti ve çalışan görüşme dilimidir; production-ready sosyal platform değildir.
 
 ## 2. Koruma ilkeleri
 
 - [x] Mevcut onboarding, giriş, feed ve görüşme akışları korunuyor.
+- [x] Türkçe kullanıcı metinleri UTF-8 olarak düzeltildi; REST yanıtları UTF-8 gövde üzerinden çözümleniyor.
 - [x] Mevcut marka varlıkları, fontlar ve görsel dil korunuyor; bu roadmap sırasında tema değiştirilmedi.
 - [x] Mevcut Android build düzeltmeleri korunuyor: compileSdk 37, Agora kök ayarı, RealtimeKit desugaring ve R8 kuralı.
 - [x] Çalışan backend uçları, Cloudflare Worker yapılandırması, R2 ve Supabase kimlik doğrulaması korunuyor.
@@ -33,6 +35,11 @@ Master brief'teki 148 ekranlık ürün, sosyal grafik, DM, canlı yayın, sesli 
 - [ ] Kayıt ve şifre sıfırlama ekranları — kısmi: Supabase signup/recover çağrıları bağlı; canlı doğrulama bekliyor.
 - [x] Erişim tokenı yenileme ve korumalı API istemcisi.
 - [x] Önizleme feed'i: beğeni, kaydetme, yorum listesi ve yorum ekleme (yerel veri).
+- [x] Ana sayfa, keşfet, mesajlar ve profil için `StatefulShellRoute.indexedStack`; sekme ve scroll durumu korunuyor.
+- [x] `flutter_floating_bottom_bar` ile SafeArea uyumlu kayan cam menü, seçili pill göstergesi, merkez oluştur eylemi, haptic feedback ve mesaj rozeti.
+- [x] Gönderi oluşturma ekranı; bağlantısız önizlemede hesap bazlı yerel saklama.
+- [x] Mesaj listesi, birebir sohbet ve profil düzenleme ekranlarının yerel önizleme dilimleri.
+- [x] Feed, profil ve gönderi için mevcut backend sözleşmesine uygun opt-in API repository adaptörleri.
 - [x] Açık/koyu/sistem teması ve tema tercihinin kalıcılığı.
 - [x] Agora ve RealtimeKit sağlayıcı adaptörleri.
 - [x] Sesli oda, görüntülü görüşme ve görüntülü yayın başlatma.
@@ -40,7 +47,8 @@ Master brief'teki 148 ekranlık ürün, sosyal grafik, DM, canlı yayın, sesli 
 - [x] WebSocket üzerinden gelen arama ve arama daveti gönderme temeli.
 - [x] Android/iOS izin isteme katmanı.
 - [x] Görüşme kota ve hata durumları için kullanıcı metinleri.
-- [x] 23 Flutter test tanımı; ancak tam test paketi bu belge güncellenirken yeniden çalıştırılmadı.
+- [x] 38 Flutter test tanımı; `flutter analyze` temiz ve `flutter test` tamamen geçti (18 Aralık 2026).
+- [x] V2109 Android 13 fiziksel cihazına debug APK kuruldu; cihaz kontrolü kilit ekranı nedeniyle sınırlı kaldı.
 
 ### Backend ve altyapı
 
@@ -90,11 +98,12 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 - [ ] Tasarım yönü kararının uygulanması.
 - [ ] AppColors, AppTypography, AppSpacing, AppRadius, AppShadows, AppMotion ve AppIcons'un tek kaynaktan yönetilmesi.
 - [ ] Ortak buton, avatar, kart, badge, boş durum, hata durumu ve bottom sheet bileşenleri.
-- [ ] Beş bölümlü ana navigasyon: Keşfet, Canlı, Sohbet, Mesajlar, Profil.
+- [x] Beşli ana navigasyon kabuğu: Ana sayfa, Keşfet, Oluştur, Mesajlar, Profil. Oluştur merkezi eylem olarak açılır; canlı görüşmeler `/calls` altında tutulur.
 - [ ] Feature-first klasör sınırlarının ve dependency injection düzeninin netleştirilmesi.
 - [ ] Freezed/JSON Serializable kullanımının gerçek veri modellerine uygulanması.
 - [ ] Erişilebilirlik, küçük ekran ve tablet temelleri.
-- [ ] Ortak motion sistemi ve reduced-motion desteği.
+- [x] Ortak kayan menü motion sistemi, reduced-motion desteği, haptic feedback ve erişilebilir dokunma hedefleri.
+- [ ] Canlı, sohbet ve profil sosyal grafik hedeflerinin gerçek backend ekranlarına genişletilmesi.
 
 ### Faz 2 — Kimlik, kayıt ve onboarding
 
@@ -110,18 +119,22 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### Faz 3 — Keşfet, profil ve sosyal grafik
 
-- [ ] Ana keşfet, takip akışı, trend içerik ve kategoriler.
+- [x] Keşfet ekranı ve kategori filtreleri için Figma tabanlı önizleme.
+- [ ] Ana keşfet, takip akışı, trend içerik ve kategorilerin gerçek veriyle tamamlanması.
 - [ ] Kullanıcı arama ve popüler/yeni kullanıcı listeleri.
-- [ ] Kendi profil, başka kullanıcı profili ve profil düzenleme.
+- [x] Kendi profil ve profil düzenleme ekranının yerel önizleme dilimi.
+- [ ] Başka kullanıcı profili ve profil düzenlemenin gerçek API doğrulaması.
 - [ ] Takipçi, takip edilen, arkadaş ve istek listeleri.
 - [ ] Takip et/bırak ve arkadaşlık isteği backend'i.
 - [ ] Profil gönderileri, rozetler ve seviye gösterimi.
 - [ ] Profil ziyaretçileri ve gizlilik kontrolleri.
-- [ ] Feed'in gerçek API'ye bağlanması ve pagination.
+- [x] Feed için mevcut `/v1/feed` JSON dizisine bağlanan opt-in `ApiFeedRepository`.
+- [ ] Feed pagination, medya URL çözümleme ve beğeni/yorum/kaydetme kalıcılığı.
 
 ### Faz 4 — Mesajlaşma, bildirim ve gerçek zamanlı sosyal
 
-- [ ] Sohbet listesi, mesaj istekleri ve birebir sohbet.
+- [x] Yerel önizleme sohbet listesi, mesaj okundu durumu ve birebir sohbet ekranı.
+- [ ] Sunucu tarafı mesajlaşma uçları ve gerçek zamanlı teslimat.
 - [ ] Grup sohbeti ve grup üyeleri.
 - [ ] Metin, görsel, video, dosya ve sesli mesaj.
 - [ ] Yanıtlama, tepki, düzenleme, silme ve okundu bilgisi.
@@ -175,7 +188,8 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### Faz 9 — Test, performans ve release
 
-- [ ] Unit, widget, integration, API ve WebSocket testleri.
+- [x] Mobil unit/widget testleri; 38 test geçti.
+- [ ] Unit, integration, API ve WebSocket kapsamının genişletilmesi.
 - [ ] Auth, eşleştirme, sesli oda, cüzdan ve ödeme testleri.
 - [ ] Yeniden bağlanma ve animasyon yaşam döngüsü testleri.
 - [ ] Performans profili, bellek ve ağ testleri.
@@ -206,7 +220,7 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### B. Keşfet
 
-- [ ] 16 Ana keşfet
+- [x] 16 Ana keşfet — Figma tabanlı önizleme ekranı.
 - [ ] 17 Takip akışı — mevcut feed önizlemesi yerel veriyle çalışıyor, takip akışı değil.
 - [ ] 18 Popüler kullanıcılar
 - [ ] 19 Yeni arkadaşlar
@@ -269,9 +283,9 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### F. Mesajlaşma
 
-- [ ] 67 Mesajlar
+- [x] 67 Mesajlar — yerel önizleme listesi ve unread badge.
 - [ ] 68 Mesaj istekleri
-- [ ] 69 Birebir sohbet
+- [x] 69 Birebir sohbet — yerel önizleme; gerçek API sözleşmesi bekliyor.
 - [ ] 70 Grup sohbeti
 - [ ] 71 Sesli mesaj
 - [ ] 72 Görsel/video gönderme
@@ -288,9 +302,9 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 ### G. Profil ve sosyal ağ
 
-- [ ] 83 Kendi profilim
+- [x] 83 Kendi profilim — yerel önizleme.
 - [ ] 84 Başka kullanıcı profili
-- [ ] 85 Profil düzenleme
+- [x] 85 Profil düzenleme — yerel önizleme ve opt-in API adaptörü.
 - [ ] 86 Takipçiler
 - [ ] 87 Takip edilenler
 - [ ] 88 Arkadaşlar
@@ -371,11 +385,11 @@ Bu kararlar verilmeden geniş ekran geliştirmesine başlanmamalı:
 
 - [ ] `auth` — kısmi: Supabase giriş, istemci kayıt/sıfırlama çağrıları ve JWT doğrulama var; backend auth modülü ve doğrulama yok.
 - [ ] `users` — kısmi: profil okuma/yazma var; kullanıcı ve cihaz yönetimi yok.
-- [ ] `profiles` — kısmi: profil ve public handle var; sosyal alanlar eksik.
+- [ ] `profiles` — kısmi: mobil profil formu ve mevcut profil uçları var; sosyal alanlar eksik.
 - [ ] `friends` — yok.
 - [ ] `follows` — kısmi: veritabanı tablosu var, API yok.
 - [ ] `discovery` — kısmi: public feed var; keşfet, arama ve öneri yok.
-- [ ] `messaging` — yok.
+- [ ] `messaging` — kısmi: mobil yerel önizleme ve istemci adaptörü var; sunucu uçları henüz yok.
 - [ ] `media` — kısmi: R2 presigned upload var; CDN, thumbnail ve optimizasyon yok.
 - [ ] `notifications` — yok.
 - [ ] `live_streaming` — yok.
@@ -451,8 +465,8 @@ Mevcut çekirdek şema ve master hedefi arasında isim ve kapsam farkı var; mev
 
 ## 11. Sıradaki en küçük dilim
 
-1. Tasarım ve backend kanonu kararını netleştir.
-2. Kayıt + şifremi unuttum + onboarding hesap akışını, e-posta kodu göndermeden çalıştır. Kayıt ve sıfırlama ekranları eklendi; canlı doğrulama ve hesap adımları açık.
-3. Giriş ve kayıt ekranlarını ana navigasyona bağla.
-4. Profil ve takip API'sini mevcut Supabase kimliğiyle uçtan uca bağla.
-5. Beş bölümlü ana navigasyonu ve gerçek profil ekranını ekle.
+1. Gerçek backend ortam değişkenlerini (`API_BASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) CI dışında yerel güvenli dosyayla verip opt-in feed/profil/gönderi adaptörlerini doğrula.
+2. `/v1/profiles/me` ve `/v1/posts` için mobil API yanıtlarını gerçek ortamda smoke test et; medya URL çözümleme ve pagination ekle.
+3. Sunucuda mesajlaşma uçlarını ve WebSocket olaylarını (`message_sent`, `message_read`, typing, reconnect) uygula; ardından `MESSAGING_BACKEND_ENABLED=true` aç.
+4. Takip grafiği, bildirim merkezi ve gerçek profil gönderileri için migration + API + test dilimini tamamla.
+5. Fiziksel cihazda kilit açık Android smoke testini çalıştırıp CI'da `flutter test` ve Rust testlerini zorunlu kapı yap.

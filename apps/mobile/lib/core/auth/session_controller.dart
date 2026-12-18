@@ -85,9 +85,9 @@ class SessionController extends Notifier<Session?> {
   Future<void> signUp(String email, String password) async {
     _ensureConfigured();
     final response = await client.post(
-      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/signup').replace(
-        queryParameters: {'redirect_to': ApiConfig.emailConfirmedUrl},
-      ),
+      Uri.parse(
+        '${ApiConfig.supabaseUrl}/auth/v1/signup',
+      ).replace(queryParameters: {'redirect_to': ApiConfig.emailConfirmedUrl}),
       headers: {
         'apikey': ApiConfig.supabasePublishableKey,
         'content-type': 'application/json',
@@ -97,7 +97,7 @@ class SessionController extends Notifier<Session?> {
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw AuthFailure(_authMessage(response, 'Kayıt oluşturulamadı.'));
     }
-    final decoded = jsonDecode(response.body);
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     // Supabase hides existing accounts: a confirmed email returns a user with
     // no identities instead of an error.
     final identities = decoded is Map<String, dynamic>
@@ -178,7 +178,7 @@ class SessionController extends Notifier<Session?> {
       throw AuthFailure(_authMessage(response, 'E-posta veya parola hatalı.'));
     }
     return Session.fromAuthResponse(
-      jsonDecode(response.body) as Map<String, dynamic>,
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
     );
   }
 
@@ -209,7 +209,7 @@ class AuthFailure implements Exception {
 
 String _authMessage(http.Response response, String fallback) {
   try {
-    final decoded = jsonDecode(response.body);
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is Map<String, dynamic>) {
       final code = decoded['error_code']?.toString();
       switch (code) {

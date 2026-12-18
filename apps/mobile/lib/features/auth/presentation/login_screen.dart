@@ -117,10 +117,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         if (_error != null) ...[
-                          Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
+                          Text(_error!, style: TextStyle(color: colors.error)),
                           const SizedBox(height: AppSpacing.sm),
                         ],
                         PrimaryButton(
@@ -130,7 +127,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         TextButton(
-                          onPressed: _busy ? null : () => context.push('/register'),
+                          onPressed: _busy
+                              ? null
+                              : () => context.push('/register'),
                           child: const Text('Hesabın yok mu? Kayıt ol'),
                         ),
                       ],

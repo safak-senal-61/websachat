@@ -9,4 +9,4 @@ flutter test
 flutter run
 ```
 
-Feed verisi şimdilik önizleme amaçlıdır. Gerçek API bağlandığında `FeedRepository` uygulaması değiştirilecek; sunum katmanı korunacak.
+Feed, profil ve gönderi için opt-in API adapterları hazırdır; varsayılan çalışma yerel önizlemedir. Mesaj ekranı da yerel önizleme sunar; sunucu mesaj uçları henüz eklenmemiştir. Ayrıntılar için `docs/mobile-social-integration.md` ve `docs/ROADMAP.md` dosyalarına bakın.
