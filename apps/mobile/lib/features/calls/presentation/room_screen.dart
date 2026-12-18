@@ -24,7 +24,7 @@ class RoomScreen extends ConsumerWidget {
       return Scaffold(
         body: Center(
           child: TextButton(
-            onPressed: () => context.go('/calls'),
+            onPressed: () => context.go('/rooms'),
             child: const Text('Görüşmelere dön'),
           ),
         ),
@@ -191,7 +191,7 @@ class _Ended extends ConsumerWidget {
             FilledButton(
               onPressed: () {
                 ref.read(callControllerProvider.notifier).reset();
-                context.go('/calls');
+                context.go('/rooms');
               },
               child: const Text('Tamam'),
             ),

@@ -132,7 +132,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
         title: const Text('Görüşmeler'),
         leading: IconButton(
           tooltip: 'Geri',
-          onPressed: () => context.go('/feed'),
+          onPressed: () => context.go('/discover'),
           icon: const Icon(Icons.arrow_back),
         ),
       ),

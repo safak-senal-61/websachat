@@ -17,6 +17,7 @@ dependencies:
   agora_rtc_engine: ^6.6.4
   realtimekit_core: ^0.1.6
   permission_handler: ^13.1.1
+  flutter_svg: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -28,8 +29,22 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/figma/
+    - assets/figma/svg/
+    - assets/figma/img/
 
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Space Mono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf

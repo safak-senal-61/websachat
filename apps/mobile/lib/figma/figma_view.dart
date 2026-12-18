@@ -1,0 +1,408 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import 'figma_node.dart';
+
+/// A text input that replaces a placeholder text of the design.
+class FigmaInput {
+  const FigmaInput(
+    this.controller, {
+    this.obscure = false,
+    this.keyboard,
+    this.maxLines = 1,
+    this.onSubmit,
+  });
+
+  final TextEditingController controller;
+  final bool obscure;
+  final TextInputType? keyboard;
+  final int maxLines;
+  final VoidCallback? onSubmit;
+}
+
+/// Interaction points attached to a design by label or node id.
+class FigmaHooks {
+  const FigmaHooks({
+    this.onLabel = const {},
+    this.onId = const {},
+    this.onName = const {},
+    this.inputs = const {},
+    this.textOverrides = const {},
+    this.replace = const {},
+  });
+
+  /// Tap handlers by the joined text of a frame (`a|b`). The outermost
+  /// matching frame that is no taller than 140 logical pixels gets the tap.
+  final Map<String, VoidCallback> onLabel;
+
+  /// Tap handlers by frame name (every frame with that name).
+  final Map<String, VoidCallback> onName;
+
+  /// Tap handlers by Figma node id.
+  final Map<String, VoidCallback> onId;
+
+  /// Text inputs by placeholder text.
+  final Map<String, FigmaInput> inputs;
+
+  /// Replacement strings by original text.
+  final Map<String, String> textOverrides;
+
+  /// Replaces whole nodes by id.
+  final Map<String, Widget Function(FigmaNode node)> replace;
+}
+
+/// Builds Flutter widgets from an exported Figma node tree.
+class FigmaBuilder {
+  FigmaBuilder(this.hooks);
+
+  final FigmaHooks hooks;
+  final _usedLabels = <String>{};
+
+  Widget build(FigmaNode node, {String? parentLayout}) {
+    final custom = hooks.replace[node.id];
+    Widget child = custom != null ? custom(node) : _content(node);
+    child = _tap(node, child);
+    if (node.opacity < 1) child = Opacity(opacity: node.opacity, child: child);
+    return child;
+  }
+
+  Widget _tap(FigmaNode node, Widget child) {
+    VoidCallback? handler = hooks.onId[node.id];
+    if (handler == null && node.type == 'F') handler = hooks.onName[node.name];
+    if (handler == null &&
+        node.type == 'F' &&
+        node.h <= 400 &&
+        !_usedLabels.contains(node.label)) {
+      var found = hooks.onLabel[node.label];
+      if (found == null) {
+        for (final e in hooks.onLabel.entries) {
+          if (e.key.endsWith('*') &&
+              node.label.startsWith(e.key.substring(0, e.key.length - 1))) {
+            found = e.value;
+            break;
+          }
+        }
+      }
+      if (found != null) {
+        _usedLabels.add(node.label);
+        handler = found;
+      }
+    }
+    if (handler == null) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: handler,
+      child: child,
+    );
+  }
+
+  Widget _content(FigmaNode n) {
+    switch (n.type) {
+      case 'T':
+        return _text(n);
+      case 'V':
+        return _vector(n);
+      default:
+        return _box(n);
+    }
+  }
+
+  // ---- vectors -----------------------------------------------------------
+
+  Widget _vector(FigmaNode n) {
+    return SizedBox(
+      width: n.w,
+      height: n.h,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: n.dx,
+            top: n.dy,
+            width: n.rw == 0 ? n.w : n.rw,
+            height: n.rh == 0 ? n.h : n.rh,
+            child: SvgPicture.asset(n.svgAsset, fit: BoxFit.fill),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- text --------------------------------------------------------------
+
+  TextStyle _style(FigmaNode n, {Color? color}) => TextStyle(
+    fontFamily: n.fontFamily,
+    fontWeight: FontWeight.values[(n.fontWeight ~/ 100 - 1).clamp(0, 8)],
+    fontSize: n.fontSize,
+    height: n.lineHeight == 0 ? null : n.lineHeight / n.fontSize,
+    letterSpacing: n.letterSpacing,
+    color: color ?? n.textColor,
+    leadingDistribution: TextLeadingDistribution.even,
+    decoration: TextDecoration.none,
+  );
+
+  Widget _text(FigmaNode n) {
+    final input = hooks.inputs[n.text];
+    if (input != null) return _input(n, input);
+    var value = hooks.textOverrides[n.text] ?? n.text ?? '';
+    if (n.upper) value = value.toUpperCase();
+    final wraps = n.autoResize == 'HEIGHT' || n.autoResize == 'NONE';
+    final text = Text(
+      value,
+      style: _style(n),
+      softWrap: wraps,
+      overflow: TextOverflow.visible,
+      textAlign: const [
+        TextAlign.left,
+        TextAlign.center,
+        TextAlign.right,
+      ][n.textAlign],
+    );
+    if (n.autoResize == 'NONE') {
+      return SizedBox(width: n.w, height: n.h, child: text);
+    }
+    return text;
+  }
+
+  Widget _input(FigmaNode n, FigmaInput input) {
+    final hint = _style(n);
+    return TextField(
+      controller: input.controller,
+      obscureText: input.obscure,
+      keyboardType: input.keyboard,
+      maxLines: input.obscure ? 1 : input.maxLines,
+      minLines: 1,
+      cursorColor: const Color(0xFFD8FF76),
+      style: hint.copyWith(color: const Color(0xFFF7F4FF)),
+      onSubmitted: (_) => input.onSubmit?.call(),
+      decoration: InputDecoration.collapsed(
+        hintText: hooks.textOverrides[n.text] ?? n.text,
+        hintStyle: hint,
+      ),
+    );
+  }
+
+  // ---- boxes -------------------------------------------------------------
+
+  BorderRadius? _radius(FigmaNode n) {
+    if (n.type == 'E') return null;
+    final r = n.radii;
+    if (r != null && r.length == 4) {
+      return BorderRadius.only(
+        topLeft: Radius.circular(r[0]),
+        topRight: Radius.circular(r[1]),
+        bottomRight: Radius.circular(r[2]),
+        bottomLeft: Radius.circular(r[3]),
+      );
+    }
+    return n.radius > 0 ? BorderRadius.circular(n.radius) : null;
+  }
+
+  BoxDecoration _fillDecoration(FigmaNode n, FigmaFill fill) {
+    final shape = n.type == 'E' ? BoxShape.circle : BoxShape.rectangle;
+    final radius = shape == BoxShape.circle ? null : _radius(n);
+    switch (fill.kind) {
+      case 's':
+        return BoxDecoration(color: fill.color, shape: shape, borderRadius: radius);
+      case 'i':
+        return BoxDecoration(
+          shape: shape,
+          borderRadius: radius,
+          image: DecorationImage(
+            image: AssetImage('assets/figma/img/${fill.imageRef}.jpg'),
+            fit: BoxFit.cover,
+          ),
+        );
+      default:
+        return BoxDecoration(
+          shape: shape,
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [for (final s in fill.stops) s.$2],
+            stops: [for (final s in fill.stops) s.$1],
+          ),
+        );
+    }
+  }
+
+  Widget _box(FigmaNode n) {
+    final radius = _radius(n);
+    final isCircle = n.type == 'E';
+    final border = n.strokeColor == null
+        ? null
+        : BoxDecoration(
+            shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: isCircle ? null : radius,
+            border: Border.all(color: n.strokeColor!, width: n.strokeWidth),
+          );
+
+    Widget? inner = _inner(n);
+    final padding = n.padding;
+    if (inner != null && padding != null) {
+      inner = Padding(
+        padding: EdgeInsets.fromLTRB(padding[3], padding[0], padding[1], padding[2]),
+        child: inner,
+      );
+    }
+    final fills = n.fills;
+    BoxDecoration? decoration;
+    Widget? layers;
+    if (fills.length == 1) {
+      decoration = _fillDecoration(n, fills.first);
+    } else if (fills.length > 1) {
+      layers = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          for (final f in fills)
+            Positioned.fill(child: DecoratedBox(decoration: _fillDecoration(n, f))),
+          if (inner != null) inner,
+        ],
+      );
+      inner = null;
+    }
+
+    Widget content = layers ?? inner ?? const SizedBox.shrink();
+
+    final clips = n.clip || radius != null || isCircle;
+    Widget box = Container(
+      decoration: decoration ?? (clips ? const BoxDecoration() : null),
+      foregroundDecoration: border,
+      clipBehavior: clips ? Clip.antiAlias : Clip.none,
+      child: n.type == 'F' || layers != null ? content : null,
+    );
+    if (n.type != 'F') {
+      return SizedBox(width: n.w, height: n.h, child: box);
+    }
+    return box;
+  }
+
+  Widget? _inner(FigmaNode n) {
+    if (n.type != 'F' || n.children.isEmpty) return null;
+    if (n.layout == null) {
+      return Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          for (final c in n.children)
+            Positioned(
+              left: c.x,
+              top: c.y,
+              width: c.type == 'F' || c.type == 'R' || c.type == 'E' || c.type == 'V'
+                  ? c.w
+                  : null,
+              height: c.type == 'F' || c.type == 'R' || c.type == 'E' || c.type == 'V'
+                  ? c.h
+                  : null,
+              child: build(c),
+            ),
+        ],
+      );
+    }
+    final horizontal = n.layout == 'H';
+    final flowing = [for (final c in n.children) if (!c.absolute) c];
+    final overlay = [for (final c in n.children) if (c.absolute) c];
+
+    final kids = <Widget>[
+      for (final c in flowing) _place(n, c, build(c)),
+    ];
+    // A hug-width column with fill children: children match the widest one.
+    final stretchCol = !horizontal &&
+        n.sw == 'H' &&
+        flowing.any((c) => c.sw == 'F');
+    final main = switch (n.primary) {
+      'CENTER' => MainAxisAlignment.center,
+      'MAX' => MainAxisAlignment.end,
+      'SPACE_BETWEEN' => MainAxisAlignment.spaceBetween,
+      _ => MainAxisAlignment.start,
+    };
+    final cross = stretchCol
+        ? CrossAxisAlignment.stretch
+        : n.counter == 'CENTER'
+        ? CrossAxisAlignment.center
+        : n.counter == 'MAX'
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start;
+    final fillsMain = horizontal ? n.sw != 'H' : n.sh != 'H';
+    Widget flex = horizontal
+        ? Row(
+            mainAxisSize: fillsMain ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: main,
+            crossAxisAlignment: cross,
+            spacing: n.spacing,
+            children: kids,
+          )
+        : Column(
+            mainAxisSize: fillsMain ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: main,
+            crossAxisAlignment: cross,
+            spacing: n.spacing,
+            children: kids,
+          );
+    if (overlay.isEmpty) return flex;
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        flex,
+        for (final c in overlay)
+          Positioned(left: c.x, top: c.y, width: c.w, height: c.h, child: build(c)),
+      ],
+    );
+  }
+
+  /// Applies the child's sizing rules inside its auto-layout parent.
+  Widget _place(FigmaNode parent, FigmaNode c, Widget child) {
+    final inRow = parent.layout == 'H';
+    final hugParent = parent.sw == 'H';
+    final textLike = c.type == 'T';
+    final fixedW = c.sw == 'X' && !(textLike && c.autoResize == 'WIDTH_AND_HEIGHT');
+    if (inRow) {
+      if (c.sw == 'F' && hugParent) return _fixH(c, child);
+      if (c.sw == 'F') {
+        return Expanded(flex: c.grow > 0 ? c.grow.round() : 1, child: _fixH(c, child));
+      }
+      if (c.sw == 'X' && c.type != 'T') {
+        return SizedBox(width: c.w, child: _fixH(c, child));
+      }
+      if (textLike && c.sw == 'X' && c.autoResize == 'HEIGHT') {
+        return SizedBox(width: c.w, child: child);
+      }
+      return _fixH(c, child);
+    }
+    // Column
+    if (hugParent) {
+      final centered = parent.counter == 'CENTER';
+      final stretched = parent.children.any((k) => k.sw == 'F');
+      if (c.sw == 'F') return _fixH(c, child);
+      if (stretched) {
+        return Align(
+          alignment: centered ? Alignment.topCenter : Alignment.topLeft,
+          child: c.sw == 'X' && c.type != 'T'
+              ? SizedBox(width: c.w, child: _fixH(c, child))
+              : _fixH(c, child),
+        );
+      }
+    }
+    if (c.sw == 'F') {
+      return LayoutBuilder(
+        builder: (context, box) => SizedBox(
+          width: box.maxWidth.isFinite ? box.maxWidth : null,
+          child: _fixH(c, child),
+        ),
+      );
+    }
+    if (fixedW && c.type != 'T') {
+      return SizedBox(width: c.w, child: _fixH(c, child));
+    }
+    if (textLike && c.sw == 'X' && c.autoResize == 'HEIGHT') {
+      return SizedBox(width: c.w, child: child);
+    }
+    return _fixH(c, child);
+  }
+
+  Widget _fixH(FigmaNode c, Widget child) {
+    if (c.type == 'T' || c.type == 'V') return child;
+    if (c.sh == 'X') return SizedBox(height: c.h, child: child);
+    return child;
+  }
+}

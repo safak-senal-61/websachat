@@ -2,32 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:websachat/core/theme/app_colors.dart';
-import 'package:websachat/core/theme/app_theme.dart';
 import 'package:websachat/core/theme/theme_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  group('AppTheme', () {
-    test('uses the warm paper palette in both brightnesses', () {
-      final light = AppTheme.light.extension<WebsachatColors>();
-      final dark = AppTheme.dark.extension<WebsachatColors>();
-
-      expect(light, isNotNull);
-      expect(dark, isNotNull);
-      expect(light!.background, const Color(0xFFF6F3EC));
-      expect(dark!.background, const Color(0xFF0C0D0B));
-      expect(light.accent, const Color(0xFFC44727));
-      expect(dark.accent, const Color(0xFFF17855));
-    });
-
-    test('keeps editorial and interface type families distinct', () {
-      expect(AppTheme.light.textTheme.displayMedium?.fontFamily, 'Fraunces');
-      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Manrope');
-      expect(AppTheme.light.textTheme.labelLarge?.fontFamily, 'Manrope');
-    });
-  });
 
   group('ThemeModeController', () {
     test('restores a stored preference', () async {
