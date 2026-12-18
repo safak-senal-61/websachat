@@ -5,6 +5,26 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Serialize)]
+pub struct ChatMessageDto {
+    pub id: Uuid,
+    pub text: String,
+    pub is_mine: bool,
+}
+
+#[derive(Serialize)]
+pub struct ConversationDto {
+    pub id: Uuid,
+    pub name: String,
+    pub unread_count: i64,
+    pub messages: Vec<ChatMessageDto>,
+}
+
+#[derive(Deserialize)]
+pub struct SendMessageRequest {
+    pub text: String,
+}
+
+#[derive(Serialize)]
 pub struct HealthResponse {
     pub status: &'static str,
     pub database: &'static str,

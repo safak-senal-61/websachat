@@ -21,8 +21,8 @@ abstract final class AppTheme {
   }) {
     final isLight = brightness == Brightness.light;
     final onAccent = isLight
-        ? const Color(0xFFFFFBF7)
-        : const Color(0xFF202516);
+        ? const Color(0xFF10233F)
+        : const Color(0xFF10233F);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: colors.accent,

@@ -7,13 +7,145 @@ use serde::Deserialize;
 use sqlx::Row;
 use websachat_core::{
     dto::{
-        CreatePostRequest, FeedAuthorDto, FeedPostDto, HealthResponse, PostDto, ProfileDto,
-        UpsertProfileRequest,
+        ChatMessageDto, ConversationDto, CreatePostRequest, FeedAuthorDto, FeedPostDto,
+        HealthResponse, PostDto, ProfileDto, SendMessageRequest, UpsertProfileRequest,
     },
     validation,
 };
 
 use crate::{AppState, error::AppError};
+
+fn conversation_from_rows(
+    id: uuid::Uuid,
+    name: String,
+    unread_count: i64,
+    rows: Vec<sqlx::postgres::PgRow>,
+    user_id: uuid::Uuid,
+) -> ConversationDto {
+    ConversationDto {
+        id,
+        name,
+        unread_count,
+        messages: rows
+            .into_iter()
+            .map(|row| ChatMessageDto {
+                id: row.get("id"),
+                text: row.get("body"),
+                is_mine: row.get::<uuid::Uuid, _>("sender_id") == user_id,
+            })
+            .collect(),
+    }
+}
+
+async fn load_conversation(
+    state: &AppState,
+    user_id: uuid::Uuid,
+    conversation_id: uuid::Uuid,
+) -> Result<ConversationDto, AppError> {
+    let member = sqlx::query(
+        r#"select p.display_name, cm.last_read_at
+           from conversation_members cm
+           join profiles p on p.id = (
+             select user_id from conversation_members
+             where conversation_id = cm.conversation_id and user_id <> $1 limit 1
+           )
+           where cm.conversation_id = $2 and cm.user_id = $1"#,
+    )
+    .bind(user_id)
+    .bind(conversation_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::internal)?
+    .ok_or(AppError::NotFound("Sohbet bulunamadı."))?;
+    let name: String = member.get("display_name");
+    let last_read_at: chrono::DateTime<chrono::Utc> = member.get("last_read_at");
+    let rows = sqlx::query(
+        "select id, sender_id, body from messages where conversation_id = $1 order by created_at asc limit 200",
+    )
+    .bind(conversation_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::internal)?;
+    let unread_count = sqlx::query_scalar::<_, i64>(
+        "select count(*) from messages where conversation_id = $1 and sender_id <> $2 and created_at > $3",
+    )
+    .bind(conversation_id)
+    .bind(user_id)
+    .bind(last_read_at)
+    .fetch_one(&state.db)
+    .await
+    .map_err(AppError::internal)?;
+    Ok(conversation_from_rows(conversation_id, name, unread_count, rows, user_id))
+}
+
+pub async fn get_conversations(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<ConversationDto>>, AppError> {
+    let user_id = state.auth.verify_bearer(&headers).await?;
+    let ids = sqlx::query_scalar::<_, uuid::Uuid>(
+        "select conversation_id from conversation_members where user_id = $1 order by joined_at desc",
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::internal)?;
+    let mut result = Vec::with_capacity(ids.len());
+    for id in ids {
+        result.push(load_conversation(&state, user_id, id).await?);
+    }
+    Ok(Json(result))
+}
+
+pub async fn get_conversation(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<uuid::Uuid>,
+) -> Result<Json<ConversationDto>, AppError> {
+    let user_id = state.auth.verify_bearer(&headers).await?;
+    Ok(Json(load_conversation(&state, user_id, id).await?))
+}
+
+pub async fn send_message(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<uuid::Uuid>,
+    Json(payload): Json<SendMessageRequest>,
+) -> Result<Json<ChatMessageDto>, AppError> {
+    let user_id = state.auth.verify_bearer(&headers).await?;
+    let body = payload.text.trim();
+    if body.is_empty() || body.len() > 4000 {
+        return Err(AppError::Validation("Mesaj 1 ile 4000 karakter arasında olmalı."));
+    }
+    let member = sqlx::query_scalar::<_, bool>(
+        "select exists(select 1 from conversation_members where conversation_id = $1 and user_id = $2)",
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_one(&state.db)
+    .await
+    .map_err(AppError::internal)?;
+    if !member { return Err(AppError::NotFound("Sohbet bulunamadı.")); }
+    let row = sqlx::query(
+        "insert into messages (conversation_id, sender_id, body) values ($1, $2, $3) returning id, body, sender_id",
+    )
+    .bind(id).bind(user_id).bind(body)
+    .fetch_one(&state.db).await.map_err(AppError::internal)?;
+    Ok(Json(ChatMessageDto { id: row.get("id"), text: row.get("body"), is_mine: true }))
+}
+
+pub async fn mark_conversation_read(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<uuid::Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = state.auth.verify_bearer(&headers).await?;
+    let result = sqlx::query(
+        "update conversation_members set last_read_at = now() where conversation_id = $1 and user_id = $2",
+    ).bind(id).bind(user_id).execute(&state.db).await.map_err(AppError::internal)?;
+    if result.rows_affected() == 0 { return Err(AppError::NotFound("Sohbet bulunamadı.")); }
+    Ok(Json(serde_json::json!({"read": true})))
+}
 
 pub async fn health(State(state): State<AppState>) -> Result<Json<HealthResponse>, AppError> {
     sqlx::query_scalar::<_, i32>("select 1")

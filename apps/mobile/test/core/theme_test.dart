@@ -10,16 +10,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AppTheme', () {
-    test('uses the warm paper palette in both brightnesses', () {
+    test('uses the Websachat blue palette in both brightnesses', () {
       final light = AppTheme.light.extension<WebsachatColors>();
       final dark = AppTheme.dark.extension<WebsachatColors>();
 
       expect(light, isNotNull);
       expect(dark, isNotNull);
-      expect(light!.background, const Color(0xFFF6F3EC));
-      expect(dark!.background, const Color(0xFF15131D));
-      expect(light.accent, const Color(0xFFC44727));
-      expect(dark.accent, const Color(0xFFD8FF76));
+      expect(light!.background, const Color(0xFFF5FAFF));
+      expect(dark!.background, const Color(0xFF101A2D));
+      expect(light.accent, const Color(0xFF08BFD0));
+      expect(dark.accent, const Color(0xFF11C6D5));
     });
 
     test('keeps editorial and interface type families distinct', () {
