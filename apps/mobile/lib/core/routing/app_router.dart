@@ -23,10 +23,40 @@ final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(sharedPreferencesProvider);
   final onboardingComplete =
       preferences.getBool(onboardingCompleteKey) ?? false;
+  final session = ref.read(sessionControllerProvider);
+  final refresh = _RouterRefresh();
+  ref.listen<Session?>(sessionControllerProvider, (previous, next) {
+    refresh.refresh();
+  });
 
   final router = GoRouter(
     navigatorKey: ref.watch(rootNavigatorKeyProvider),
-    initialLocation: onboardingComplete ? '/feed' : '/onboarding',
+    refreshListenable: refresh,
+    initialLocation: !onboardingComplete
+        ? '/onboarding'
+        : session == null
+        ? '/login'
+        : '/feed',
+    redirect: (_, state) {
+      final location = state.matchedLocation;
+      final complete = preferences.getBool(onboardingCompleteKey) ?? false;
+      final loggedIn = ref.read(sessionControllerProvider) != null;
+      const authRoutes = {'/login', '/register', '/forgot-password'};
+
+      if (!complete) {
+        return location == '/onboarding' ? null : '/onboarding';
+      }
+      if (location == '/onboarding') {
+        return loggedIn ? '/feed' : '/login';
+      }
+      if (!loggedIn && !authRoutes.contains(location)) {
+        return '/login';
+      }
+      if (loggedIn && authRoutes.contains(location)) {
+        return '/feed';
+      }
+      return null;
+    },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
@@ -92,5 +122,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 
   ref.onDispose(router.dispose);
+  ref.onDispose(refresh.dispose);
   return router;
 });
+
+class _RouterRefresh extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}

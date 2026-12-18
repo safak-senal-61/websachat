@@ -27,7 +27,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await ref
         .read(sharedPreferencesProvider)
         .setBool(onboardingCompleteKey, true);
-    if (mounted) context.go('/feed');
+    if (mounted) context.go('/login');
   }
 
   void _next() {
@@ -76,8 +76,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (value) => setState(() => _page = value),
-                children: const [
-                  _WelcomePage(),
+                children: [
+                  _WelcomePage(onLogin: _finish),
                   _AccountPage(),
                   _InterestPage(),
                 ],
@@ -111,7 +111,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage();
+  const _WelcomePage({required this.onLogin});
+
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +182,7 @@ class _WelcomePage extends StatelessWidget {
               Text('Zaten bir hesabın var?', style: context.text.titleSmall),
               const SizedBox(height: 5),
               TextButton(
-                onPressed: () => context.push('/login'),
+                onPressed: onLogin,
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: Size.zero,
