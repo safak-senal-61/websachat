@@ -22,7 +22,7 @@ abstract final class AppTheme {
     final isLight = brightness == Brightness.light;
     final onAccent = isLight
         ? const Color(0xFFFFFBF7)
-        : const Color(0xFF1D0C07);
+        : const Color(0xFF202516);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: colors.accent,

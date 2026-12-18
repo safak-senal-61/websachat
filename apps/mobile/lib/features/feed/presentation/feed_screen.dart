@@ -4,239 +4,137 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/appearance_sheet.dart';
-import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/wordmark.dart';
-import 'feed_controller.dart';
-import 'widgets/post_card.dart';
 
-class FeedScreen extends ConsumerWidget {
+class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
+  @override
+  ConsumerState<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends ConsumerState<FeedScreen> {
+  int selectedTab = 0;
+  final filters = const ['SANA Ã–ZEL', 'SES', 'CANLI', 'VÄ°DEO'];
+  int selectedFilter = 0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = context.colors;
-    final feed = ref.watch(feedControllerProvider);
-    final controller = ref.read(feedControllerProvider.notifier);
-
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: colors.divider)),
-              ),
-              child: SizedBox(
-                height: AppSizes.topBarHeight,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppSizes.contentMaxWidth,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                      ),
-                      child: Row(
-                        children: [
-                          const Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Wordmark(),
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: 'Görüşme',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints.tightFor(
-                              width: 36,
-                              height: 40,
-                            ),
-                            onPressed: () => context.push('/calls'),
-                            icon: const Icon(Icons.videocam_outlined, size: 22),
-                          ),
-                          IconButton(
-                            tooltip: 'Görünüm',
-                            onPressed: () => showAppearanceSheet(context),
-                            icon: const Icon(Icons.contrast, size: 22),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 7),
+              child: Row(children: [const Wordmark(), const Spacer(), _RoundIcon(icon: Icons.search, onTap: () => _toast('Arama yakÄ±nda burada')), const SizedBox(width: 10), _RoundIcon(icon: Icons.notifications_none, onTap: () => _toast('Bildirimlerin burada gÃ¶rÃ¼necek'))]),
             ),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppSizes.contentMaxWidth,
-                  ),
-                  child: RefreshIndicator(
-                    color: colors.accent,
-                    backgroundColor: colors.surfaceElevated,
-                    onRefresh: controller.refresh,
-                    child: feed.when(
-                      loading: () => const _FeedLoading(),
-                      error: (_, _) => _FeedError(
-                        onRetry: () => ref.invalidate(feedControllerProvider),
-                      ),
-                      data: (state) => _FeedList(state: state),
-                    ),
-                  ),
-                ),
-              ),
+            Expanded(child: _ExploreContent(filters: filters, selectedFilter: selectedFilter, onFilterChanged: (value) => setState(() => selectedFilter = value), onJoin: () => context.push('/calls'))),
+            Container(
+              color: colors.surface,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Column(children: [
+                Row(children: [
+                  _NavItem(icon: Icons.home_outlined, label: 'KeÅŸfet', selected: selectedTab == 0, onTap: () => setState(() => selectedTab = 0)),
+                  _NavItem(icon: Icons.headphones_outlined, label: 'Odalar', selected: selectedTab == 1, onTap: () => setState(() => selectedTab = 1)),
+                  _NavItem(icon: Icons.article_outlined, label: 'AkÄ±ÅŸ', selected: selectedTab == 2, onTap: () => setState(() => selectedTab = 2)),
+                  _NavItem(icon: Icons.chat_bubble_outline, label: 'Mesajlar', selected: selectedTab == 3, onTap: () => setState(() => selectedTab = 3)),
+                  _NavItem(icon: Icons.person_outline, label: 'Profil', selected: selectedTab == 4, onTap: () => setState(() => selectedTab = 4)),
+                ]),
+                const SizedBox(height: 10),
+                Container(width: 106, height: 4, decoration: BoxDecoration(color: colors.textDisabled, borderRadius: BorderRadius.circular(2))),
+              ]),
             ),
           ],
         ),
       ),
     );
   }
+
+  void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-class _FeedList extends StatelessWidget {
-  const _FeedList({required this.state});
-
-  final FeedState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      key: const Key('feed-list'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
-      itemCount: state.posts.length + 1,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return const _FeedHeader();
-        }
-        final post = state.posts[index - 1];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (index > 1)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Divider(color: context.colors.divider, height: 1),
-              ),
-            PostCard(post: post),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _FeedHeader extends StatelessWidget {
-  const _FeedHeader();
+class _ExploreContent extends StatelessWidget {
+  const _ExploreContent({required this.filters, required this.selectedFilter, required this.onFilterChanged, required this.onJoin});
+  final List<String> filters;
+  final int selectedFilter;
+  final ValueChanged<int> onFilterChanged;
+  final VoidCallback onJoin;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.xxl,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('Bugün', style: context.text.headlineLarge),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
-                  child: Divider(color: colors.divider, height: 1),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text('Takip ettiğin insanlardan.', style: context.text.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
-class _FeedLoading extends StatelessWidget {
-  const _FeedLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       children: [
-        Container(width: 120, height: 30, color: colors.divider),
-        const SizedBox(height: AppSpacing.xl),
-        for (var index = 0; index < 2; index++) ...[
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(width: 130, height: 12, color: colors.divider),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AspectRatio(
-            aspectRatio: 0.82,
-            child: ColoredBox(color: colors.divider),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-        ],
+        Text('CANLI KEÅÄ°F', style: context.text.labelSmall?.copyWith(color: colors.accent, letterSpacing: 1.1, fontSize: 10)),
+        const SizedBox(height: 8),
+        Text('FrekansÄ±nÄ± bul.', style: context.text.displaySmall?.copyWith(fontSize: 34, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1.1)),
+        const SizedBox(height: 8),
+        Text('Sohbete katÄ±l, yeni insanlarla tanÄ±ÅŸ.', style: context.text.bodyMedium?.copyWith(color: colors.textSecondary)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 7, children: [for (var i = 0; i < filters.length; i++) _Filter(label: filters[i], selected: i == selectedFilter, onTap: () => onFilterChanged(i), color: i == 2 ? const Color(0xFFFF8DBA) : i == 3 ? const Color(0xFFBC9FFF) : null)]),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: colors.card, borderRadius: BorderRadius.circular(20)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(13), child: Image.asset('assets/images/night_frequency.png', width: double.infinity, height: 152, fit: BoxFit.cover)),
+            const SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Gece FrekansÄ±', style: context.text.titleLarge), const SizedBox(height: 2), Text('Duru YÄ±lmaz Â· 128 dinleyici', style: context.text.bodySmall)])), _PillButton(label: 'KATIL', onTap: onJoin)]),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Row(children: [Expanded(child: Text('Åu an yayÄ±nda', style: context.text.titleLarge)), Text('TÃ¼mÃ¼nÃ¼ gÃ¶r', style: context.text.labelLarge?.copyWith(color: colors.accent))]),
+        const SizedBox(height: 10),
+        Row(children: [Expanded(child: _LiveCard(image: 'assets/images/studio_night.png', title: 'StÃ¼dyo Gece', meta: 'CANLI Â· 842', metaColor: const Color(0xFFFF8DBA))), const SizedBox(width: 10), Expanded(child: _LiveCard(image: 'assets/images/city_sound.png', title: 'Åehrin sesi', meta: 'VÄ°DEO Â· 0:28', metaColor: const Color(0xFFBC9FFF)))]),
       ],
     );
   }
 }
 
-class _FeedError extends StatelessWidget {
-  const _FeedError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      children: [
-        const SizedBox(height: AppSpacing.giant),
-        Text('Akış yüklenemedi', style: context.text.headlineMedium),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Bağlantını kontrol edip yeniden dene.',
-          style: context.text.bodyMedium?.copyWith(
-            color: context.colors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        SecondaryButton(
-          label: 'Yeniden dene',
-          onPressed: onRetry,
-          expand: false,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Material(color: context.colors.card, shape: const CircleBorder(), child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: SizedBox(width: 38, height: 38, child: Icon(icon, size: 18))));
+}
+
+class _Filter extends StatelessWidget {
+  const _Filter({required this.label, required this.selected, required this.onTap, this.color});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(100), child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: selected ? context.colors.accent : context.colors.accentSoft, borderRadius: BorderRadius.circular(100)), child: Text(label, style: context.text.labelSmall?.copyWith(color: selected ? context.colors.onStrong : (color ?? context.colors.accent), fontSize: 10))));
+}
+
+class _PillButton extends StatelessWidget {
+  const _PillButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(100), child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: context.colors.accent, borderRadius: BorderRadius.circular(100)), child: Text(label, style: context.text.labelSmall?.copyWith(color: context.colors.onStrong, fontSize: 10))));
+}
+
+class _LiveCard extends StatelessWidget {
+  const _LiveCard({required this.image, required this.title, required this.meta, required this.metaColor});
+  final String image;
+  final String title;
+  final String meta;
+  final Color metaColor;
+  @override
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(14)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ClipRRect(borderRadius: BorderRadius.circular(9), child: AspectRatio(aspectRatio: 154 / 95, child: Image.asset(image, fit: BoxFit.cover))), const SizedBox(height: 5), Text(title, style: context.text.titleSmall?.copyWith(fontSize: 13)), const SizedBox(height: 2), Text(meta, style: context.text.labelSmall?.copyWith(color: metaColor, fontSize: 10))]));
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) { final color = selected ? context.colors.accent : context.colors.textSecondary; return Expanded(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12), child: Column(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5), decoration: BoxDecoration(color: selected ? context.colors.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)), child: Icon(icon, size: 19, color: selected ? context.colors.onStrong : color)), const SizedBox(height: 4), Text(label, style: context.text.labelSmall?.copyWith(color: color, fontSize: 10))]))); }
 }

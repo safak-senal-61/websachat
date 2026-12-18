@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
 class Wordmark extends StatelessWidget {
-  const Wordmark({this.fontSize = 25, super.key});
+  const Wordmark({this.fontSize = 27, super.key});
 
   final double fontSize;
 
@@ -12,31 +12,30 @@ class Wordmark extends StatelessWidget {
     final colors = context.colors;
 
     return Semantics(
-      label: 'Websachat',
+      label: 'Yankı',
       header: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'websachat',
-            style: TextStyle(
-              fontFamily: 'Fraunces',
-              fontSize: fontSize,
-              height: 1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.7,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 3),
           Container(
-            width: 5,
-            height: 5,
-            margin: EdgeInsets.only(top: fontSize * 0.16),
+            width: fontSize + 7,
+            height: fontSize + 7,
             decoration: BoxDecoration(
               color: colors.accent,
               shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.graphic_eq, size: fontSize * .58, color: colors.onStrong),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'yankı.',
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: fontSize,
+              height: 1,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+              color: colors.textPrimary,
             ),
           ),
         ],
