@@ -6,11 +6,13 @@ on:
     paths:
       - "services/workers-api/**"
       - "services/core/**"
+      - "services/api/migrations/**"
       - ".github/workflows/workers-api.yml"
   pull_request:
     paths:
       - "services/workers-api/**"
       - "services/core/**"
+      - "services/api/migrations/**"
       - ".github/workflows/workers-api.yml"
   workflow_dispatch:
     inputs:

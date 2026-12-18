@@ -23,6 +23,7 @@ pub enum Route {
     Realtime,
     JoinCall(Result<Uuid, ()>),
     EndCall(Result<Uuid, ()>),
+    AppRpc(String),
 }
 
 #[derive(Debug, PartialEq)]
@@ -100,6 +101,10 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         ["v1", "media", id] if !id.is_empty() => match method {
             "DELETE" => Matched(Route::DeleteMedia(uuid_segment(id))),
             _ => MethodNotAllowed("DELETE"),
+        },
+        ["v1", "app", name] => match method {
+            "POST" => Matched(Route::AppRpc((*name).to_string())),
+            _ => MethodNotAllowed("POST"),
         },
         ["v1", "realtime"] => match method {
             "GET" => Matched(Route::Realtime),

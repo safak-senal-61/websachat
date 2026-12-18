@@ -12,6 +12,7 @@ use websachat_core::{
 };
 
 use crate::{
+    app_rpc,
     auth::SupabaseAuth,
     calls::{self, CallsConfig},
     config::{self, Config},
@@ -160,6 +161,14 @@ async fn dispatch(
         Route::JoinCall(id) => calls::join_call(ctx, id.map_err(|_| BAD_URL)?).await?,
         Route::EndCall(id) => calls::end_call(ctx, id.map_err(|_| BAD_URL)?).await?,
         Route::Realtime => Fail::Plain(404, "Not found").into_err()?,
+        Route::AppRpc(name) => {
+            let args: serde_json::Value = if body.is_empty() {
+                serde_json::Value::Null
+            } else {
+                parse_json(content_type, body)?
+            };
+            app_rpc::app_rpc(ctx, &name, args).await?
+        }
         Route::GetMe => handlers::get_me(ctx).await?,
         Route::UpsertMe => {
             let payload: UpsertProfileRequest = parse_json(content_type, body)?;
@@ -176,7 +185,9 @@ async fn dispatch(
             handlers::create_post(ctx, payload).await?
         }
         Route::Conversations => handlers::get_conversations(ctx).await?,
-        Route::Conversation(id) => handlers::get_conversation(ctx, id.map_err(|_| BAD_URL)?).await?,
+        Route::Conversation(id) => {
+            handlers::get_conversation(ctx, id.map_err(|_| BAD_URL)?).await?
+        }
         Route::SendMessage(id) => {
             let payload: SendMessageRequest = parse_json(content_type, body)?;
             handlers::send_message(ctx, id.map_err(|_| BAD_URL)?, payload).await?

@@ -5,6 +5,7 @@
 //! and R2 is reached through a Worker binding plus presigned URLs.
 
 mod app;
+mod app_rpc;
 mod auth;
 mod calls;
 mod config;

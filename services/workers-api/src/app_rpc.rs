@@ -1,0 +1,167 @@
+//! Generic application RPC: `POST /v1/app/{fn}` runs `app_rpc(fn, uid, args)`
+//! in Postgres (see `services/api/migrations/0004_app.sql`).
+
+use std::cell::Cell;
+
+use serde_json::Value;
+
+use crate::{
+    handlers::{Ctx, Reply},
+    neon::{DbError, Param},
+    platform::log_error,
+};
+use websachat_core::error::ApiError;
+
+const MIGRATIONS: [&str; 2] = [
+    include_str!("../../api/migrations/0003_messaging.sql"),
+    include_str!("../../api/migrations/0004_app.sql"),
+];
+
+/// Must match the comment placed on `app_rpc` at the end of 0004_app.sql.
+const SCHEMA_VERSION: &str = "v1";
+
+thread_local! {
+    static READY: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Splits a migration file into statements on `-- @@` marker lines.
+pub fn split_statements(sql: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    for line in sql.lines() {
+        if line.trim() == "-- @@" {
+            push_statement(&mut out, &mut current);
+        } else {
+            current.push_str(line);
+            current.push('\n');
+        }
+    }
+    push_statement(&mut out, &mut current);
+    out
+}
+
+fn push_statement(out: &mut Vec<String>, current: &mut String) {
+    let has_code = current
+        .lines()
+        .any(|line| !line.trim().is_empty() && !line.trim_start().starts_with("--"));
+    if has_code {
+        out.push(std::mem::take(current));
+    } else {
+        current.clear();
+    }
+}
+
+/// Parses `E<status>:<message>` raised by `app_fail`.
+pub fn parse_app_error(message: &str) -> Option<(u16, String)> {
+    let start = message.find('E')?;
+    let rest = &message[start + 1..];
+    let (digits, text) = rest.split_once(':')?;
+    if digits.len() != 3 {
+        return None;
+    }
+    let status: u16 = digits.parse().ok()?;
+    if !(400..600).contains(&status) {
+        return None;
+    }
+    Some((status, text.trim().to_string()))
+}
+
+async fn ensure_schema(ctx: &Ctx<'_>) -> Result<(), ApiError> {
+    if READY.with(Cell::get) {
+        return Ok(());
+    }
+    let current = ctx
+        .db
+        .query_one(
+            "select coalesce(obj_description(to_regproc('app_rpc'), 'pg_proc'), '') as v",
+            &[],
+        )
+        .await
+        .and_then(|row| row.text("v"))
+        .map_err(internal)?;
+    if current != SCHEMA_VERSION {
+        for file in MIGRATIONS {
+            for statement in split_statements(file) {
+                ctx.db.query(&statement, &[]).await.map_err(internal)?;
+            }
+        }
+    }
+    READY.with(|ready| ready.set(true));
+    Ok(())
+}
+
+fn internal(error: DbError) -> ApiError {
+    log_error(&format!("app rpc failure: {error}"));
+    ApiError::Internal
+}
+
+fn error_reply(status: u16, message: &str) -> Reply {
+    Reply {
+        status,
+        body: serde_json::json!({ "error": message, "message": message }).to_string(),
+        cache_control: None,
+    }
+}
+
+pub async fn app_rpc(ctx: &Ctx<'_>, name: &str, args: Value) -> Result<Reply, ApiError> {
+    let uid = ctx.user().await?;
+    if name.is_empty()
+        || name.len() > 48
+        || !name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+    {
+        return Ok(error_reply(404, "Bilinmeyen işlem."));
+    }
+    ensure_schema(ctx).await?;
+    let args = if args.is_object() {
+        args
+    } else {
+        Value::Object(Default::default())
+    };
+    let result = ctx
+        .db
+        .query_one(
+            "select app_rpc($1::text, $2::uuid, $3::jsonb)::text as result",
+            &[
+                Param::Text(name.to_string()),
+                Param::from(uid),
+                Param::Text(args.to_string()),
+            ],
+        )
+        .await;
+    match result {
+        Ok(row) => Ok(Reply {
+            status: 200,
+            body: row.text("result").map_err(internal)?,
+            cache_control: None,
+        }),
+        Err(DbError::Query { message, .. }) => match parse_app_error(&message) {
+            Some((status, text)) => Ok(error_reply(status, &text)),
+            None => Err(internal(DbError::Query {
+                code: None,
+                message,
+            })),
+        },
+        Err(error) => Err(internal(error)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_app_errors() {
+        assert_eq!(
+            parse_app_error("E409:Bu kullanıcı adı alınmış."),
+            Some((409, "Bu kullanıcı adı alınmış.".to_string()))
+        );
+        assert_eq!(parse_app_error("syntax error"), None);
+    }
+
+    #[test]
+    fn splits_migration_and_has_version() {
+        let statements = split_statements(MIGRATIONS[1]);
+        assert!(statements.len() > 10);
+        assert!(statements.last().unwrap().contains(SCHEMA_VERSION));
+    }
+}

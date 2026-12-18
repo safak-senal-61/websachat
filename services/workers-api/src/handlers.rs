@@ -305,18 +305,42 @@ pub async fn create_post(ctx: &Ctx<'_>, payload: CreatePostRequest) -> Result<Re
 }
 
 fn parse_messages(row: &Row, user_id: Uuid) -> Result<Vec<ChatMessageDto>, ApiError> {
-    let raw = row.opt_text("messages_json").map_err(db_internal)?.unwrap_or_else(|| "[]".into());
+    let raw = row
+        .opt_text("messages_json")
+        .map_err(db_internal)?
+        .unwrap_or_else(|| "[]".into());
     let values: Vec<serde_json::Value> = serde_json::from_str(&raw).map_err(internal)?;
-    values.into_iter().map(|value| {
-        let id = value.get("id").and_then(|v| v.as_str()).and_then(|v| Uuid::parse_str(v).ok())
-            .ok_or_else(|| internal("invalid message id"))?;
-        let sender_id = value.get("sender_id").and_then(|v| v.as_str()).and_then(|v| Uuid::parse_str(v).ok())
-            .ok_or_else(|| internal("invalid message sender"))?;
-        Ok(ChatMessageDto { id, text: value.get("text").and_then(|v| v.as_str()).unwrap_or_default().to_string(), is_mine: sender_id == user_id })
-    }).collect()
+    values
+        .into_iter()
+        .map(|value| {
+            let id = value
+                .get("id")
+                .and_then(|v| v.as_str())
+                .and_then(|v| Uuid::parse_str(v).ok())
+                .ok_or_else(|| internal("invalid message id"))?;
+            let sender_id = value
+                .get("sender_id")
+                .and_then(|v| v.as_str())
+                .and_then(|v| Uuid::parse_str(v).ok())
+                .ok_or_else(|| internal("invalid message sender"))?;
+            Ok(ChatMessageDto {
+                id,
+                text: value
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string(),
+                is_mine: sender_id == user_id,
+            })
+        })
+        .collect()
 }
 
-async fn load_conversation(ctx: &Ctx<'_>, user_id: Uuid, conversation_id: Uuid) -> Result<ConversationDto, ApiError> {
+async fn load_conversation(
+    ctx: &Ctx<'_>,
+    user_id: Uuid,
+    conversation_id: Uuid,
+) -> Result<ConversationDto, ApiError> {
     let row = ctx.db.query_opt(
         r#"select
              (select p.display_name from conversation_members cm2 join profiles p on p.id = cm2.user_id
@@ -331,7 +355,10 @@ async fn load_conversation(ctx: &Ctx<'_>, user_id: Uuid, conversation_id: Uuid) 
     ).await.map_err(db_internal)?.ok_or(ApiError::NotFound("Sohbet bulunamadı."))?;
     Ok(ConversationDto {
         id: conversation_id,
-        name: row.opt_text("name").map_err(db_internal)?.unwrap_or_else(|| "Sohbet".into()),
+        name: row
+            .opt_text("name")
+            .map_err(db_internal)?
+            .unwrap_or_else(|| "Sohbet".into()),
         unread_count: row.i64("unread_count").map_err(db_internal)?,
         messages: parse_messages(&row, user_id)?,
     })
@@ -345,41 +372,71 @@ pub async fn get_conversations(ctx: &Ctx<'_>) -> Result<Reply, ApiError> {
     ).await.map_err(db_internal)?;
     let mut conversations = Vec::with_capacity(rows.len());
     for row in rows {
-        conversations.push(load_conversation(ctx, user_id, row.uuid("conversation_id").map_err(db_internal)?).await?);
+        conversations.push(
+            load_conversation(
+                ctx,
+                user_id,
+                row.uuid("conversation_id").map_err(db_internal)?,
+            )
+            .await?,
+        );
     }
     Reply::json(200, &conversations)
 }
 
 pub async fn get_conversation(ctx: &Ctx<'_>, conversation_id: Uuid) -> Result<Reply, ApiError> {
     let user_id = ctx.user().await?;
-    Reply::json(200, &load_conversation(ctx, user_id, conversation_id).await?)
+    Reply::json(
+        200,
+        &load_conversation(ctx, user_id, conversation_id).await?,
+    )
 }
 
-pub async fn send_message(ctx: &Ctx<'_>, conversation_id: Uuid, payload: SendMessageRequest) -> Result<Reply, ApiError> {
+pub async fn send_message(
+    ctx: &Ctx<'_>,
+    conversation_id: Uuid,
+    payload: SendMessageRequest,
+) -> Result<Reply, ApiError> {
     let user_id = ctx.user().await?;
     let text = payload.text.trim();
     if text.is_empty() || text.len() > 4000 {
-        return Err(ApiError::Validation("Mesaj 1 ile 4000 karakter arasında olmalı."));
+        return Err(ApiError::Validation(
+            "Mesaj 1 ile 4000 karakter arasında olmalı.",
+        ));
     }
     let member = ctx.db.exists(
         "select exists(select 1 from conversation_members where conversation_id = $1::uuid and user_id = $2::uuid) as exists",
         &[Param::from(conversation_id), Param::from(user_id)],
     ).await.map_err(db_internal)?;
-    if !member { return Err(ApiError::NotFound("Sohbet bulunamadı.")); }
+    if !member {
+        return Err(ApiError::NotFound("Sohbet bulunamadı."));
+    }
     let row = ctx.db.query_one(
         "insert into messages (conversation_id, sender_id, body) values ($1::uuid, $2::uuid, $3::text) returning id, body",
         &[Param::from(conversation_id), Param::from(user_id), Param::from(text)],
     ).await.map_err(db_internal)?;
-    Reply::json(201, &ChatMessageDto { id: row.uuid("id").map_err(db_internal)?, text: row.text("body").map_err(db_internal)?, is_mine: true })
+    Reply::json(
+        201,
+        &ChatMessageDto {
+            id: row.uuid("id").map_err(db_internal)?,
+            text: row.text("body").map_err(db_internal)?,
+            is_mine: true,
+        },
+    )
 }
 
-pub async fn mark_conversation_read(ctx: &Ctx<'_>, conversation_id: Uuid) -> Result<Reply, ApiError> {
+pub async fn mark_conversation_read(
+    ctx: &Ctx<'_>,
+    conversation_id: Uuid,
+) -> Result<Reply, ApiError> {
     let user_id = ctx.user().await?;
     let rows = ctx.db.query(
         "update conversation_members set last_read_at = now() where conversation_id = $1::uuid and user_id = $2::uuid returning conversation_id",
         &[Param::from(conversation_id), Param::from(user_id)],
     ).await.map_err(db_internal)?;
-    if rows.is_empty() { return Err(ApiError::NotFound("Sohbet bulunamadı.")); }
+    if rows.is_empty() {
+        return Err(ApiError::NotFound("Sohbet bulunamadı."));
+    }
     Reply::json(200, &serde_json::json!({"read": true}))
 }
 
