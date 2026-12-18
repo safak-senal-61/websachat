@@ -75,7 +75,13 @@ async fn load_conversation(
     .fetch_one(&state.db)
     .await
     .map_err(AppError::internal)?;
-    Ok(conversation_from_rows(conversation_id, name, unread_count, rows, user_id))
+    Ok(conversation_from_rows(
+        conversation_id,
+        name,
+        unread_count,
+        rows,
+        user_id,
+    ))
 }
 
 pub async fn get_conversations(
@@ -115,7 +121,9 @@ pub async fn send_message(
     let user_id = state.auth.verify_bearer(&headers).await?;
     let body = payload.text.trim();
     if body.is_empty() || body.len() > 4000 {
-        return Err(AppError::Validation("Mesaj 1 ile 4000 karakter arasında olmalı."));
+        return Err(AppError::Validation(
+            "Mesaj 1 ile 4000 karakter arasında olmalı.",
+        ));
     }
     let member = sqlx::query_scalar::<_, bool>(
         "select exists(select 1 from conversation_members where conversation_id = $1 and user_id = $2)",
@@ -125,13 +133,19 @@ pub async fn send_message(
     .fetch_one(&state.db)
     .await
     .map_err(AppError::internal)?;
-    if !member { return Err(AppError::NotFound("Sohbet bulunamadı.")); }
+    if !member {
+        return Err(AppError::NotFound("Sohbet bulunamadı."));
+    }
     let row = sqlx::query(
         "insert into messages (conversation_id, sender_id, body) values ($1, $2, $3) returning id, body, sender_id",
     )
     .bind(id).bind(user_id).bind(body)
     .fetch_one(&state.db).await.map_err(AppError::internal)?;
-    Ok(Json(ChatMessageDto { id: row.get("id"), text: row.get("body"), is_mine: true }))
+    Ok(Json(ChatMessageDto {
+        id: row.get("id"),
+        text: row.get("body"),
+        is_mine: true,
+    }))
 }
 
 pub async fn mark_conversation_read(
@@ -143,7 +157,9 @@ pub async fn mark_conversation_read(
     let result = sqlx::query(
         "update conversation_members set last_read_at = now() where conversation_id = $1 and user_id = $2",
     ).bind(id).bind(user_id).execute(&state.db).await.map_err(AppError::internal)?;
-    if result.rows_affected() == 0 { return Err(AppError::NotFound("Sohbet bulunamadı.")); }
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("Sohbet bulunamadı."));
+    }
     Ok(Json(serde_json::json!({"read": true})))
 }
 

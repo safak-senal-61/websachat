@@ -1,6 +1,9 @@
 use std::{sync::Arc, time::Duration};
 
-use axum::{Router, routing::{delete, get, post}};
+use axum::{
+    Router,
+    routing::{delete, get, post},
+};
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -84,10 +87,7 @@ fn build_router(state: AppState) -> Router {
         .route("/v1/profiles/{handle}", get(handlers::get_profile))
         .route("/v1/posts", post(handlers::create_post))
         .route("/v1/conversations", get(handlers::get_conversations))
-        .route(
-            "/v1/conversations/{id}",
-            get(handlers::get_conversation),
-        )
+        .route("/v1/conversations/{id}", get(handlers::get_conversation))
         .route(
             "/v1/conversations/{id}/messages",
             post(handlers::send_message),
