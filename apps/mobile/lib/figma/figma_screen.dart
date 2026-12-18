@@ -90,7 +90,7 @@ class _FigmaScreenState extends State<FigmaScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [if (bodyWidget != null) bodyWidget, if (widget.footer != null) widget.footer!],
+                  children: [?bodyWidget, ?widget.footer],
                 ),
               ),
             ),

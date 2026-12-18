@@ -257,7 +257,7 @@ class FigmaBuilder {
         children: [
           for (final f in fills)
             Positioned.fill(child: DecoratedBox(decoration: _fillDecoration(n, f))),
-          if (inner != null) inner,
+          ?inner,
         ],
       );
       inner = null;
