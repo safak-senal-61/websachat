@@ -120,11 +120,20 @@ class AgoraCallEngine implements CallEngine {
   Future<void> leave() async {
     final engine = _engine;
     _engine = null;
-    if (engine == null) return;
-    await engine.leaveChannel();
-    await engine.release();
     _peers.clear();
     _state.value = const MediaState();
+    if (engine == null) return;
+    try {
+      await engine.stopPreview();
+    } on Object {
+      // Preview may not have been started.
+    }
+    try {
+      await engine.leaveChannel();
+    } on Object {
+      // Release below still frees the engine.
+    }
+    await engine.release();
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -68,26 +70,31 @@ class CallController extends Notifier<CallState> {
     try {
       final granted = await ref
           .read(mediaPermissionsProvider)
-          .request(video: mode.hasVideo && !audience);
+          .request(video: mode.hasVideo && !audience)
+          .timeout(const Duration(seconds: 60), onTimeout: () => false);
       if (!granted && !audience) {
         state = const CallState(failure: CallFailure.permission);
         return;
       }
-      final credentials = await request(ref.read(callsRepositoryProvider));
+      final credentials = await request(
+        ref.read(callsRepositoryProvider),
+      ).timeout(const Duration(seconds: 20));
       final engine = ref
           .read(callEngineFactoryProvider)
           .create(credentials.provider);
       _engine = engine;
       try {
-        await engine.join(
-          credentials,
-          mode,
-          publish: !audience,
-          displayName: 'Websachat',
-        );
+        await engine
+            .join(
+              credentials,
+              mode,
+              publish: !audience,
+              displayName: 'Websachat',
+            )
+            .timeout(const Duration(seconds: 30));
       } on Object {
         _engine = null;
-        await engine.leave();
+        await _safeLeave(engine);
         // Release the server-side session we just opened.
         await _safeEnd(credentials.channel);
         state = const CallState(failure: CallFailure.unavailable);
@@ -129,14 +136,29 @@ class CallController extends Notifier<CallState> {
     final room = state.room;
     final engine = _engine;
     _engine = null;
-    await engine?.leave();
+    // Leave the room screen right away; cleanup must never block the UI.
+    state = const CallState(phase: CallPhase.ended);
+    if (engine != null) await _safeLeave(engine);
     final minutes = room == null ? null : await _safeEnd(room.channel);
-    state = CallState(phase: CallPhase.ended, billedMinutes: minutes);
+    if (state.phase == CallPhase.ended) {
+      state = CallState(phase: CallPhase.ended, billedMinutes: minutes);
+    }
+  }
+
+  Future<void> _safeLeave(CallEngine engine) async {
+    try {
+      await engine.leave().timeout(const Duration(seconds: 8));
+    } on Object {
+      // The native engine may already be gone; nothing else to release.
+    }
   }
 
   Future<int?> _safeEnd(String channel) async {
     try {
-      return await ref.read(callsRepositoryProvider).end(channel);
+      return await ref
+          .read(callsRepositoryProvider)
+          .end(channel)
+          .timeout(const Duration(seconds: 10));
     } on Object {
       return null;
     }

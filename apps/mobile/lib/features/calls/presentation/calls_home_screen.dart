@@ -22,6 +22,16 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
   final _handle = TextEditingController();
   CallMode _ringMode = CallMode.voice;
   String? _message;
+  String? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    // Clear a finished call so the buttons are usable again.
+    Future.microtask(() {
+      if (mounted) ref.read(callControllerProvider.notifier).reset();
+    });
+  }
 
   @override
   void dispose() {
@@ -31,7 +41,10 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
   }
 
   Future<void> _host(CallMode mode) async {
-    setState(() => _message = null);
+    setState(() {
+      _message = null;
+      _pending = 'host-${mode.name}';
+    });
     await ref.read(callControllerProvider.notifier).host(mode);
     _afterOpen();
   }
@@ -42,18 +55,27 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
       setState(() => _message = 'Oda kodu geçersiz.');
       return;
     }
-    setState(() => _message = null);
+    setState(() {
+      _message = null;
+      _pending = 'join';
+    });
     await ref.read(callControllerProvider.notifier).join(room);
     _afterOpen();
   }
 
   Future<void> _ring() async {
     final invites = ref.read(callInvitesProvider);
-    setState(() => _message = null);
+    setState(() {
+      _message = null;
+      _pending = 'ring';
+    });
     try {
       final userId = await invites.lookup(_handle.text);
       if (userId == null) {
-        setState(() => _message = 'Kullanıcı bulunamadı.');
+        setState(() {
+          _message = 'Kullanıcı bulunamadı.';
+          _pending = null;
+        });
         return;
       }
       await ref.read(callControllerProvider.notifier).host(_ringMode);
@@ -74,7 +96,12 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
       }
       _afterOpen();
     } on Object {
-      if (mounted) setState(() => _message = 'Arama başlatılamadı.');
+      if (mounted) {
+        setState(() {
+          _message = 'Arama başlatılamadı.';
+          _pending = null;
+        });
+      }
     }
   }
 
@@ -84,6 +111,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
 
   void _afterOpen() {
     if (!mounted) return;
+    setState(() => _pending = null);
     final state = ref.read(callControllerProvider);
     if (state.phase == CallPhase.active) {
       context.go('/room');
@@ -96,6 +124,9 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
   Widget build(BuildContext context) {
     final busy =
         ref.watch(callControllerProvider).phase == CallPhase.connecting;
+    // Only the pressed button spins; the others are merely disabled.
+    bool spin(String id) => busy && _pending == id;
+    VoidCallback? act(VoidCallback fn) => busy ? null : fn;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Görüşmeler'),
@@ -113,22 +144,22 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
           PrimaryButton(
             label: 'Sesli oda aç',
             icon: Icons.mic_none,
-            loading: busy,
-            onPressed: () => _host(CallMode.voice),
+            loading: spin('host-voice'),
+            onPressed: act(() => _host(CallMode.voice)),
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Görüntülü görüşme aç',
             icon: Icons.videocam_outlined,
-            loading: busy,
-            onPressed: () => _host(CallMode.video),
+            loading: spin('host-video'),
+            onPressed: act(() => _host(CallMode.video)),
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Görüntülü yayın aç',
             icon: Icons.podcasts,
-            loading: busy,
-            onPressed: () => _host(CallMode.broadcast),
+            loading: spin('host-broadcast'),
+            onPressed: act(() => _host(CallMode.broadcast)),
           ),
           const SizedBox(height: AppSpacing.xxl),
           Text('Odaya katıl', style: Theme.of(context).textTheme.titleMedium),
@@ -138,7 +169,11 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
             decoration: const InputDecoration(labelText: 'Oda kodu'),
           ),
           const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(label: 'Katıl', loading: busy, onPressed: _joinByCode),
+          PrimaryButton(
+            label: 'Katıl',
+            loading: spin('join'),
+            onPressed: act(_joinByCode),
+          ),
           const SizedBox(height: AppSpacing.xxl),
           Text('Kişiyi ara', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
@@ -160,8 +195,8 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
           PrimaryButton(
             label: 'Ara',
             icon: Icons.call,
-            loading: busy,
-            onPressed: _ring,
+            loading: spin('ring'),
+            onPressed: act(_ring),
           ),
           if (_message != null) ...[
             const SizedBox(height: AppSpacing.md),

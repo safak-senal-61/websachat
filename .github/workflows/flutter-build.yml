@@ -89,18 +89,11 @@ jobs:
           flutter build apk --release \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Build Release AAB
-        working-directory: ${{ steps.find.outputs.project_dir }}
-        run: |
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
-
-      - name: Upload APK and AAB
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Flutter-Android-Release
           path: |
             ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/*.apk
-            ${{ steps.find.outputs.project_dir }}/build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14

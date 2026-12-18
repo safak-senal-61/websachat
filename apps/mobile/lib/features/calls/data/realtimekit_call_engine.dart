@@ -105,18 +105,24 @@ class RealtimeKitCallEngine implements CallEngine {
   Future<void> leave() async {
     final client = _client;
     _client = null;
+    _initDone = null;
+    _joined = null;
     if (client == null) return;
-    client.leaveRoom();
+    try {
+      client.leaveRoom();
+    } on Object {
+      // Already left.
+    }
     final room = _room;
     final peersListener = _peersListener;
     if (room != null) client.removeMeetingRoomEventListener(room);
     if (peersListener != null) {
       client.removeParticipantsEventListener(peersListener);
     }
-    await client.cleanNativeMeetingRoomEventListener();
-    await client.cleanNativeParticipantsEventListener();
     _remote.clear();
     _state.value = const MediaState();
+    await client.cleanNativeMeetingRoomEventListener();
+    await client.cleanNativeParticipantsEventListener();
   }
 
   @override
@@ -136,14 +142,20 @@ class _RoomListener extends RtkMeetingRoomEventListener {
   final RealtimeKitCallEngine _engine;
 
   @override
-  void onMeetingInitCompleted() => _engine._initDone?.complete();
+  void onMeetingInitCompleted() {
+    final c = _engine._initDone;
+    if (c != null && !c.isCompleted) c.complete();
+  }
 
   @override
   void onMeetingInitFailed(MeetingError error) =>
       _engine._initDone?.completeError(StateError('init failed'));
 
   @override
-  void onMeetingRoomJoinCompleted() => _engine._joined?.complete();
+  void onMeetingRoomJoinCompleted() {
+    final c = _engine._joined;
+    if (c != null && !c.isCompleted) c.complete();
+  }
 
   @override
   void onMeetingRoomJoinFailed(MeetingError error) =>

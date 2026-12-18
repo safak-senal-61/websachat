@@ -98,6 +98,18 @@ class SessionController extends Notifier<Session?> {
       throw AuthFailure(_authMessage(response, 'Kayıt oluşturulamadı.'));
     }
     final decoded = jsonDecode(response.body);
+    // Supabase hides existing accounts: a confirmed email returns a user with
+    // no identities instead of an error.
+    final identities = decoded is Map<String, dynamic>
+        ? (decoded['user'] is Map<String, dynamic>
+              ? (decoded['user'] as Map<String, dynamic>)['identities']
+              : decoded['identities'])
+        : null;
+    if (identities is List && identities.isEmpty) {
+      throw const AuthFailure(
+        'Bu e-posta ile bir hesap zaten var. Giriş yapmayı dene.',
+      );
+    }
     if (decoded is Map<String, dynamic> &&
         decoded['access_token'] is String &&
         decoded['refresh_token'] is String &&
