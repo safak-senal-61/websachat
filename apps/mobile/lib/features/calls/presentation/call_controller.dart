@@ -38,6 +38,7 @@ final callControllerProvider = NotifierProvider<CallController, CallState>(
 
 class CallController extends Notifier<CallState> {
   CallEngine? _engine;
+  Future<void>? _leaving;
 
   /// The running engine, for the room screen's video views and controls.
   CallEngine? get engine => _engine;
@@ -68,17 +69,22 @@ class CallController extends Notifier<CallState> {
     state = CallState(phase: CallPhase.connecting, isHost: isHost);
     final audience = mode == CallMode.broadcast && !isHost;
     try {
+      // A previous session must be fully released before a new one starts.
+      await _leaving;
+      // Ask for permissions and fetch credentials at the same time.
+      final credentialsFuture = request(ref.read(callsRepositoryProvider))
+          .timeout(const Duration(seconds: 20));
+      unawaited(credentialsFuture.then<void>((_) {}, onError: (_) {}));
       final granted = await ref
           .read(mediaPermissionsProvider)
           .request(video: mode.hasVideo && !audience)
           .timeout(const Duration(seconds: 60), onTimeout: () => false);
       if (!granted && !audience) {
         state = const CallState(failure: CallFailure.permission);
+        unawaited(_discard(credentialsFuture));
         return;
       }
-      final credentials = await request(
-        ref.read(callsRepositoryProvider),
-      ).timeout(const Duration(seconds: 20));
+      final credentials = await credentialsFuture;
       final engine = ref
           .read(callEngineFactoryProvider)
           .create(credentials.provider);
@@ -138,10 +144,23 @@ class CallController extends Notifier<CallState> {
     _engine = null;
     // Leave the room screen right away; cleanup must never block the UI.
     state = const CallState(phase: CallPhase.ended);
-    if (engine != null) await _safeLeave(engine);
+    if (engine != null) {
+      final leaving = _safeLeave(engine);
+      _leaving = leaving;
+      await leaving;
+    }
     final minutes = room == null ? null : await _safeEnd(room.channel);
     if (state.phase == CallPhase.ended) {
       state = CallState(phase: CallPhase.ended, billedMinutes: minutes);
+    }
+  }
+
+  Future<void> _discard(Future<CallCredentials> pending) async {
+    try {
+      final credentials = await pending;
+      await _safeEnd(credentials.channel);
+    } on Object {
+      // Nothing was opened.
     }
   }
 

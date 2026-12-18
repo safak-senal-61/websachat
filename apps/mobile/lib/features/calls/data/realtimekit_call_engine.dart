@@ -15,6 +15,7 @@ class RealtimeKitCallEngine implements CallEngine {
   _PeersListener? _peersListener;
   Completer<void>? _initDone;
   Completer<void>? _joined;
+  Completer<void>? _left;
   final _remote = <String, RtkRemoteParticipant>{};
 
   @override
@@ -51,9 +52,9 @@ class RealtimeKitCallEngine implements CallEngine {
         enableVideo: publish && mode.hasVideo,
       ),
     );
-    await ready.future.timeout(const Duration(seconds: 20));
+    await ready.future.timeout(const Duration(seconds: 12));
     client.joinRoom();
-    await joined.future.timeout(const Duration(seconds: 20));
+    await joined.future.timeout(const Duration(seconds: 12));
     _state.value = _state.value.copyWith(
       connected: true,
       micOn: publish,
@@ -107,22 +108,40 @@ class RealtimeKitCallEngine implements CallEngine {
     _client = null;
     _initDone = null;
     _joined = null;
-    if (client == null) return;
-    try {
-      client.leaveRoom();
-    } on Object {
-      // Already left.
-    }
-    final room = _room;
-    final peersListener = _peersListener;
-    if (room != null) client.removeMeetingRoomEventListener(room);
-    if (peersListener != null) {
-      client.removeParticipantsEventListener(peersListener);
-    }
     _remote.clear();
     _state.value = const MediaState();
-    await client.cleanNativeMeetingRoomEventListener();
-    await client.cleanNativeParticipantsEventListener();
+    if (client == null) return;
+    // The native SDK is a shared singleton: a new session may only start
+    // after the previous one reported that it has fully left.
+    final left = Completer<void>();
+    _left = left;
+    try {
+      client.leaveRoom(
+        onSuccess: () {
+          if (!left.isCompleted) left.complete();
+        },
+        onError: (_) {
+          if (!left.isCompleted) left.complete();
+        },
+      );
+      await left.future.timeout(const Duration(seconds: 6));
+    } on Object {
+      // Continue with cleanup even if leaving timed out.
+    }
+    _left = null;
+    try {
+      final room = _room;
+      final peersListener = _peersListener;
+      if (room != null) client.removeMeetingRoomEventListener(room);
+      if (peersListener != null) {
+        client.removeParticipantsEventListener(peersListener);
+      }
+      client.cleanAllNativeListeners();
+    } on Object {
+      // Listeners are already gone.
+    }
+    _room = null;
+    _peersListener = null;
   }
 
   @override
@@ -162,7 +181,13 @@ class _RoomListener extends RtkMeetingRoomEventListener {
       _engine._joined?.completeError(StateError('join failed'));
 
   @override
-  void onMeetingEnded() => _engine.leave();
+  void onMeetingRoomLeaveCompleted() {
+    final c = _engine._left;
+    if (c != null && !c.isCompleted) c.complete();
+  }
+
+  @override
+  void onMeetingEnded() => unawaited(_engine.leave());
 }
 
 class _PeersListener extends RtkParticipantsEventListener {
