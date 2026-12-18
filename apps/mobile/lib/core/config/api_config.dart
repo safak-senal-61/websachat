@@ -15,6 +15,9 @@ class ApiConfig {
     'SUPABASE_PUBLISHABLE_KEY',
   );
 
+  static bool get hasSupabasePublishableKey =>
+      supabasePublishableKey.trim().isNotEmpty;
+
   static Uri api(String path, [Map<String, String>? query]) {
     final base = Uri.parse(baseUrl);
     return base.replace(path: path, queryParameters: query);

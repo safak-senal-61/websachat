@@ -72,6 +72,7 @@ class SessionController extends Notifier<Session?> {
   }
 
   Future<void> signIn(String email, String password) async {
+    _ensureConfigured();
     final session = await _token('password', {
       'email': email.trim(),
       'password': password,
@@ -82,6 +83,7 @@ class SessionController extends Notifier<Session?> {
   /// Creates a Supabase account. Email confirmation is intentionally not
   /// simulated here; the project setting decides whether a session is returned.
   Future<void> signUp(String email, String password) async {
+    _ensureConfigured();
     final response = await client.post(
       Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/signup'),
       headers: {
@@ -109,6 +111,7 @@ class SessionController extends Notifier<Session?> {
   /// Sends a Supabase password recovery email. Mail delivery is configured in
   /// the Supabase project, not in the client.
   Future<void> sendPasswordReset(String email) async {
+    _ensureConfigured();
     final response = await client.post(
       Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/recover'),
       headers: {
@@ -147,6 +150,7 @@ class SessionController extends Notifier<Session?> {
   }
 
   Future<Session> _token(String grant, Map<String, String> body) async {
+    _ensureConfigured();
     final response = await client.post(
       Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/token')
           .replace(queryParameters: {'grant_type': grant}),
@@ -162,6 +166,14 @@ class SessionController extends Notifier<Session?> {
     return Session.fromAuthResponse(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
+  }
+
+  void _ensureConfigured() {
+    if (!ApiConfig.hasSupabasePublishableKey) {
+      throw const AuthFailure(
+        'Supabase yayımlanabilir anahtarı eksik. Uygulamayı SUPABASE_PUBLISHABLE_KEY ile derle.',
+      );
+    }
   }
 
   Future<void> _store(Session session) async {

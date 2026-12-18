@@ -107,6 +107,8 @@ GitHub Actions iş akışı `.github/workflows/flutter-build.yml` içinde:
 5. Release APK ve release AAB üretir.
 6. İki dosyayı `Flutter-Android-Release` artifact'ı olarak yükler.
 
+CI, Supabase yayımlanabilir anahtarını `SUPABASE_PUBLISHABLE_KEY` secret veya repository variable üzerinden build'e geçirir; anahtar kaynak koda yazılmaz. Anahtar yoksa build uyarı verir ve uygulama giriş/kayıt ekranında yapılandırma hatası gösterir.
+
 Android yapılandırmasında `compileSdk = 37`, Agora için kök `compileSdkVersion = 37`, RealtimeKit için core library desugaring ve Ktor kaynaklı R8 uyarıları için proguard kuralı bulunur. Release build mevcut yapılandırmada debug anahtarıyla imzalanır; mağaza öncesi gerçek imzalama kurulmalıdır.
 
 ## Çalıştırma

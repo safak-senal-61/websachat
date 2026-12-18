@@ -15,6 +15,9 @@ jobs:
     name: Build APK and AAB
     runs-on: ubuntu-latest
 
+    env:
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -73,13 +76,24 @@ jobs:
         working-directory: ${{ steps.find.outputs.project_dir }}
         run: flutter analyze
 
+      - name: Check Supabase configuration
+        shell: bash
+        run: |
+          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::SUPABASE_PUBLISHABLE_KEY is not configured; auth will report a configuration error in this build."
+          fi
+
       - name: Build Release APK
         working-directory: ${{ steps.find.outputs.project_dir }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
       - name: Build Release AAB
         working-directory: ${{ steps.find.outputs.project_dir }}
-        run: flutter build appbundle --release
+        run: |
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
