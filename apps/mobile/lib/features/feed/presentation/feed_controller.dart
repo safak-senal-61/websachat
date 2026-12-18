@@ -2,11 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/in_memory_feed_repository.dart';
+import '../data/api_feed_repository.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/auth/session_controller.dart';
+import '../../social/data/social_repository.dart';
 import '../domain/feed_repository.dart';
 import '../domain/post.dart';
 
 final feedRepositoryProvider = Provider<FeedRepository>((ref) {
-  return const InMemoryFeedRepository();
+  return ref.watch(socialBackendEnabledProvider)
+      ? ApiFeedRepository(ref.watch(apiClientProvider))
+      : const InMemoryFeedRepository();
 });
 
 final feedControllerProvider = AsyncNotifierProvider<FeedController, FeedState>(
@@ -27,7 +33,13 @@ class FeedState {
 class FeedController extends AsyncNotifier<FeedState> {
   @override
   Future<FeedState> build() async {
-    final posts = await ref.watch(feedRepositoryProvider).fetchFeed();
+    ref.watch(sessionControllerProvider.select((s) => s?.userId));
+    final repository = ref.watch(feedRepositoryProvider);
+    final social = ref.watch(socialRepositoryProvider);
+    final posts = [
+      ...await social.localPosts(),
+      ...await repository.fetchFeed(),
+    ];
     return FeedState(posts: posts);
   }
 
@@ -61,7 +73,10 @@ class FeedController extends AsyncNotifier<FeedState> {
   }
 
   Future<void> refresh() async {
-    final posts = await ref.read(feedRepositoryProvider).fetchFeed();
+    final posts = [
+      ...await ref.read(socialRepositoryProvider).localPosts(),
+      ...await ref.read(feedRepositoryProvider).fetchFeed(),
+    ];
     state = AsyncData(FeedState(posts: posts));
   }
 

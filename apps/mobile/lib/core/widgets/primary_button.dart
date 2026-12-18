@@ -23,7 +23,7 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final button = SizedBox(
-      height: 52,
+      height: 44,
       child: FilledButton(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
@@ -33,9 +33,9 @@ class PrimaryButton extends StatelessWidget {
           disabledForegroundColor: colors.textDisabled,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          minimumSize: const Size(0, 52),
+          minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: AnimatedSwitcher(
@@ -90,7 +90,7 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final button = SizedBox(
-      height: 52,
+      height: 44,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
@@ -99,9 +99,9 @@ class SecondaryButton extends StatelessWidget {
           side: BorderSide(color: colors.border),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          minimumSize: const Size(0, 52),
+          minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: Row(

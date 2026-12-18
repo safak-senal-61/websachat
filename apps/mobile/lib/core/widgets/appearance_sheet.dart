@@ -9,8 +9,10 @@ Future<void> showAppearanceSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
+    useRootNavigator: true,
+    isScrollControlled: true,
     showDragHandle: false,
-    builder: (_) => const AppearanceSheet(),
+    builder: (_) => const SingleChildScrollView(child: AppearanceSheet()),
   );
 }
 

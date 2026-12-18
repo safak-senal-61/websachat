@@ -10,6 +10,10 @@ pub enum Route {
     UpsertMe,
     GetProfile(String),
     CreatePost,
+    Conversations,
+    Conversation(Result<Uuid, ()>),
+    SendMessage(Result<Uuid, ()>),
+    MarkConversationRead(Result<Uuid, ()>),
     CreateUploadUrl,
     CompleteUpload(Result<Uuid, ()>),
     MediaUrl(Result<Uuid, ()>),
@@ -63,6 +67,22 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         },
         ["v1", "posts"] => match method {
             "POST" => Matched(Route::CreatePost),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "conversations"] => match method {
+            "GET" => Matched(Route::Conversations),
+            _ => MethodNotAllowed("GET,HEAD"),
+        },
+        ["v1", "conversations", id] => match method {
+            "GET" => Matched(Route::Conversation(uuid_segment(id))),
+            _ => MethodNotAllowed("GET,HEAD"),
+        },
+        ["v1", "conversations", id, "messages"] => match method {
+            "POST" => Matched(Route::SendMessage(uuid_segment(id))),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "conversations", id, "read"] => match method {
+            "POST" => Matched(Route::MarkConversationRead(uuid_segment(id))),
             _ => MethodNotAllowed("POST"),
         },
         ["v1", "media", "upload-url"] => match method {

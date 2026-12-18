@@ -19,9 +19,30 @@ final routerProvider = Provider<GoRouter>((ref) {
   final onboardingComplete =
       preferences.getBool(onboardingCompleteKey) ?? false;
 
+  final refresh = _RouterRefresh();
+  ref.listen<Session?>(sessionControllerProvider, (previous, next) {
+    refresh.refresh();
+  });
+  final session = ref.read(sessionControllerProvider);
+
   final router = GoRouter(
     navigatorKey: ref.watch(rootNavigatorKeyProvider),
-    initialLocation: onboardingComplete ? '/discover' : '/onboarding',
+    refreshListenable: refresh,
+    initialLocation: !onboardingComplete
+        ? '/onboarding'
+        : session == null
+        ? '/login'
+        : '/discover',
+    redirect: (_, state) {
+      final location = state.matchedLocation;
+      final complete = preferences.getBool(onboardingCompleteKey) ?? false;
+      final loggedIn = ref.read(sessionControllerProvider) != null;
+      const open = {'/onboarding', '/login', '/register', '/forgot-password'};
+      if (!complete && !open.contains(location)) return '/onboarding';
+      if (complete && !loggedIn && !open.contains(location)) return '/login';
+      if (loggedIn && location == '/onboarding') return '/discover';
+      return null;
+    },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const DesignPage('s01')),
       GoRoute(path: '/login', builder: (_, _) => const DesignPage('s02')),
@@ -75,3 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _RouterRefresh extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}

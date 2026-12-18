@@ -64,7 +64,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - AppSpacing.xl * 2,
+                  minHeight: (constraints.maxHeight - AppSpacing.xl * 2).clamp(
+                    0,
+                    double.infinity,
+                  ),
                 ),
                 child: Center(
                   child: ConstrainedBox(
@@ -117,10 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         if (_error != null) ...[
-                          Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
+                          Text(_error!, style: TextStyle(color: colors.error)),
                           const SizedBox(height: AppSpacing.sm),
                         ],
                         PrimaryButton(
@@ -130,7 +130,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         TextButton(
-                          onPressed: _busy ? null : () => context.push('/register'),
+                          onPressed: _busy
+                              ? null
+                              : () => context.push('/register'),
                           child: const Text('Hesabın yok mu? Kayıt ol'),
                         ),
                       ],

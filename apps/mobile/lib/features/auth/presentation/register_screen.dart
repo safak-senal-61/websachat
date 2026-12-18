@@ -78,7 +78,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - AppSpacing.xl * 2,
+                  minHeight: (constraints.maxHeight - AppSpacing.xl * 2).clamp(
+                    0,
+                    double.infinity,
+                  ),
                 ),
                 child: Center(
                   child: ConstrainedBox(
@@ -104,10 +107,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xxl),
-                        Text(
-                          'Hesap oluştur',
-                          style: context.text.displaySmall,
-                        ),
+                        Text('Hesap oluştur', style: context.text.displaySmall),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           'E-posta ve parolanı belirleyerek topluluğa katıl.',
@@ -149,10 +149,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                         if (_error != null) ...[
                           const SizedBox(height: AppSpacing.md),
-                          Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
+                          Text(_error!, style: TextStyle(color: colors.error)),
                         ],
                         const SizedBox(height: AppSpacing.xl),
                         PrimaryButton(

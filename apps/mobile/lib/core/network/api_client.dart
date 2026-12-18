@@ -36,14 +36,33 @@ class ApiClient {
   final http.Client client;
   final Future<String?> Function() tokenProvider;
 
-  Future<Map<String, dynamic>> getJson(String path) => _send('GET', path);
+  Future<Map<String, dynamic>> getJson(String path) async =>
+      _object(await _send('GET', path));
+
+  Future<List<dynamic>> getList(String path) async {
+    final result = await _send('GET', path);
+    if (result is! List) throw const FormatException('Expected a JSON array');
+    return result;
+  }
+
+  Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async => _object(await _send('PUT', path, body));
+
+  Map<String, dynamic> _object(dynamic result) {
+    if (result is! Map<String, dynamic>) {
+      throw const FormatException('Expected a JSON object');
+    }
+    return result;
+  }
 
   Future<Map<String, dynamic>> postJson(
     String path, [
     Map<String, dynamic>? body,
-  ]) => _send('POST', path, body ?? const {});
+  ]) async => _object(await _send('POST', path, body ?? const {}));
 
-  Future<Map<String, dynamic>> _send(
+  Future<dynamic> _send(
     String method,
     String path, [
     Map<String, dynamic>? body,
@@ -54,13 +73,20 @@ class ApiClient {
       ..headers['authorization'] = 'Bearer $token'
       ..headers['accept'] = 'application/json';
     if (body != null) {
-      request.headers['content-type'] = 'application/json';
+      request.headers['content-type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
     final response = await http.Response.fromStream(
       await client.send(request).timeout(const Duration(seconds: 20)),
     );
-    final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    dynamic decoded;
+    try {
+      decoded = response.bodyBytes.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      if (response.statusCode < 400) rethrow;
+    }
     if (response.statusCode >= 400) {
       final map = decoded is Map<String, dynamic> ? decoded : const {};
       throw ApiException(
@@ -69,6 +95,6 @@ class ApiClient {
         map['message']?.toString(),
       );
     }
-    return decoded is Map<String, dynamic> ? decoded : const {};
+    return decoded;
   }
 }

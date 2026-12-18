@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use worker::{Env, Headers, Request, Response, Result};
 
 use websachat_core::{
-    dto::{CreatePostRequest, CreateUploadRequest, UpsertProfileRequest},
+    dto::{CreatePostRequest, CreateUploadRequest, SendMessageRequest, UpsertProfileRequest},
     error::ApiError,
 };
 
@@ -174,6 +174,15 @@ async fn dispatch(
         Route::CreatePost => {
             let payload: CreatePostRequest = parse_json(content_type, body)?;
             handlers::create_post(ctx, payload).await?
+        }
+        Route::Conversations => handlers::get_conversations(ctx).await?,
+        Route::Conversation(id) => handlers::get_conversation(ctx, id.map_err(|_| BAD_URL)?).await?,
+        Route::SendMessage(id) => {
+            let payload: SendMessageRequest = parse_json(content_type, body)?;
+            handlers::send_message(ctx, id.map_err(|_| BAD_URL)?, payload).await?
+        }
+        Route::MarkConversationRead(id) => {
+            handlers::mark_conversation_read(ctx, id.map_err(|_| BAD_URL)?).await?
         }
         Route::CreateUploadUrl => {
             let payload: CreateUploadRequest = parse_json(content_type, body)?;

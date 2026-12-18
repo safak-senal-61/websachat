@@ -21,45 +21,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   int _page = 0;
 
-  static const _pages = <_OnboardingPageData>[
-    _OnboardingPageData(
-      kicker: 'RİTİM',
-      title: 'Sosyal,\nkendi ritminde.',
-      body:
-          'Takip ettiğin insanlar, senin seçtiğin anlar. '
-          'Gürültü değil, niyet.',
-    ),
-    _OnboardingPageData(
-      kicker: 'İÇERİK',
-      title: 'İçerik\nnefes alır.',
-      body:
-          'Fotoğraf ve yazı bir kart yığınının içinde değil; '
-          'ekranın kendi ritminde.',
-    ),
-    _OnboardingPageData(
-      kicker: 'HAFIZA',
-      title: 'İyi olan\nkalsın.',
-      body:
-          'Beğen, yorumla, kaydet. '
-          'İyi içeriği kaybetmeden sakla.',
-    ),
-  ];
-
-  bool get _isLast => _page == _pages.length - 1;
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  bool get _isLast => _page == 2;
 
   Future<void> _finish() async {
     await ref
         .read(sharedPreferencesProvider)
         .setBool(onboardingCompleteKey, true);
-    if (mounted) {
-      context.go('/feed');
-    }
+    if (mounted) context.go('/login');
   }
 
   void _next() {
@@ -74,97 +42,65 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            SizedBox(
-              height: AppSizes.topBarHeight,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: Row(
-                      children: [
-                        const Wordmark(fontSize: 23),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: _finish,
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.textSecondary,
-                            textStyle: context.text.labelLarge,
-                          ),
-                          child: const Text('Atla'),
-                        ),
-                      ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 7),
+              child: Row(
+                children: [
+                  const Wordmark(fontSize: 27),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _finish,
+                    child: Text(
+                      'Atla',
+                      style: context.text.labelLarge?.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
             Expanded(
-              child: PageView.builder(
-                key: const Key('onboarding-pages'),
+              child: PageView(
                 controller: _pageController,
-                itemCount: _pages.length,
                 onPageChanged: (value) => setState(() => _page = value),
-                itemBuilder: (context, index) {
-                  return _OnboardingPage(data: _pages[index], index: index);
-                },
+                children: [
+                  _WelcomePage(onLogin: _finish),
+                  _AccountPage(),
+                  _InterestPage(),
+                ],
               ),
             ),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Column(
+                children: [
+                  PrimaryButton(
+                    label: _isLast ? 'Devam et' : 'Başlayalım',
+                    onPressed: _next,
                   ),
-                  child: Column(
-                    children: [
-                      Semantics(
-                        label: 'Adım ${_page + 1} / ${_pages.length}',
-                        child: Row(
-                          children: [
-                            for (var index = 0; index < _pages.length; index++)
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    right: index == _pages.length - 1
-                                        ? 0
-                                        : AppSpacing.xs,
-                                  ),
-                                  child: AnimatedContainer(
-                                    duration: AppMotion.standard,
-                                    curve: Curves.easeOutCubic,
-                                    height: 2,
-                                    color: index <= _page
-                                        ? colors.accent
-                                        : colors.border,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      PrimaryButton(
-                        label: _isLast ? 'Akışa geç' : 'Devam',
-                        icon: _isLast ? null : Icons.arrow_forward,
-                        onPressed: _next,
-                      ),
-                    ],
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 106,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.textDisabled,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],
@@ -174,72 +110,303 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-class _OnboardingPage extends StatelessWidget {
-  const _OnboardingPage({required this.data, required this.index});
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage({required this.onLogin});
 
-  final _OnboardingPageData data;
-  final int index;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: 560,
-                minHeight: constraints.maxHeight,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(width: 40, height: 2, color: colors.accent),
-                    const SizedBox(height: AppSpacing.xl),
-                    Text(
-                      data.kicker,
-                      style: context.text.labelSmall?.copyWith(
-                        letterSpacing: 1.6,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(data.title, style: context.text.displayMedium),
-                    const SizedBox(height: AppSpacing.lg),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 340),
-                      child: Text(
-                        data.body,
-                        style: context.text.bodyLarge?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+      children: [
+        _Kicker('YENİ NESİL SOSYAL ALAN'),
+        const SizedBox(height: 8),
+        Text(
+          'Sohbet burada başlar.',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Bir odaya gir, sesini aç ve aynı frekanstaki insanlarla tanış.',
+          style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: Image.asset(
+                  'assets/images/night_frequency.png',
+                  height: 274,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
                 ),
               ),
-            ),
+              const SizedBox(height: 11),
+              const Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _Tag('SES ODALARI'),
+                  _Tag('CANLI YAYIN', color: Color(0xFFFF8DBA)),
+                  _Tag('KISA VİDEO', color: Color(0xFFBC9FFF)),
+                ],
+              ),
+            ],
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: colors.card,
+            border: Border.all(color: colors.border),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Zaten bir hesabın var?', style: context.text.titleSmall),
+              const SizedBox(height: 5),
+              TextButton(
+                onPressed: onLogin,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                ),
+                child: const Text('Giriş yap  →'),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _OnboardingPageData {
-  const _OnboardingPageData({
-    required this.kicker,
-    required this.title,
-    required this.body,
-  });
+class _AccountPage extends StatelessWidget {
+  const _AccountPage();
 
-  final String kicker;
-  final String title;
-  final String body;
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+      children: [
+        const _Kicker('01 / 02 · HESAP BİLGİLERİ'),
+        const SizedBox(height: 8),
+        Text(
+          'İlk yankını bırak.',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Kendine bir kullanıcı adı seç ve topluluğa kat.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 18),
+        _Field(
+          label: 'Görünen ad',
+          hint: 'Adın ve soyadın',
+          icon: Icons.person_outline,
+        ),
+        _Field(label: 'Kullanıcı adı', hint: '@kullaniciadi'),
+        _Field(
+          label: 'E-posta',
+          hint: 'ornek@eposta.com',
+          icon: Icons.mail_outline,
+        ),
+        _Field(
+          label: 'Şifre',
+          hint: 'En az 8 karakter',
+          icon: Icons.lock_outline,
+        ),
+      ],
+    );
+  }
+}
+
+class _InterestPage extends StatefulWidget {
+  const _InterestPage();
+  @override
+  State<_InterestPage> createState() => _InterestPageState();
+}
+
+class _InterestPageState extends State<_InterestPage> {
+  final selected = <String>{'Müzik', 'Sohbet', 'Oyun'};
+  final interests = const [
+    'Müzik',
+    'Oyun',
+    'Sohbet',
+    'Sinema',
+    'Gündem',
+    'Yaşam',
+    'Arkadaşlık',
+    'Popüler',
+  ];
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+      children: [
+        const _Kicker('02 / 02 · İLGİ ALANLARI'),
+        const SizedBox(height: 8),
+        Text(
+          'Seni ne çeker?',
+          style: context.text.displaySmall?.copyWith(
+            fontSize: 34,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'En az üç konu seç. Sana uygun odaları ve yayınları önerelim.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final interest in interests)
+              _InterestChip(
+                label: interest,
+                selected: selected.contains(interest),
+                onTap: () => setState(
+                  () => selected.contains(interest)
+                      ? selected.remove(interest)
+                      : selected.add(interest),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        _Tag('${selected.length} KONU SEÇİLDİ'),
+      ],
+    );
+  }
+}
+
+class _Kicker extends StatelessWidget {
+  const _Kicker(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: context.text.labelSmall?.copyWith(
+      color: context.colors.accent,
+      letterSpacing: 1.1,
+      fontSize: 10,
+    ),
+  );
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.label, {this.color});
+  final String label;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: context.colors.accentSoft,
+      borderRadius: BorderRadius.circular(100),
+    ),
+    child: Text(
+      label,
+      style: context.text.labelSmall?.copyWith(
+        color: color ?? context.colors.accent,
+        fontSize: 10,
+        letterSpacing: .2,
+      ),
+    ),
+  );
+}
+
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.hint, this.icon});
+  final String label;
+  final String hint;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: context.text.labelMedium),
+        const SizedBox(height: 6),
+        TextField(
+          obscureText: label == 'Şifre',
+          decoration: InputDecoration(
+            prefixIcon: icon == null ? null : Icon(icon, size: 18),
+            hintText: hint,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _InterestChip extends StatelessWidget {
+  const _InterestChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      width: (MediaQuery.sizeOf(context).width - 50) / 2,
+      height: 80,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: selected ? context.colors.accentSoft : context.colors.card,
+        border: Border.all(
+          color: selected ? context.colors.accent : context.colors.border,
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.graphic_eq,
+            size: 22,
+            color: selected
+                ? context.colors.accent
+                : context.colors.textSecondary,
+          ),
+          const Spacer(),
+          Text(label, style: context.text.titleSmall),
+        ],
+      ),
+    ),
+  );
 }

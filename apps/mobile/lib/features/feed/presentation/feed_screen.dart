@@ -8,6 +8,7 @@ import '../../../core/widgets/appearance_sheet.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/wordmark.dart';
 import 'feed_controller.dart';
+import '../../social/data/social_repository.dart';
 import 'widgets/post_card.dart';
 
 class FeedScreen extends ConsumerWidget {
@@ -107,7 +108,7 @@ class _FeedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      key: const Key('feed-list'),
+      key: const PageStorageKey('feed-list'),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
       itemCount: state.posts.length + 1,
@@ -132,11 +133,11 @@ class _FeedList extends StatelessWidget {
   }
 }
 
-class _FeedHeader extends StatelessWidget {
+class _FeedHeader extends ConsumerWidget {
   const _FeedHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
 
     return Padding(
@@ -163,7 +164,12 @@ class _FeedHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text('Takip ettiğin insanlardan.', style: context.text.bodySmall),
+          Text(
+            ref.watch(socialBackendEnabledProvider)
+                ? 'Topluluğundan yeni hikâyeler.'
+                : 'Önizleme · Örnek içerikler ve yerel gönderilerin.',
+            style: context.text.bodySmall,
+          ),
         ],
       ),
     );
