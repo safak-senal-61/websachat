@@ -56,6 +56,7 @@ class FigmaNode {
       tap = null,
       avatarSeed = null,
       imageUrl = null,
+      imageFit = null,
       avatarUrl = null;
 
   final String id;
@@ -106,6 +107,7 @@ class FigmaNode {
     VoidCallback? tap,
     this.avatarSeed,
     String? imageUrl,
+    String? imageFit,
     String? avatarUrl,
     double? opacity,
     List<FigmaFill>? fills,
@@ -149,6 +151,7 @@ class FigmaNode {
        rh = o.rh,
        tap = tap ?? o.tap,
        imageUrl = imageUrl ?? o.imageUrl,
+       imageFit = imageFit ?? o.imageFit,
        avatarUrl = avatarUrl ?? o.avatarUrl;
 
   /// Tap attached to this node by a data list.
@@ -159,6 +162,9 @@ class FigmaNode {
 
   /// Remote image used instead of the exported Figma image fill.
   final String? imageUrl;
+
+  /// Box fit for [imageUrl]: `cover` (default) or `contain`.
+  final String? imageFit;
 
   /// Remote avatar image used instead of initials for a portrait node.
   final String? avatarUrl;
@@ -218,6 +224,7 @@ class FigmaNode {
     Map<String, VoidCallback> taps = const {},
     bool dropMedia = false,
     List<String> imageUrls = const [],
+    String? imageFit,
     String? avatarUrl,
   }) {
     var index = 0;
@@ -256,6 +263,7 @@ class FigmaNode {
         tap: root ? onTap : taps[n.name],
         avatarSeed: portrait ? seed : null,
         imageUrl: imageUrl,
+        imageFit: imageFit,
         avatarUrl: portrait ? avatarUrl : null,
       );
     }

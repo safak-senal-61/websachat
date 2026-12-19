@@ -12,12 +12,19 @@ extension _SocialScreens on _DesignPageState {
     final a = _asMap(p['author']);
     final id = _s(p['id']);
     final media = _asList(p['media']);
-    final mediaUrl = media.isEmpty
-        ? null
-        : _mediaUrl(_s(_asMap(media.first)['id']));
+    final firstMedia = media.isEmpty ? const <String, dynamic>{} : _asMap(media.first);
+    final mediaUrl = media.isEmpty ? null : _mediaUrl(_s(firstMedia['id']));
+    final mine = _s(a['id']) == _s(_qm('me')['id']);
+    final taps = <String, VoidCallback>{
+      '248': () => _act('post_like', {'post_id': id}),
+      '32': () => _openComments(id),
+      'Paylaş': () => _copy('$_share?p=$id'),
+    };
+    if (mine) taps['dots'] = () => _postActions(p);
     return FigmaItem(
       dropMedia: mediaUrl == null,
       imageUrls: mediaUrl == null ? const [] : [mediaUrl],
+      imageFit: _s(firstMedia['fit'], 'cover'),
       avatarUrl: _mediaUrl(_s(a['avatar_media_id'])),
       seed: _s(a['name']),
       texts: [
@@ -28,13 +35,332 @@ extension _SocialScreens on _DesignPageState {
         '${p['comments'] ?? 0}',
         'Paylaş',
       ],
-      taps: {
-        '248': () => _act('post_like', {'post_id': id}),
-        '32': () => open ? _push('/post?id=$id') : null,
-        'Paylaş': () => _copy('$_share?p=$id'),
-      },
+      taps: taps,
       onTap: open ? () => _push('/post?id=$id') : null,
     );
+  }
+
+  Future<void> _openComments(String postId) async {
+    if (postId.isEmpty) return;
+    try {
+      final post = await _api.object('post_get', {'post_id': postId});
+      if (!mounted || post.isEmpty) return;
+      await _commentsSheet(post);
+    } on Object catch (e) {
+      _showNotice(e);
+    }
+  }
+
+  Future<void> _commentsSheet(Map<String, dynamic> initial) async {
+    final controller = TextEditingController();
+    var post = initial;
+    String? error;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: _surface,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheet) {
+            Future<void> add() async {
+              final text = controller.text.trim();
+              if (text.isEmpty) return;
+              try {
+                final updated = await _api.object('comment_add', {
+                  'post_id': _s(post['id']),
+                  'body': text,
+                });
+                controller.clear();
+                ref.invalidate(appQueryProvider);
+                setSheet(() {
+                  post = updated;
+                  error = null;
+                });
+              } on Object catch (e) {
+                setSheet(() => error = appErrorText(e));
+              }
+            }
+
+            Future<void> like() async {
+              try {
+                final updated = await _api.object('post_like', {
+                  'post_id': _s(post['id']),
+                });
+                ref.invalidate(appQueryProvider);
+                setSheet(() {
+                  post = {
+                    ...post,
+                    'likes': updated['likes'],
+                    'liked': updated['liked'],
+                  };
+                  error = null;
+                });
+              } on Object catch (e) {
+                setSheet(() => error = appErrorText(e));
+              }
+            }
+
+            final comments = [
+              for (final c in _asList(post['comment_list'])) _asMap(c),
+            ];
+            final author = _asMap(post['author']);
+            final liked = post['liked'] == true;
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  12 + MediaQuery.of(ctx).viewInsets.bottom,
+                ),
+                child: SizedBox(
+                  height: MediaQuery.of(ctx).size.height * .72,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: _pink,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Yorumlar',
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: _lime,
+                            backgroundImage: _avatarImage(author['avatar_media_id']),
+                            child: _avatarImage(author['avatar_media_id']) == null
+                                ? Text(_first(_s(author['name'], '?')))
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${_s(author['name'], 'Gönderi')} · '
+                              '${_s(post['body']).isEmpty ? 'Fotoğraf' : _s(post['body'])}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 14,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            onPressed: like,
+                            icon: Icon(
+                              liked ? Icons.favorite : Icons.favorite_border,
+                              size: 18,
+                              color: liked ? _pink : null,
+                            ),
+                            label: Text('${post['likes'] ?? 0} beğeni'),
+                          ),
+                          Text('${post['comments'] ?? comments.length} yorum'),
+                        ],
+                      ),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            error!,
+                            style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                          ),
+                        ),
+                      Expanded(
+                        child: comments.isEmpty
+                            ? const Center(child: Text('Henüz yorum yok. İlk yorumu sen yaz.'))
+                            : ListView.separated(
+                                itemCount: comments.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                itemBuilder: (_, index) {
+                                  final c = comments[index];
+                                  final ca = _asMap(c['author']);
+                                  return Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 15,
+                                        backgroundColor: _lime,
+                                        backgroundImage: _avatarImage(ca['avatar_media_id']),
+                                        child: _avatarImage(ca['avatar_media_id']) == null
+                                            ? Text(_first(_s(ca['name'], '?')))
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 9),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${_s(ca['name'], 'Kullanıcı')}  ·  ${_ago(c['created_at'])}',
+                                              style: const TextStyle(fontWeight: FontWeight.w600),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(_s(c['body'])),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: controller,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => add(),
+                        decoration: const InputDecoration(hintText: 'Yorum yaz…'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  ImageProvider<Object>? _avatarImage(Object? id) {
+    final url = _mediaUrl(_s(id));
+    return url == null ? null : NetworkImage(url);
+  }
+
+  Future<void> _postActions(Map<String, dynamic> post) async {
+    final id = _s(post['id']);
+    if (id.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Gönderiyi düzenle'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _editPost(post);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Gönderiyi sil'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _deletePost(post);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editPost(Map<String, dynamic> post) async {
+    final id = _s(post['id']);
+    if (id.isEmpty) return;
+    final controller = TextEditingController(text: _s(post['body']));
+    String? error;
+    try {
+      final saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: _surface,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheet) => SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                16 + MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Gönderiyi düzenle', style: Theme.of(ctx).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    minLines: 3,
+                    maxLines: 8,
+                    maxLength: 2200,
+                    decoration: const InputDecoration(hintText: 'Gönderi metni'),
+                  ),
+                  if (error != null)
+                    Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () async {
+                      try {
+                        await _api.call('post_update', {
+                          'post_id': id,
+                          'body': controller.text.trim(),
+                        });
+                        ref.invalidate(appQueryProvider);
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } on Object catch (e) {
+                        setSheet(() => error = appErrorText(e));
+                      }
+                    },
+                    child: const Text('Kaydet'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (saved == true) _showNotice('Gönderi güncellendi.');
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _deletePost(Map<String, dynamic> post) async {
+    final id = _s(post['id']);
+    if (id.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Gönderiyi sil'),
+        content: const Text('Bu gönderi profilinden kaldırılacak. Emin misin?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final result = await _act('post_delete', {'post_id': id});
+    if (result != null) {
+      _showNotice('Gönderi silindi.');
+      if (mounted && _asset == 's18') _back();
+    }
   }
 
   // ---- s16 feed ------------------------------------------------------------------
@@ -120,19 +446,30 @@ extension _SocialScreens on _DesignPageState {
       maxLines: 6,
     );
     final preview = _mediaUrl(_postMediaId);
-    if (_postMediaId == null || preview == null) {
+    if (_postMediaId == null) {
       h.hide.addAll(['2:1253', '2:1254']);
     } else {
-      h.replace['2:1253'] = (n) => ClipRRect(
-        borderRadius: BorderRadius.circular(n.radius > 0 ? n.radius : 12),
-        child: Image.network(
-          preview,
+      if (preview == null) {
+        h.replace['2:1253'] = (n) => SizedBox(
           width: n.w,
           height: n.h,
-          fit: BoxFit.cover,
-        ),
-      );
-      h.textById['2:1255'] = '1 fotoğraf eklendi';
+          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        );
+        h.textById['2:1255'] = 'Fotoğraf hazırlanıyor';
+      } else {
+        h.replace['2:1253'] = (n) => ClipRRect(
+          borderRadius: BorderRadius.circular(n.radius > 0 ? n.radius : 12),
+          child: Image.network(
+            preview,
+            width: n.w,
+            height: n.h,
+            fit: _postFit == 'contain' ? BoxFit.contain : BoxFit.cover,
+          ),
+        );
+        h.textById['2:1255'] = _postFit == 'contain'
+            ? '1 fotoğraf · tam sığdır'
+            : '1 fotoğraf · kırpıldı';
+      }
       h.labels['Kaldır'] = () {
         if (_postMediaBusy) return;
         _set(() => _postMediaId = null);
@@ -151,10 +488,16 @@ extension _SocialScreens on _DesignPageState {
         return;
       }
       final args = <String, dynamic>{'body': body};
-      if (_postMediaId != null) args['media_ids'] = [_postMediaId];
+      if (_postMediaId != null) {
+        args['media_ids'] = [_postMediaId];
+        args['media_fit'] = _postFit;
+      }
       final r = await _act('post_create', args);
       if (r != null && mounted) {
-        _set(() => _postMediaId = null);
+        _set(() {
+          _postMediaId = null;
+          _postFit = 'cover';
+        });
         context.go('/feed');
       }
     };
@@ -189,6 +532,9 @@ extension _SocialScreens on _DesignPageState {
           for (final c in comments)
             FigmaItem(
               seed: _s(_asMap(c['author'])['name']),
+              avatarUrl: _mediaUrl(
+                _s(_asMap(c['author'])['avatar_media_id']),
+              ),
               texts: [
                 _s(_asMap(c['author'])['name']),
                 _ago(c['created_at']),
@@ -262,6 +608,9 @@ extension _SocialScreens on _DesignPageState {
                 for (final c in list)
                   FigmaItem(
                     seed: _s(_asMap(c['peer'])['name']),
+                    avatarUrl: _mediaUrl(
+                      _s(_asMap(c['peer'])['avatar_media_id']),
+                    ),
                     variant: (c['unread'] as num? ?? 0) > 0 ? 0 : 1,
                     texts: [
                       _s(_asMap(c['peer'])['name']),
@@ -339,6 +688,7 @@ extension _SocialScreens on _DesignPageState {
         items: [
           FigmaItem(
             seed: _s(peer['name'], '?'),
+            avatarUrl: _mediaUrl(_s(peer['avatar_media_id'])),
             texts: [
               _s(peer['name']),
               peer['online'] == true ? 'Şu an aktif' : _handle(peer),
@@ -539,6 +889,7 @@ extension _SocialScreens on _DesignPageState {
             if (_friendTab == 'Arkadaşlar')
               FigmaItem(
                 seed: _s(p['name']),
+                avatarUrl: _mediaUrl(_s(p['avatar_media_id'])),
                 variant: 0,
                 texts: [
                   _s(p['name']),
@@ -551,6 +902,7 @@ extension _SocialScreens on _DesignPageState {
             else
               FigmaItem(
                 seed: _s(p['name']),
+                avatarUrl: _mediaUrl(_s(p['avatar_media_id'])),
                 variant: 1,
                 texts: [
                   _s(p['name']),
@@ -573,4 +925,26 @@ extension _SocialScreens on _DesignPageState {
     h.labels['Davet bağlantısını paylaş'] = () =>
         _copy(_share);
   }
+  Widget _postMediaFooter() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        TextButton.icon(
+          onPressed: () => _set(
+            () => _postFit = _postFit == 'contain' ? 'cover' : 'contain',
+          ),
+          icon: Icon(
+            _postFit == 'contain'
+                ? Icons.crop_free_rounded
+                : Icons.crop_rounded,
+          ),
+          label: Text(
+            _postFit == 'contain' ? 'Kırp ve doldur' : 'Tam sığdır',
+          ),
+        ),
+      ],
+    ),
+  );
+
 }

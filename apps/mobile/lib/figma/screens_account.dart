@@ -272,6 +272,70 @@ extension _AccountScreens on _DesignPageState {
     }
   }
 
+  Widget _ownProfileFooter() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+    child: Center(
+      child: TextButton.icon(
+        onPressed: _managePostsSheet,
+        icon: const Icon(Icons.tune_rounded, size: 18),
+        label: const Text('Gönderileri yönet'),
+      ),
+    ),
+  );
+
+  Future<void> _managePostsSheet() async {
+    final posts = [for (final p in _ql('posts_by')) _asMap(p)];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (ctx) => SafeArea(
+        child: posts.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Henüz gönderin yok.'),
+              )
+            : ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(title: Text('Gönderilerini yönet')),
+                  for (final p in posts)
+                    ListTile(
+                      title: Text(
+                        _s(p['body']).isEmpty
+                            ? 'Fotoğraf gönderisi'
+                            : _s(p['body']),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(_ago(p['created_at'])),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Düzenle',
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _editPost(p);
+                            },
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            tooltip: 'Sil',
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _deletePost(p);
+                            },
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
   Widget _otherProfileFooter() {
     final uid = _params['u']!;
     final prof = _qm('profile_get', {'user_id': uid});
@@ -393,7 +457,7 @@ extension _AccountScreens on _DesignPageState {
     h.labels['Bildirimler|*'] = () => _push('/notifications');
     h.labels['Yardım merkezi*'] = () => _push('/safety');
     h.labels['Dil*'] = () => _showNotice('Şu anda yalnızca Türkçe var.');
-    h.labels['Görünüm*'] = () => _showNotice('Koyu tema kullanılıyor.');
+    h.labels['Görünüm*'] = () => showAppearanceSheet(context);
   }
 
   static const _kinds = {

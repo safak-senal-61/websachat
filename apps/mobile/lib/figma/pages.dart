@@ -12,6 +12,7 @@ import '../core/auth/session_controller.dart';
 import '../core/network/api_client.dart';
 import '../core/network/http_client.dart';
 import '../core/theme/theme_controller.dart';
+import '../core/widgets/appearance_sheet.dart';
 import '../core/widgets/inline_notice.dart';
 import '../features/calls/data/call_engine.dart';
 import '../features/calls/data/call_invites.dart';
@@ -118,6 +119,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   bool _postMediaBusy = false;
   int _registerStep = 0;
   String? _postMediaId;
+  String _postFit = 'cover';
   String? _error;
   String? _notice;
   Timer? _poll;
@@ -617,6 +619,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       );
     }
     if (a == 's25' && _params['u'] != null) return _otherProfileFooter();
+    if (a == 's25' && _params['u'] == null) return _ownProfileFooter();
+    if (a == 's17' && _postMediaId != null) return _postMediaFooter();
     if (_busy) return _spinner();
     return null;
   }
@@ -647,6 +651,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       footer: _footer(),
       notice: message == null ? null : InlineNotice(message: message),
       showBottomBar: widget.showBottomBar,
+      showBrand: _asset == 's29',
       stickKey: _stick,
     );
     if (_asset == 's07' || _asset == 's12') {

@@ -32,6 +32,7 @@ class FigmaItem {
     this.dim = false,
     this.dropMedia = false,
     this.imageUrls = const [],
+    this.imageFit,
     this.avatarUrl,
   });
 
@@ -50,6 +51,9 @@ class FigmaItem {
 
   /// Remote image URLs for image-filled rectangles in template order.
   final List<String> imageUrls;
+
+  /// Box fit for remote images: `cover` or `contain`.
+  final String? imageFit;
 
   /// Remote avatar image for portrait nodes.
   final String? avatarUrl;
@@ -95,6 +99,7 @@ class FigmaList {
         taps: item.taps,
         dropMedia: item.dropMedia,
         imageUrls: item.imageUrls,
+        imageFit: item.imageFit,
         avatarUrl: item.avatarUrl,
       );
       if (item.dim) node = node.dimmed();
@@ -124,10 +129,14 @@ class FigmaHooks {
     this.hideIds = const {},
     this.dimIds = const {},
     this.restyle = const {},
+    this.showBrand = false,
   });
 
   /// Selected (true) or unselected (false) look for option tiles by id.
   final Map<String, bool> restyle;
+
+  /// Shows the app wordmark/logo in design nodes that contain branding.
+  final bool showBrand;
 
   /// Nodes that are not drawn.
   final Set<String> hideIds;
@@ -240,12 +249,14 @@ class FigmaBuilder {
   }
 
   Widget _content(FigmaNode n) {
-    // The exported design still carries the old wave mark. Render the current
-    // app icon and wordmark instead, without touching generated screen data.
+    // Branding belongs only on settings; keep generated screen data untouched
+    // but do not repeat the logo across every exported surface.
     if (n.name == 'Yankı imzası') {
+      if (!hooks.showBrand) return const SizedBox.shrink();
       return Wordmark(fontSize: (n.h * .8).clamp(14, 24).toDouble());
     }
     if (n.name == 'Yankı işareti' || n.name == 'Alt imza') {
+      if (!hooks.showBrand) return const SizedBox.shrink();
       return Image.asset(
         'assets/images/websachat_logo.png',
         width: n.w,
@@ -425,7 +436,7 @@ class FigmaBuilder {
             image: n.imageUrl == null
                 ? AssetImage('assets/figma/img/${fill.imageRef}.jpg')
                 : NetworkImage(n.imageUrl!),
-            fit: BoxFit.cover,
+            fit: n.imageFit == 'contain' ? BoxFit.contain : BoxFit.cover,
           ),
         );
       default:

@@ -1,5 +1,5 @@
 //! Generic application RPC: `POST /v1/app/{fn}` runs `app_rpc(fn, uid, args)`
-//! in Postgres (see `services/api/migrations/0004_app.sql` through 0006).
+//! in Postgres (see `services/api/migrations/0004_app.sql` through 0007).
 
 use std::cell::Cell;
 
@@ -12,17 +12,18 @@ use crate::{
 };
 use websachat_core::error::ApiError;
 
-const MIGRATIONS: [&str; 6] = [
+const MIGRATIONS: [&str; 7] = [
     include_str!("../../api/migrations/0001_core_schema.sql"),
     include_str!("../../api/migrations/0002_calls.sql"),
     include_str!("../../api/migrations/0003_messaging.sql"),
     include_str!("../../api/migrations/0004_app.sql"),
     include_str!("../../api/migrations/0005_post_media.sql"),
     include_str!("../../api/migrations/0006_profile_avatar.sql"),
+    include_str!("../../api/migrations/0007_post_manage.sql"),
 ];
 
 /// Must match the comment placed on `app_rpc` at the end of the latest migration.
-const SCHEMA_VERSION: &str = "v5";
+const SCHEMA_VERSION: &str = "v6";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };

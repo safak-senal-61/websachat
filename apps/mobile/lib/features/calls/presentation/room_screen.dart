@@ -56,6 +56,48 @@ class RoomScreen extends ConsumerWidget {
           valueListenable: engine.state,
           builder: (context, media, _) => Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  0,
+                ),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    children: [
+                      Icon(
+                        media.canPublish
+                            ? (media.micOn ? Icons.mic : Icons.mic_off)
+                            : Icons.headphones,
+                        size: 18,
+                        color: media.canPublish && media.micOn
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        media.canPublish
+                            ? (media.micOn
+                                  ? 'Mikrofon açık · sesin gönderiliyor'
+                                  : 'Mikrofon kapalı · sesin gitmiyor')
+                            : 'Dinleyici modundasın',
+                      ),
+                      if (media.error != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            media.error!,
+                            textAlign: TextAlign.end,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
               Expanded(
                 child: _Stage(engine: engine, media: media, call: call),
               ),

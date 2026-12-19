@@ -124,16 +124,6 @@ class FloatingNavigation extends StatelessWidget {
               ],
             ),
           ),
-          if (onCreate != null)
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onCreate,
-                child: const SizedBox.expand(),
-              ),
-            ),
         ],
       ),
     );

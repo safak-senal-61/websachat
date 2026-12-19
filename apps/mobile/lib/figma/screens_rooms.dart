@@ -131,6 +131,7 @@ extension _RoomScreens on _DesignPageState {
       final role = _s(m['role']);
       return FigmaItem(
         seed: _s(user['name']),
+        avatarUrl: _mediaUrl(_s(user['avatar_media_id'])),
         variant: role == 'host' ? 0 : (role == 'speaker' ? 1 : 2),
         texts: [
           _first(_s(user['name'])),
@@ -171,6 +172,9 @@ extension _RoomScreens on _DesignPageState {
           for (final m in messages.reversed.take(6).toList().reversed)
             FigmaItem(
               seed: m['system'] == true ? null : _s(_asMap(m['user'])['name']),
+              avatarUrl: m['system'] == true
+                  ? null
+                  : _mediaUrl(_s(_asMap(m['user'])['avatar_media_id'])),
               texts: [
                 m['system'] == true
                     ? 'Oda'
@@ -187,9 +191,13 @@ extension _RoomScreens on _DesignPageState {
     );
     h.ids['2:1721'] = _sendRoomMessage;
     h.ids['2:1718'] = () => _openGift(room);
-    void mic() => ref.read(callControllerProvider.notifier).toggleMic();
+    Future<void> mic() async {
+      await ref.read(callControllerProvider.notifier).toggleMic();
+      if (mounted) _set(() {});
+    }
     void hand() => _act('room_hand', {'room_id': _roomId});
     h.labels['Mikrofon kapalı'] = mic;
+    h.labels['Mikrofon açık'] = mic;
     h.labels['El kaldır'] = hand;
     h.names['mic'] = mic;
     h.names['gift'] = () => _openGift(room);
@@ -410,6 +418,7 @@ extension _RoomScreens on _DesignPageState {
         items: [
           FigmaItem(
             seed: _s(owner['name']),
+            avatarUrl: _mediaUrl(_s(owner['avatar_media_id'])),
             texts: [
               _s(owner['name']),
               '${_handle(owner)} · ${_s(room['title'])}',
@@ -459,6 +468,9 @@ extension _RoomScreens on _DesignPageState {
           for (final m in messages.reversed.take(5).toList().reversed)
             FigmaItem(
               seed: m['system'] == true ? null : _s(_asMap(m['user'])['name']),
+              avatarUrl: m['system'] == true
+                  ? null
+                  : _mediaUrl(_s(_asMap(m['user'])['avatar_media_id'])),
               texts: [
                 m['system'] == true
                     ? 'Yayın'

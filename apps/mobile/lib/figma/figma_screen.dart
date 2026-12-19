@@ -14,6 +14,7 @@ class FigmaScreen extends StatefulWidget {
     this.footer,
     this.notice,
     this.showBottomBar = true,
+    this.showBrand = false,
     this.stickKey,
     super.key,
   });
@@ -29,6 +30,9 @@ class FigmaScreen extends StatefulWidget {
 
   /// Shell tabs hide the exported bottom bar in favour of the app navigation.
   final bool showBottomBar;
+
+  /// Branding is limited to settings screens.
+  final bool showBrand;
 
   /// When this value changes the body scrolls to its end (chat).
   final Object? stickKey;
@@ -77,10 +81,10 @@ class _FigmaScreenState extends State<FigmaScreen> {
 
   Widget _layout(BuildContext context, FigmaNode root) {
     final hooks = widget.hooks;
-    final barBuilder = FigmaBuilder(hooks);
-    final builder = FigmaBuilder(
+    final barBuilder = FigmaBuilder(
       FigmaHooks(
         onLabel: hooks.onLabel,
+        onName: hooks.onName,
         onId: hooks.onId,
         inputs: hooks.inputs,
         textOverrides: hooks.textOverrides,
@@ -91,6 +95,24 @@ class _FigmaScreenState extends State<FigmaScreen> {
         hideIds: hooks.hideIds,
         dimIds: hooks.dimIds,
         restyle: hooks.restyle,
+        showBrand: widget.showBrand,
+      ),
+    );
+    final builder = FigmaBuilder(
+      FigmaHooks(
+        onLabel: hooks.onLabel,
+        onName: hooks.onName,
+        onId: hooks.onId,
+        inputs: hooks.inputs,
+        textOverrides: hooks.textOverrides,
+        replace: hooks.replace,
+        lists: hooks.lists,
+        textById: hooks.textById,
+        inputsById: hooks.inputsById,
+        hideIds: hooks.hideIds,
+        dimIds: hooks.dimIds,
+        restyle: hooks.restyle,
+        showBrand: widget.showBrand,
       ),
     );
     FigmaNode? top, body, bottom;
