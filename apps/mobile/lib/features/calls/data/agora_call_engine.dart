@@ -9,6 +9,7 @@ import 'call_engine.dart';
 class AgoraCallEngine implements CallEngine {
   final _state = ValueNotifier(const MediaState());
   RtcEngine? _engine;
+  RtcEngineEventHandler? _handler;
   String? _channel;
   final _peers = <int, RemotePeer>{};
 
@@ -28,49 +29,75 @@ class AgoraCallEngine implements CallEngine {
     if (appId == null || token == null || uid == null) {
       throw StateError('Agora credentials missing');
     }
-    final engine = createAgoraRtcEngine();
+
+    // One long-lived engine for the whole app: a fresh initialize + release on
+    // every join is slow and was leaving the SDK unusable on the second join.
+    final engine = await _SharedAgora.acquire(appId);
     _engine = engine;
     _channel = credentials.channel;
-    await engine.initialize(
-      RtcEngineContext(
-        appId: appId,
-        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-      ),
-    );
-    engine.registerEventHandler(
-      RtcEngineEventHandler(
-        onJoinChannelSuccess: (connection, elapsed) {
+    _state.value = MediaState(canPublish: publish);
+
+    final handler = RtcEngineEventHandler(
+      onJoinChannelSuccess: (connection, elapsed) {
+        _state.value = _state.value.copyWith(
+          connected: true,
+          micOn: publish,
+          cameraOn: publish && mode.hasVideo,
+          canPublish: publish,
+        );
+      },
+      onRejoinChannelSuccess: (connection, elapsed) {
+        _state.value = _state.value.copyWith(connected: true);
+      },
+      onConnectionStateChanged: (connection, state, reason) {
+        if (state == ConnectionStateType.connectionStateConnected) {
           _state.value = _state.value.copyWith(connected: true);
-        },
-        onUserJoined: (connection, remoteUid, elapsed) {
-          _peers[remoteUid] = RemotePeer(
-            id: '$remoteUid',
-            name: 'Katılımcı $remoteUid',
-          );
-          _publishPeers();
-        },
-        onUserOffline: (connection, remoteUid, reason) {
-          _peers.remove(remoteUid);
-          _publishPeers();
-        },
-        onRemoteVideoStateChanged:
-            (connection, remoteUid, state, reason, elapsed) {
-              final peer = _peers[remoteUid];
-              if (peer == null) return;
-              _peers[remoteUid] = RemotePeer(
-                id: peer.id,
-                name: peer.name,
-                hasAudio: peer.hasAudio,
-                hasVideo: state == RemoteVideoState.remoteVideoStateDecoding,
-              );
-              _publishPeers();
-            },
-        onError: (code, message) {
-          _state.value = _state.value.copyWith(error: 'agora:$code');
-        },
-      ),
+        } else if (state == ConnectionStateType.connectionStateFailed ||
+            state == ConnectionStateType.connectionStateDisconnected) {
+          _state.value = _state.value.copyWith(connected: false);
+        }
+      },
+      onUserJoined: (connection, remoteUid, elapsed) {
+        _peers[remoteUid] = RemotePeer(
+          id: '$remoteUid',
+          name: 'Katılımcı $remoteUid',
+        );
+        _publishPeers();
+      },
+      onUserOffline: (connection, remoteUid, reason) {
+        _peers.remove(remoteUid);
+        _publishPeers();
+      },
+      onRemoteVideoStateChanged:
+          (connection, remoteUid, state, reason, elapsed) {
+            final peer = _peers[remoteUid];
+            if (peer == null) return;
+            _peers[remoteUid] = RemotePeer(
+              id: peer.id,
+              name: peer.name,
+              hasAudio: peer.hasAudio,
+              hasVideo: state == RemoteVideoState.remoteVideoStateDecoding,
+            );
+            _publishPeers();
+          },
+      onError: (code, message) {
+        _state.value = _state.value.copyWith(error: 'agora:$code');
+      },
     );
-    await engine.enableAudio();
+    _handler = handler;
+    engine.registerEventHandler(handler);
+
+    // A previous leave that timed out can still hold the engine in a channel;
+    // joining again would return -17 until that channel is released.
+    if (_SharedAgora.joined) {
+      try {
+        await engine.leaveChannel();
+      } on Object {
+        // The engine already left or is shutting down.
+      }
+      _SharedAgora.joined = false;
+    }
+
     if (mode.hasVideo) {
       await engine.enableVideo();
       if (publish) await engine.startPreview();
@@ -90,11 +117,7 @@ class AgoraCallEngine implements CallEngine {
         autoSubscribeVideo: mode.hasVideo,
       ),
     );
-    _state.value = _state.value.copyWith(
-      micOn: publish,
-      cameraOn: publish && mode.hasVideo,
-      canPublish: publish,
-    );
+    _SharedAgora.joined = true;
   }
 
   void _publishPeers() {
@@ -119,7 +142,10 @@ class AgoraCallEngine implements CallEngine {
   @override
   Future<void> leave() async {
     final engine = _engine;
+    final handler = _handler;
     _engine = null;
+    _handler = null;
+    _channel = null;
     _peers.clear();
     _state.value = const MediaState();
     if (engine == null) return;
@@ -131,9 +157,11 @@ class AgoraCallEngine implements CallEngine {
     try {
       await engine.leaveChannel();
     } on Object {
-      // Release below still frees the engine.
+      // Releasing the channel below still clears the session state.
+    } finally {
+      if (handler != null) engine.unregisterEventHandler(handler);
+      _SharedAgora.joined = false;
     }
-    await engine.release();
   }
 
   @override
@@ -160,5 +188,55 @@ class AgoraCallEngine implements CallEngine {
         connection: RtcConnection(channelId: channel),
       ),
     );
+  }
+}
+
+/// Keeps one initialized Agora engine for the app lifetime.
+class _SharedAgora {
+  static RtcEngine? _engine;
+  static String? _appId;
+  static Future<RtcEngine>? _pending;
+  static bool joined = false;
+
+  static Future<RtcEngine> acquire(String appId) {
+    final engine = _engine;
+    if (engine != null && _appId == appId) return Future.value(engine);
+    final pending = _pending;
+    if (pending != null) return pending;
+    final future = _create(appId);
+    _pending = future;
+    return future.whenComplete(() {
+      _pending = null;
+    });
+  }
+
+  static Future<RtcEngine> _create(String appId) async {
+    final old = _engine;
+    _engine = null;
+    _appId = null;
+    joined = false;
+    if (old != null) {
+      try {
+        await old.leaveChannel();
+      } on Object {
+        // The old session is already gone.
+      }
+      try {
+        await old.release();
+      } on Object {
+        // Nothing else to free.
+      }
+    }
+    final engine = createAgoraRtcEngine();
+    await engine.initialize(
+      RtcEngineContext(
+        appId: appId,
+        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+      ),
+    );
+    await engine.enableAudio();
+    _engine = engine;
+    _appId = appId;
+    return engine;
   }
 }

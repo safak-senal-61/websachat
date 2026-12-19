@@ -13,8 +13,10 @@ extension _RoomScreens on _DesignPageState {
     try {
       if (st.isHost && _roomId != null) {
         await _api.call('room_close', {'room_id': _roomId});
-      } else {
-        await _api.call('room_leave');
+      } else if (_roomId != null) {
+        // Leave this specific room; without the id the server cannot clear the
+        // membership and the user stays visible/listable after leaving.
+        await _api.call('room_leave', {'room_id': _roomId});
       }
     } on Object {
       // The room may already be closed.
@@ -103,6 +105,11 @@ extension _RoomScreens on _DesignPageState {
     final room = _asMap(poll['room']);
     final members = [for (final m in _asList(poll['members'])) _asMap(m)];
     final messages = [for (final m in _asList(poll['messages'])) _asMap(m)];
+    final myId = _s(_qm('me')['id']);
+    String? myRole;
+    for (final m in members) {
+      if (_s(_asMap(m['user'])['id']) == myId) myRole = _s(m['role']);
+    }
     _lastCount = messages.length;
     _watchClosed(poll);
     final call = ref.watch(callControllerProvider);
@@ -195,7 +202,17 @@ extension _RoomScreens on _DesignPageState {
       await ref.read(callControllerProvider.notifier).toggleMic();
       if (mounted) _set(() {});
     }
-    void hand() => _act('room_hand', {'room_id': _roomId});
+    void hand() {
+      // The server only accepts raise-hand from active listeners; asking as
+      // host/speaker used to surface the misleading "Odada değilsin." error.
+      if (myRole != 'listener') {
+        _showNotice(
+          myRole == null ? 'Önce odaya katılmalısın.' : 'Zaten sahnedesin.',
+        );
+        return;
+      }
+      _act('room_hand', {'room_id': _roomId});
+    }
     h.labels['Mikrofon kapalı'] = mic;
     h.labels['Mikrofon açık'] = mic;
     h.labels['El kaldır'] = hand;

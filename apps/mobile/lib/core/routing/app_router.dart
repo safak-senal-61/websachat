@@ -104,6 +104,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                   showBottomBar: false,
                   key: ValueKey('s05\${state.uri}'),
                 ),
+                routes: [
+                  // Rooms stay inside the shell so the floating navigation is
+                  // the only bottom bar. The old design bar must not stack on
+                  // top of it when the search button opens rooms.
+                  GoRoute(
+                    path: 'rooms',
+                    builder: (_, state) => DesignPage(
+                      's06',
+                      params: state.uri.queryParameters,
+                      showBottomBar: false,
+                      key: ValueKey('s06\${state.uri}'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -135,14 +149,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: '/rooms',
-        builder: (_, state) => DesignPage(
-          's06',
-          params: state.uri.queryParameters,
-          key: ValueKey('s06\${state.uri}'),
-        ),
-      ),
+      // Older links keep working; rooms itself lives in the discover shell
+      // branch so it always uses the floating navigation.
+      GoRoute(path: '/rooms', redirect: (_, _) => '/discover/rooms'),
       GoRoute(
         path: '/room-view',
         builder: (_, state) => DesignPage(

@@ -29,7 +29,11 @@ extension _DiscoverScreens on _DesignPageState {
         final text = failureText(failure);
         if (text != null) {
           _showNotice(text);
-          await _api.call('room_leave').catchError((_) => null);
+          try {
+            await _api.call('room_leave', {'room_id': id});
+          } on Object {
+            // The membership was never created or is already gone.
+          }
           ctrl.reset();
           return;
         }

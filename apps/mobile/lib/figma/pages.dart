@@ -514,7 +514,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   Map<String, VoidCallback> get _tabs => {
     'Keşfet': () => context.go('/discover'),
-    'Odalar': () => context.go('/rooms'),
+    'Odalar': () => context.go('/discover/rooms'),
     'Akış': () => context.go('/feed'),
     'Mesajlar': () => context.go('/messages'),
     'Profil': () => context.go('/profile'),
@@ -528,7 +528,9 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     h.names.addAll({
       'back': _back,
       'bell': () => _push('/notifications'),
-      'search': () => _asset == 's19' ? _push('/friends') : _push('/rooms'),
+      'search': () => _asset == 's19'
+          ? _push('/friends')
+          : context.go('/discover/rooms'),
       'gear': () => _push('/settings'),
       'share': () => _copy(_share),
     });
