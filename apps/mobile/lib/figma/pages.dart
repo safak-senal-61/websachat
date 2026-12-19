@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app/app_api.dart';
 import '../core/auth/session_controller.dart';
+import '../core/network/api_client.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/inline_notice.dart';
 import '../features/calls/data/call_engine.dart';
@@ -15,6 +17,7 @@ import '../features/calls/domain/call_mode.dart';
 import '../features/calls/presentation/call_controller.dart';
 import '../features/calls/presentation/call_failure_text.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/social/data/media_uploader.dart';
 import 'figma_node.dart';
 import 'figma_screen.dart';
 import 'figma_view.dart';
@@ -96,8 +99,11 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   final _bio = TextEditingController();
   final _interestsText = TextEditingController();
   final _details = TextEditingController();
+  final _photoPicker = ImagePicker();
 
   bool _busy = false;
+  bool _postMediaBusy = false;
+  String? _postMediaId;
   String? _error;
   String? _notice;
   Timer? _poll;

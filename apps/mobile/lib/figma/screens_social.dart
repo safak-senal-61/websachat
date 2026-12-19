@@ -88,6 +88,55 @@ extension _SocialScreens on _DesignPageState {
 
   // ---- s17 new post -----------------------------------------------------------------
 
+  String _photoMimeType(XFile file) {
+    final type = file.mimeType?.trim().toLowerCase();
+    if (type != null && type.startsWith('image/')) return type;
+    final name = file.name.toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.heic') || name.endsWith('.heif')) return 'image/heic';
+    if (name.endsWith('.avif')) return 'image/avif';
+    return 'image/jpeg';
+  }
+
+  Future<void> _pickPostPhoto() async {
+    if (_postMediaBusy || _postMediaId != null) {
+      if (_postMediaId != null) _snack('Fotoğraf zaten eklendi.');
+      return;
+    }
+    XFile? picked;
+    try {
+      picked = await _photoPicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 85,
+      );
+    } on Object catch (e) {
+      _showNotice(e);
+      return;
+    }
+    if (picked == null || !mounted) return;
+    setState(() => _postMediaBusy = true);
+    _snack('Fotoğraf yükleniyor…');
+    try {
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) {
+        throw const ApiException(422, 'empty_photo', 'Seçilen fotoğraf boş.');
+      }
+      final mediaId = await ref
+          .read(mediaUploaderProvider)
+          .uploadPhoto(bytes: bytes, mimeType: _photoMimeType(picked));
+      if (!mounted) return;
+      setState(() => _postMediaId = mediaId);
+      _snack('Fotoğraf eklendi.');
+    } on Object catch (e) {
+      _showNotice(e);
+    } finally {
+      if (mounted) setState(() => _postMediaBusy = false);
+    }
+  }
+
   void _wirePostNew(_H h) {
     final me = _qm('me');
     h.overrides['Duru Yılmaz'] = _s(me['name'], 'Sen');
@@ -97,18 +146,25 @@ extension _SocialScreens on _DesignPageState {
       maxLines: 6,
     );
     h.hide.addAll(['2:1253', '2:1254']);
-    h.labels['Fotoğraf'] = () => _soon('Fotoğraf ekleme');
+    h.labels['Fotoğraf'] = _pickPostPhoto;
     h.labels['Video'] = () => _soon('Video ekleme');
     h.names['Ana eylem'] = () async {
-      final body = _compose.text.trim();
-      if (body.isEmpty) {
-        _showNotice('Önce bir şeyler yaz.');
+      if (_postMediaBusy) {
+        _showNotice('Fotoğraf yükleniyor, lütfen bekle.');
         return;
       }
-      final r = await _act('post_create', {
-        'body': body,
-      }, 'Gönderin paylaşıldı.');
-      if (r != null && mounted) context.go('/feed');
+      final body = _compose.text.trim();
+      if (body.isEmpty && _postMediaId == null) {
+        _showNotice('Önce bir şeyler yaz veya fotoğraf ekle.');
+        return;
+      }
+      final args = <String, dynamic>{'body': body};
+      if (_postMediaId != null) args['media_ids'] = [_postMediaId];
+      final r = await _act('post_create', args, 'Gönderin paylaşıldı.');
+      if (r != null && mounted) {
+        setState(() => _postMediaId = null);
+        context.go('/feed');
+      }
     };
   }
 

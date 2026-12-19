@@ -68,6 +68,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Görüntülü görüşme ve yayın için kameraya erişim gerekir.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Gönderiye fotoğraf eklemek için fotoğraf arşivine erişim gerekir.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sesli ve görüntülü görüşme için mikrofona erişim gerekir.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

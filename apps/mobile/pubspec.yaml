@@ -17,6 +17,7 @@ dependencies:
   agora_rtc_engine: ^6.6.4
   realtimekit_core: ^0.1.6
   permission_handler: ^13.1.1
+  image_picker: ^1.1.2
   flutter_svg: ^2.2.0
   flutter_floating_bottom_bar: 3.2.0
 dev_dependencies:

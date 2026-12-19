@@ -1,5 +1,5 @@
 //! Generic application RPC: `POST /v1/app/{fn}` runs `app_rpc(fn, uid, args)`
-//! in Postgres (see `services/api/migrations/0004_app.sql`).
+//! in Postgres (see `services/api/migrations/0004_app.sql` and 0005).
 
 use std::cell::Cell;
 
@@ -12,15 +12,16 @@ use crate::{
 };
 use websachat_core::error::ApiError;
 
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("../../api/migrations/0001_core_schema.sql"),
     include_str!("../../api/migrations/0002_calls.sql"),
     include_str!("../../api/migrations/0003_messaging.sql"),
     include_str!("../../api/migrations/0004_app.sql"),
+    include_str!("../../api/migrations/0005_post_media.sql"),
 ];
 
-/// Must match the comment placed on `app_rpc` at the end of 0004_app.sql.
-const SCHEMA_VERSION: &str = "v3";
+/// Must match the comment placed on `app_rpc` at the end of the latest migration.
+const SCHEMA_VERSION: &str = "v4";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };
@@ -165,8 +166,9 @@ mod tests {
 
     #[test]
     fn splits_migration_and_has_version() {
-        let statements = split_statements(MIGRATIONS[3]);
-        assert!(statements.len() > 10);
+        let statements = split_statements(MIGRATIONS.last().unwrap());
+        assert!(!statements.is_empty());
         assert!(statements.last().unwrap().contains(SCHEMA_VERSION));
+        assert!(split_statements(MIGRATIONS[3]).len() > 10);
     }
 }
