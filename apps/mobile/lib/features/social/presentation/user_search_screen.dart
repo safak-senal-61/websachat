@@ -214,14 +214,15 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                             : ref.watch(mediaUrlProvider(avatarId)).value;
                         final busy = _busyIds.contains(uid);
 
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: surface,
+                        return Material(
+                          color: surface,
+                          shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
+                            side: BorderSide(
                               color: Colors.white.withValues(alpha: 0.06),
                             ),
                           ),
+                          clipBehavior: Clip.antiAlias,
                           child: ListTile(
                             onTap: () => context.push('/profile?u=$uid'),
                             leading: Stack(

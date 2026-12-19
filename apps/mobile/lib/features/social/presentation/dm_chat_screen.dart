@@ -559,7 +559,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                               ),
                       ),
                     ),
-                composerBuilder: (_) => _buildComposer(surface, lime, bg),
+                composerBuilder: (_) => Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildComposer(surface, lime, bg),
+                ),
               ),
             ),
     );
