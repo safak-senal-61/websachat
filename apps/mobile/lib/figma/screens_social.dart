@@ -117,7 +117,7 @@ extension _SocialScreens on _DesignPageState {
       return;
     }
     if (picked == null || !mounted) return;
-    setState(() => _postMediaBusy = true);
+    _set(() => _postMediaBusy = true);
     _snack('Fotoğraf yükleniyor…');
     try {
       final bytes = await picked.readAsBytes();
@@ -128,12 +128,12 @@ extension _SocialScreens on _DesignPageState {
           .read(mediaUploaderProvider)
           .uploadPhoto(bytes: bytes, mimeType: _photoMimeType(picked));
       if (!mounted) return;
-      setState(() => _postMediaId = mediaId);
+      _set(() => _postMediaId = mediaId);
       _snack('Fotoğraf eklendi.');
     } on Object catch (e) {
       _showNotice(e);
     } finally {
-      if (mounted) setState(() => _postMediaBusy = false);
+      if (mounted) _set(() => _postMediaBusy = false);
     }
   }
 
@@ -162,7 +162,7 @@ extension _SocialScreens on _DesignPageState {
       if (_postMediaId != null) args['media_ids'] = [_postMediaId];
       final r = await _act('post_create', args, 'Gönderin paylaşıldı.');
       if (r != null && mounted) {
-        setState(() => _postMediaId = null);
+        _set(() => _postMediaId = null);
         context.go('/feed');
       }
     };
