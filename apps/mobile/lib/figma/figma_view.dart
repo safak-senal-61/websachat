@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../core/widgets/wordmark.dart';
 import 'figma_node.dart';
 
 /// A text input that replaces a placeholder text of the design.
@@ -229,6 +230,20 @@ class FigmaBuilder {
   }
 
   Widget _content(FigmaNode n) {
+    // The exported design still carries the old wave mark. Render the current
+    // app icon and wordmark instead, without touching generated screen data.
+    if (n.name == 'Yankı imzası') {
+      return Wordmark(fontSize: (n.h * .8).clamp(14, 24).toDouble());
+    }
+    if (n.name == 'Yankı işareti' || n.name == 'Alt imza') {
+      return Image.asset(
+        'assets/images/websachat_logo.png',
+        width: n.w,
+        height: n.h,
+        fit: BoxFit.contain,
+        semanticLabel: 'Websachat logosu',
+      );
+    }
     if (n.avatarSeed != null) return _avatar(n);
     switch (n.type) {
       case 'T':

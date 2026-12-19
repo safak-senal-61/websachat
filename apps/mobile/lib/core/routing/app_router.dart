@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
+import '../../features/navigation/app_shell.dart';
 import '../../figma/pages.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../auth/session_controller.dart';
@@ -76,13 +77,63 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: ValueKey('s04\${state.uri}'),
         ),
       ),
-      GoRoute(
-        path: '/discover',
-        builder: (_, state) => DesignPage(
-          's05',
-          params: state.uri.queryParameters,
-          key: ValueKey('s05\${state.uri}'),
-        ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/feed',
+                builder: (_, state) => DesignPage(
+                  's16',
+                  params: state.uri.queryParameters,
+                  showBottomBar: false,
+                  key: ValueKey('s16\${state.uri}'),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/discover',
+                builder: (_, state) => DesignPage(
+                  's05',
+                  params: state.uri.queryParameters,
+                  showBottomBar: false,
+                  key: ValueKey('s05\${state.uri}'),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/messages',
+                builder: (_, state) => DesignPage(
+                  's19',
+                  params: state.uri.queryParameters,
+                  showBottomBar: false,
+                  key: ValueKey('s19\${state.uri}'),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (_, state) => DesignPage(
+                  's25',
+                  params: state.uri.queryParameters,
+                  showBottomBar: state.uri.queryParameters['u'] != null,
+                  key: ValueKey('s25\${state.uri}'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/rooms',
@@ -165,14 +216,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/feed',
-        builder: (_, state) => DesignPage(
-          's16',
-          params: state.uri.queryParameters,
-          key: ValueKey('s16\${state.uri}'),
-        ),
-      ),
-      GoRoute(
         path: '/post-new',
         builder: (_, state) => DesignPage(
           's17',
@@ -186,14 +229,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           's18',
           params: state.uri.queryParameters,
           key: ValueKey('s18\${state.uri}'),
-        ),
-      ),
-      GoRoute(
-        path: '/messages',
-        builder: (_, state) => DesignPage(
-          's19',
-          params: state.uri.queryParameters,
-          key: ValueKey('s19\${state.uri}'),
         ),
       ),
       GoRoute(
@@ -234,14 +269,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           's24',
           params: state.uri.queryParameters,
           key: ValueKey('s24\${state.uri}'),
-        ),
-      ),
-      GoRoute(
-        path: '/profile',
-        builder: (_, state) => DesignPage(
-          's25',
-          params: state.uri.queryParameters,
-          key: ValueKey('s25\${state.uri}'),
         ),
       ),
       GoRoute(

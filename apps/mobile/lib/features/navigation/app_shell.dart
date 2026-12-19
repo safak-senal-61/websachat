@@ -18,7 +18,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_creating) return;
     setState(() => _creating = true);
     try {
-      await context.push('/create');
+      await context.push('/post-new');
     } finally {
       if (mounted) setState(() => _creating = false);
     }
@@ -27,6 +27,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.navigationShell;
+    // Another member's profile is a detail route with its own design bar.
+    if (GoRouterState.of(context).uri.queryParameters['u'] != null) {
+      return shell;
+    }
     final unread = ref.watch(unreadMessagesProvider);
     return PopScope<Object?>(
       canPop: shell.currentIndex == 0,

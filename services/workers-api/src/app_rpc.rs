@@ -12,13 +12,15 @@ use crate::{
 };
 use websachat_core::error::ApiError;
 
-const MIGRATIONS: [&str; 2] = [
+const MIGRATIONS: [&str; 4] = [
+    include_str!("../../api/migrations/0001_core_schema.sql"),
+    include_str!("../../api/migrations/0002_calls.sql"),
     include_str!("../../api/migrations/0003_messaging.sql"),
     include_str!("../../api/migrations/0004_app.sql"),
 ];
 
 /// Must match the comment placed on `app_rpc` at the end of 0004_app.sql.
-const SCHEMA_VERSION: &str = "v2";
+const SCHEMA_VERSION: &str = "v3";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };
@@ -160,7 +162,7 @@ mod tests {
 
     #[test]
     fn splits_migration_and_has_version() {
-        let statements = split_statements(MIGRATIONS[1]);
+        let statements = split_statements(MIGRATIONS[3]);
         assert!(statements.len() > 10);
         assert!(statements.last().unwrap().contains(SCHEMA_VERSION));
     }

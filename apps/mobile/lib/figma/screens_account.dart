@@ -81,7 +81,7 @@ extension _AccountScreens on _DesignPageState {
     h.names['back'] = () => context.go('/register');
     h.names['Ana eylem'] = () async {
       if (_picked.length < 3) {
-        _snack('En az üç konu seç.');
+        _showNotice('En az üç konu seç.');
         return;
       }
       final done = await _act('profile_update', {

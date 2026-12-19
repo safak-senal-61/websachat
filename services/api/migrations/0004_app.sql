@@ -126,7 +126,7 @@ create or replace function app_touch(uid uuid) returns void
 language plpgsql as $$
 begin
     insert into profiles (id, handle, display_name, last_seen_at)
-    values (uid, 'u' || substr(replace(uid::text, '-', ''), 1, 10), 'Yankı üyesi', now())
+    values (uid, 'u' || substr(replace(uid::text, '-', ''), 1, 10), 'Websachat üyesi', now())
     on conflict (id) do update set last_seen_at = now();
 end
 $$
@@ -827,4 +827,4 @@ end
 $$
 
 -- @@
-comment on function app_rpc(text, uuid, jsonb) is 'v2';
+comment on function app_rpc(text, uuid, jsonb) is 'v3';

@@ -236,7 +236,7 @@ extension _RoomScreens on _DesignPageState {
     if (_busy) return;
     final title = _title.text.trim();
     if (title.length < 2) {
-      _snack('Önce bir ad yaz.');
+      _showNotice('Önce bir ad yaz.');
       return;
     }
     _set(() => _busy = true);
@@ -250,7 +250,7 @@ extension _RoomScreens on _DesignPageState {
       final st = ref.read(callControllerProvider);
       final text = failureText(st.failure);
       if (text != null || st.room == null) {
-        _snack(text ?? 'Oda açılamadı.');
+        _showNotice(text ?? 'Oda açılamadı.');
         ctrl.reset();
         return;
       }
@@ -575,7 +575,7 @@ extension _RoomScreens on _DesignPageState {
     });
     h.names['Ana eylem'] = () async {
       if (to == null) {
-        _snack('Hediye için bir alıcı seç.');
+        _showNotice('Hediye için bir alıcı seç.');
         return;
       }
       final r = await _act('gift_send', {

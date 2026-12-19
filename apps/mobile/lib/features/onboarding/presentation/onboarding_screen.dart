@@ -208,7 +208,7 @@ class _AccountPage extends StatelessWidget {
         const _Kicker('01 / 02 · HESAP BİLGİLERİ'),
         const SizedBox(height: 8),
         Text(
-          'İlk yankını bırak.',
+          'İlk paylaşımını yap.',
           style: context.text.displaySmall?.copyWith(
             fontSize: 34,
             height: 1.12,

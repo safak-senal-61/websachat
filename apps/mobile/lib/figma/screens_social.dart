@@ -102,7 +102,7 @@ extension _SocialScreens on _DesignPageState {
     h.names['Ana eylem'] = () async {
       final body = _compose.text.trim();
       if (body.isEmpty) {
-        _snack('Önce bir şeyler yaz.');
+        _showNotice('Önce bir şeyler yaz.');
         return;
       }
       final r = await _act('post_create', {
@@ -346,13 +346,13 @@ extension _SocialScreens on _DesignPageState {
       final st = ref.read(callControllerProvider);
       final text = failureText(st.failure);
       if (text != null || st.room == null) {
-        _snack(text ?? 'Arama başlatılamadı.');
+        _showNotice(text ?? 'Arama başlatılamadı.');
         ctrl.reset();
         return;
       }
       final res = await ref.read(callInvitesProvider).ring(peerId, st.room!);
       if (res != RingResult.sent) {
-        _snack('Kişi şu an çevrimdışı olabilir, arama çalmadı.');
+        _showNotice('Kişi şu an çevrimdışı olabilir, arama çalmadı.');
       }
       if (mounted) _push('/room');
     } finally {

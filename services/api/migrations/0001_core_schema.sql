@@ -5,7 +5,8 @@
 --
 -- Target: empty Neon PostgreSQL database. This migration is applied once.
 
-create table profiles (
+-- @@
+create table if not exists profiles (
     id uuid primary key,
     handle text not null,
     display_name text not null,
@@ -19,9 +20,11 @@ create table profiles (
     constraint profiles_bio_length check (bio is null or char_length(bio) <= 300)
 );
 
-create unique index profiles_handle_key on profiles (handle);
+-- @@
+create unique index if not exists profiles_handle_key on profiles (handle);
 
-create table media_assets (
+-- @@
+create table if not exists media_assets (
     id uuid primary key default gen_random_uuid(),
     owner_id uuid not null references profiles (id) on delete cascade,
     provider text not null default 'r2',
@@ -48,10 +51,12 @@ create table media_assets (
     constraint media_assets_provider_key_unique unique (provider, storage_key)
 );
 
-create index media_assets_owner_created_idx
+-- @@
+create index if not exists media_assets_owner_created_idx
     on media_assets (owner_id, created_at desc);
 
-create table posts (
+-- @@
+create table if not exists posts (
     id uuid primary key default gen_random_uuid(),
     author_id uuid not null references profiles (id) on delete cascade,
     caption text,
@@ -64,14 +69,17 @@ create table posts (
     constraint posts_status_valid check (status in ('draft', 'published', 'removed'))
 );
 
-create index posts_author_created_idx
+-- @@
+create index if not exists posts_author_created_idx
     on posts (author_id, created_at desc);
 
-create index posts_public_feed_idx
+-- @@
+create index if not exists posts_public_feed_idx
     on posts (created_at desc)
     where status = 'published' and visibility = 'public';
 
-create table post_media (
+-- @@
+create table if not exists post_media (
     post_id uuid not null references posts (id) on delete cascade,
     media_id uuid not null references media_assets (id) on delete restrict,
     position smallint not null,
@@ -80,9 +88,11 @@ create table post_media (
     constraint post_media_media_unique unique (post_id, media_id)
 );
 
-create index post_media_media_idx on post_media (media_id);
+-- @@
+create index if not exists post_media_media_idx on post_media (media_id);
 
-create table comments (
+-- @@
+create table if not exists comments (
     id uuid primary key default gen_random_uuid(),
     post_id uuid not null references posts (id) on delete cascade,
     author_id uuid not null references profiles (id) on delete cascade,
@@ -95,33 +105,40 @@ create table comments (
     constraint comments_status_valid check (status in ('visible', 'hidden', 'removed'))
 );
 
-create index comments_post_created_idx
+-- @@
+create index if not exists comments_post_created_idx
     on comments (post_id, created_at);
 
-create index comments_author_created_idx
+-- @@
+create index if not exists comments_author_created_idx
     on comments (author_id, created_at desc);
 
-create table post_likes (
+-- @@
+create table if not exists post_likes (
     post_id uuid not null references posts (id) on delete cascade,
     user_id uuid not null references profiles (id) on delete cascade,
     created_at timestamptz not null default now(),
     primary key (post_id, user_id)
 );
 
-create index post_likes_user_created_idx
+-- @@
+create index if not exists post_likes_user_created_idx
     on post_likes (user_id, created_at desc);
 
-create table post_saves (
+-- @@
+create table if not exists post_saves (
     post_id uuid not null references posts (id) on delete cascade,
     user_id uuid not null references profiles (id) on delete cascade,
     created_at timestamptz not null default now(),
     primary key (post_id, user_id)
 );
 
-create index post_saves_user_created_idx
+-- @@
+create index if not exists post_saves_user_created_idx
     on post_saves (user_id, created_at desc);
 
-create table follows (
+-- @@
+create table if not exists follows (
     follower_id uuid not null references profiles (id) on delete cascade,
     following_id uuid not null references profiles (id) on delete cascade,
     created_at timestamptz not null default now(),
@@ -129,5 +146,6 @@ create table follows (
     constraint follows_not_self check (follower_id <> following_id)
 );
 
-create index follows_following_created_idx
+-- @@
+create index if not exists follows_following_created_idx
     on follows (following_id, created_at desc);

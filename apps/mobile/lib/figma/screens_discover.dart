@@ -10,7 +10,7 @@ extension _DiscoverScreens on _DesignPageState {
     final id = _s(room['id']);
     final code = RoomCode.tryParse(_s(room['channel']));
     if (code == null) {
-      _snack('Bu odanın ses bağlantısı hazır değil.');
+      _showNotice('Bu odanın ses bağlantısı hazır değil.');
       return;
     }
     _set(() => _busy = true);
@@ -28,7 +28,7 @@ extension _DiscoverScreens on _DesignPageState {
         final failure = ref.read(callControllerProvider).failure;
         final text = failureText(failure);
         if (text != null) {
-          _snack(text);
+          _showNotice(text);
           await _api.call('room_leave').catchError((_) => null);
           ctrl.reset();
           return;

@@ -12,6 +12,8 @@ class FigmaScreen extends StatefulWidget {
     this.asset, {
     this.hooks = const FigmaHooks(),
     this.footer,
+    this.notice,
+    this.showBottomBar = true,
     this.stickKey,
     super.key,
   });
@@ -19,8 +21,14 @@ class FigmaScreen extends StatefulWidget {
   final String asset;
   final FigmaHooks hooks;
 
-  /// Extra content shown under the scrolling body (errors, links).
+  /// Extra content shown under the scrolling body (links, actions).
   final Widget? footer;
+
+  /// Soft inline message shown above the screen content.
+  final Widget? notice;
+
+  /// Shell tabs hide the exported bottom bar in favour of the app navigation.
+  final bool showBottomBar;
 
   /// When this value changes the body scrolls to its end (chat).
   final Object? stickKey;
@@ -103,7 +111,7 @@ class _FigmaScreenState extends State<FigmaScreen> {
     });
     final topWidget = top == null ? null : barBuilder.build(strip(top));
     final bodyWidget = body == null ? null : builder.build(body);
-    final bottomWidget = bottom == null
+    final bottomWidget = bottom == null || !widget.showBottomBar
         ? null
         : barBuilder.build(strip(bottom));
     return Center(
@@ -122,7 +130,7 @@ class _FigmaScreenState extends State<FigmaScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [?bodyWidget, ?widget.footer],
+                  children: [?widget.notice, ?bodyWidget, ?widget.footer],
                 ),
               ),
             ),

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app/app_api.dart';
 import '../core/auth/session_controller.dart';
 import '../core/theme/theme_controller.dart';
+import '../core/widgets/inline_notice.dart';
 import '../features/calls/data/call_engine.dart';
 import '../features/calls/data/call_invites.dart';
 import '../features/calls/domain/call_mode.dart';
@@ -63,12 +64,20 @@ class _H {
 
 /// One page of the design (`assets/figma/<asset>.json`) wired to the app.
 class DesignPage extends ConsumerStatefulWidget {
-  const DesignPage(this.asset, {this.params = const {}, super.key});
+  const DesignPage(
+    this.asset, {
+    this.params = const {},
+    this.showBottomBar = true,
+    super.key,
+  });
 
   final String asset;
 
   /// Query parameters of the route (room id, user id, ...).
   final Map<String, String> params;
+
+  /// Shell tabs draw the floating navigation instead of the design bar.
+  final bool showBottomBar;
 
   @override
   ConsumerState<DesignPage> createState() => _DesignPageState();
@@ -90,6 +99,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   bool _busy = false;
   String? _error;
+  String? _notice;
   Timer? _poll;
   Timer? _debounce;
   String _query = '';
@@ -198,6 +208,12 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
+  void _showNotice(Object error) {
+    final text = error is String ? error : appErrorText(error);
+    if (!mounted || _notice == text) return;
+    setState(() => _notice = text);
+  }
+
   void _push(String path) => context.push(path);
 
   void _back() {
@@ -210,8 +226,16 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   void _soon(String what) => _snack('$what yakında.');
 
-  dynamic _q(String fn, [Map<String, dynamic> args = const {}]) =>
-      ref.watch(appQueryProvider(AppQuery(fn, args))).value;
+  dynamic _q(String fn, [Map<String, dynamic> args = const {}]) {
+    final result = ref.watch(appQueryProvider(AppQuery(fn, args)));
+    final error = result.error;
+    if (error != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showNotice(error);
+      });
+    }
+    return result.value;
+  }
 
   Map<String, dynamic> _qm(String fn, [Map<String, dynamic> args = const {}]) {
     final v = _q(fn, args);
@@ -229,13 +253,14 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     Map<String, dynamic> args = const {},
     String? ok,
   ]) async {
+    if (mounted) setState(() => _notice = null);
     try {
       final result = await _api.call(fn, args);
       ref.invalidate(appQueryProvider);
       if (ok != null) _snack(ok);
       return result ?? true;
     } on Object catch (e) {
-      _snack(appErrorText(e));
+      _showNotice(e);
       return null;
     }
   }
@@ -306,6 +331,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   Future<void> _signIn() async {
     if (_busy) return;
+    _notice = null;
     if (_email.text.trim().isEmpty || _password.text.isEmpty) {
       setState(() => _error = 'E-posta ve parola gerekli.');
       return;
@@ -331,6 +357,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   Future<void> _signUp() async {
     if (_busy) return;
+    _notice = null;
     final email = _email.text.trim();
     final password = _password.text;
     if (!email.contains('@')) {
@@ -382,8 +409,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   };
 
   bool get _isTab =>
-      const {'s05', 's06', 's11', 's16', 's19', 's25'}.contains(_asset) &&
-      (_asset != 's25' || _params['u'] == null);
+      const {'s05', 's06', 's11', 's16', 's19', 's25'}.contains(_asset);
 
   FigmaHooks _hooks() {
     final h = _H();
@@ -393,6 +419,14 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       'search': () => _asset == 's19' ? _push('/friends') : _push('/rooms'),
       'gear': () => _push('/settings'),
       'share': () => _copy(_share, 'Bağlantı kopyalandı.'),
+    });
+    h.overrides.addAll(const {
+      'YANKI’YA HOŞ GELDİN': 'WEBSACHAT’E HOŞ GELDİN',
+      'Yankı’ya katıl': 'Websachat’e katıl',
+      'İlk yankını bırak.': 'İlk paylaşımını yap.',
+      'YANKI ÜZERİNDEN': 'WEBSACHAT ÜZERİNDEN',
+      'Yankı’da nelere izin verildiğini öğren.':
+          'Websachat’te nelere izin verildiğini öğren.',
     });
     switch (_asset) {
       case 's01' || 's02' || 's03':
@@ -459,15 +493,6 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(
           children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: _pink, fontSize: 13),
-                ),
-              ),
             if (_busy) _spinner(),
             TextButton(
               onPressed: _busy
@@ -517,10 +542,13 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   @override
   Widget build(BuildContext context) {
     ref.watch(callControllerProvider);
+    final message = _error ?? _notice;
     final screen = FigmaScreen(
       _asset,
       hooks: _hooks(),
       footer: _footer(),
+      notice: message == null ? null : InlineNotice(message: message),
+      showBottomBar: widget.showBottomBar,
       stickKey: _stick,
     );
     if (_asset == 's07' || _asset == 's12') {
