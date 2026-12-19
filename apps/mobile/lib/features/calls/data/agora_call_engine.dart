@@ -168,7 +168,11 @@ class AgoraCallEngine implements CallEngine {
       smooth: 3,
       reportVad: true,
     );
-    await engine.setEnableSpeakerphone(true);
+    try {
+      await engine.setDefaultAudioRouteToSpeakerphone(true);
+    } on Object {
+      // Non-fatal: speaker route can also be applied after joining.
+    }
     if (mode.hasVideo) {
       await engine.enableVideo();
       if (publish) await engine.startPreview();
@@ -192,6 +196,11 @@ class AgoraCallEngine implements CallEngine {
     );
     _SharedAgora.joined = true;
     await joined.future.timeout(const Duration(seconds: 8));
+    try {
+      await engine.setEnableSpeakerphone(true);
+    } on Object {
+      // Non-fatal if device audio route is already active.
+    }
   }
 
   void _publishPeers() {
