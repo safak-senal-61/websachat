@@ -70,6 +70,118 @@ extension _DiscoverScreens on _DesignPageState {
   // ---- s05 discover ---------------------------------------------------------
 
   void _wireDiscover(_H h) {
+    h.hide.add('2:521');
+    h.replace['2:2272'] = (n) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconButton.filledTonal(
+              tooltip: 'Ara',
+              onPressed: () => _set(() {
+                _discoverSearchOpen = !_discoverSearchOpen;
+                if (!_discoverSearchOpen && _search.text.isNotEmpty) {
+                  _search.clear();
+                  _query = '';
+                }
+              }),
+              icon: Icon(
+                _discoverSearchOpen ? Icons.close_rounded : Icons.search_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                child: _discoverSearchOpen
+                    ? TextField(
+                        controller: _search,
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          hintText: 'Oda veya kişi ara…',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                      )
+                    : const Text(
+                        'CANLI KEŞİF',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Frekansını bul.',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 4),
+        const Text('Sohbete katıl, yeni insanlarla tanış.'),
+        const SizedBox(height: 12),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.96, end: 1.0),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutBack,
+          builder: (context, scale, child) =>
+              Transform.scale(scale: scale, child: child),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => _push('/match'),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0EA5E9), Color(0xFF6366F1)],
+                ),
+              ),
+              child: const Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Colors.white24,
+                    child: Icon(Icons.videocam_rounded, color: Colors.white),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Görüntülü Eşleş',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Kaydır, yeni insanlarla canlı görüntülü sohbet et',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.swipe_rounded, color: Colors.white),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
     final voice = _rooms('voice');
     final live = _rooms('live');
     final all = [...voice, ...live];

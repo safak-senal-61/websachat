@@ -19,6 +19,9 @@ dependencies:
   realtimekit_core_platform_interface: ^0.1.6
   permission_handler: ^13.1.1
   image_picker: ^1.1.2
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  path_provider: ^2.1.5
   flutter_svg: ^2.2.0
   flutter_floating_bottom_bar: 3.2.0
 dev_dependencies:

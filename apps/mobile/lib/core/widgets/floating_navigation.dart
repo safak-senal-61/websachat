@@ -76,14 +76,9 @@ class FloatingNavigation extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: BottomBarItems(
-              selectedIndex: selectedIndex >= 2 ? selectedIndex + 1 : selectedIndex,
+              selectedIndex: selectedIndex,
               onSelected: (index) {
-                if (index == 2) {
-                  onCreate?.call();
-                  return;
-                }
-                final mapped = index > 2 ? index - 1 : index;
-                if (mapped != selectedIndex) onSelected(mapped);
+                if (index != selectedIndex) onSelected(index);
               },
               indicator: BottomBarIndicator.none(),
               children: [
@@ -98,25 +93,11 @@ class FloatingNavigation extends StatelessWidget {
                     semanticLabel: 'Yeni içerik',
                   ),
                 ),
-                BottomBarItem(
-                  key: const Key('nav-create'),
-                  icon: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.add_rounded,
-                      size: 28,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                  ),
-                  label: const SizedBox.shrink(),
-                  semanticLabel: 'Gönderi oluştur',
-                  tooltip: 'Gönderi oluştur',
+                _item(
+                  'users',
+                  'Kişiler',
+                  Icons.person_search_outlined,
+                  Icons.person_search_rounded,
                 ),
                 _item(
                   'messages',

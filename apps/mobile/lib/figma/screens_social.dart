@@ -747,7 +747,13 @@ extension _SocialScreens on _DesignPageState {
             FigmaItem(
               seed: _s(peer['name']),
               variant: m['mine'] == true ? 1 : 0,
-              texts: [_s(m['body']), _clock(m['created_at'])],
+              texts: [
+                m['kind'] == 'audio' ? '🎤 Sesli mesaj (Dinlemek için dokun)' : _s(m['body']),
+                _clock(m['created_at']),
+              ],
+              onTap: m['kind'] == 'audio' && _s(m['media_id']).isNotEmpty
+                  ? () => _playVoiceMessage(_s(m['media_id']))
+                  : null,
             ),
         ],
       ),
@@ -768,13 +774,139 @@ extension _SocialScreens on _DesignPageState {
       }
     }
 
-    h.inputs['Mesaj yaz…'] = FigmaInput(_chat, onSubmit: send);
-    h.names['Gönder'] = send;
+    h.replace['2:1406'] = (n) => Container(
+      width: n.w,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Emoji',
+            icon: const Icon(Icons.emoji_emotions_outlined, size: 22),
+            onPressed: _openEmojiPicker,
+          ),
+          IconButton(
+            tooltip: _recordingVoice ? 'Kaydı durdur ve gönder' : 'Sesli mesaj',
+            icon: Icon(
+              _recordingVoice ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+              color: _recordingVoice ? Colors.redAccent : null,
+              size: 22,
+            ),
+            onPressed: cid == null
+                ? null
+                : () => _toggleVoiceRecord(cid, _s(peer['id'])),
+          ),
+          Expanded(
+            child: TextField(
+              controller: _chat,
+              onSubmitted: (_) => send(),
+              decoration: const InputDecoration(
+                hintText: 'Mesaj yaz…',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Gönder',
+            icon: const Icon(Icons.send_rounded, size: 22),
+            onPressed: send,
+          ),
+        ],
+      ),
+    );
     h.names['back'] = () {
       ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
       ref.invalidate(appQueryProvider(AppQuery('dm_list')));
       context.go('/messages');
     };
+  }
+
+  Future<void> _openEmojiPicker() async {
+    const emojis = ['😀', '😂', '😍', '🔥', '❤️', '👏', '🎉', '🙌', '😭', '😎', '🥳', '👍'];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final e in emojis)
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    _chat.text = '${_chat.text}$e';
+                    Navigator.pop(ctx);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(e, style: const TextStyle(fontSize: 28)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleVoiceRecord(String cid, String peerId) async {
+    final recorder = _voiceRecorder ??= AudioRecorder();
+    if (!_recordingVoice) {
+      final hasPerm = await recorder.hasPermission();
+      if (!hasPerm) {
+        _showNotice('Sesli mesaj için mikrofon izni gerekli.');
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      if (mounted) _set(() => _recordingVoice = true);
+      return;
+    }
+
+    final filePath = await recorder.stop();
+    if (mounted) _set(() => _recordingVoice = false);
+    if (filePath == null || filePath.isEmpty) return;
+    try {
+      final bytes = await File(filePath).readAsBytes();
+      if (bytes.isEmpty) return;
+      final mediaId = await ref
+          .read(mediaUploaderProvider)
+          .uploadPhoto(bytes: bytes, mimeType: 'audio/mp4');
+      final res = await _act('dm_send', {
+        'conversation_id': cid,
+        'kind': 'audio',
+        'media_id': mediaId,
+        'body': '🎤 Sesli mesaj',
+      });
+      if (res != null && peerId.isNotEmpty) {
+        ref.read(realtimeClientProvider).send(peerId, {
+          'kind': 'dm_notify',
+          'conversation_id': cid,
+        });
+      }
+    } on Object catch (e) {
+      _showNotice(e);
+    }
+  }
+
+  Future<void> _playVoiceMessage(String mediaId) async {
+    try {
+      final url = await ref.read(mediaUrlProvider(mediaId).future);
+      final player = _voicePlayer ??= AudioPlayer();
+      await player.stop();
+      await player.play(UrlSource(url));
+    } on Object catch (e) {
+      _showNotice(e);
+    }
   }
 
   Future<void> _startCall(String peerId, CallMode mode) async {

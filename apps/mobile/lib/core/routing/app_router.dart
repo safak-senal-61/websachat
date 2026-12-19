@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
+import '../../features/calls/presentation/video_match_screen.dart';
 import '../../features/navigation/app_shell.dart';
+import '../../features/social/presentation/user_search_screen.dart';
 import '../../figma/pages.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../auth/session_controller.dart';
@@ -124,6 +126,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/users',
+                builder: (_, _) => const UserSearchScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/messages',
                 builder: (_, state) => DesignPage(
                   's19',
@@ -152,6 +162,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Older links keep working; rooms itself lives in the discover shell
       // branch so it always uses the floating navigation.
       GoRoute(path: '/rooms', redirect: (_, _) => '/discover/rooms'),
+      GoRoute(
+        path: '/match',
+        builder: (_, _) => const VideoMatchScreen(),
+      ),
       GoRoute(
         path: '/room-view',
         builder: (_, state) => DesignPage(

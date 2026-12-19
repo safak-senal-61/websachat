@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 import '../core/app/app_api.dart';
 import '../core/config/api_config.dart';
@@ -132,6 +136,10 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   bool _leaving = false;
   bool _roleSyncing = false;
   bool _prefilled = false;
+  bool _discoverSearchOpen = false;
+  bool _recordingVoice = false;
+  AudioRecorder? _voiceRecorder;
+  AudioPlayer? _voicePlayer;
   int _lastCount = 0;
 
   // Selections.
@@ -194,6 +202,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   void dispose() {
     _poll?.cancel();
     _debounce?.cancel();
+    _voiceRecorder?.dispose();
+    _voicePlayer?.dispose();
     for (final c in [
       _email,
       _password,

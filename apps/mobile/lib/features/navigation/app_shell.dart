@@ -17,7 +17,6 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  bool _creating = false;
   StreamSubscription<RealtimeMessage>? _rtSub;
 
   @override
@@ -44,16 +43,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.dispose();
   }
 
-  Future<void> _create() async {
-    if (_creating) return;
-    setState(() => _creating = true);
-    try {
-      await context.push('/post-new');
-    } finally {
-      if (mounted) setState(() => _creating = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final shell = widget.navigationShell;
@@ -72,7 +61,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           body: shell,
           selectedIndex: shell.currentIndex,
           onSelected: (index) => shell.goBranch(index),
-          onCreate: _creating ? null : _create,
+          onCreate: null,
           unreadCount: unread,
         ),
       ),
