@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart' show MaterialPage;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,6 +46,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!complete && !open.contains(location)) return '/onboarding';
       if (complete && !loggedIn && !open.contains(location)) return '/login';
       if (loggedIn && location == '/onboarding') return '/discover';
+      if (location == '/profile' &&
+          state.uri.queryParameters.containsKey('u')) {
+        final u = Uri.encodeQueryComponent(state.uri.queryParameters['u']!);
+        return '/user?u=$u';
+      }
       return null;
     },
     routes: [
@@ -256,10 +262,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/user',
+        pageBuilder: (_, state) => MaterialPage(
+          key: ValueKey(
+            'user:${state.uri.queryParameters['u'] ?? ''}:${state.pageKey.value}',
+          ),
+          child: DesignPage(
+            's25',
+            params: state.uri.queryParameters,
+            showBottomBar: true,
+            key: ValueKey('s25:${state.uri}:${state.pageKey.value}'),
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/chat',
-        builder: (_, state) => DmChatScreen(
-          conversationId: state.uri.queryParameters['c'] ?? '',
-          key: ValueKey('chat:${state.uri.queryParameters['c'] ?? ''}'),
+        pageBuilder: (_, state) => MaterialPage(
+          key: ValueKey(
+            'chat:${state.uri.queryParameters['c'] ?? ''}:${state.pageKey.value}',
+          ),
+          child: DmChatScreen(
+            conversationId: state.uri.queryParameters['c'] ?? '',
+            key: ValueKey(
+              'chat:${state.uri.queryParameters['c'] ?? ''}:${state.pageKey.value}',
+            ),
+          ),
         ),
       ),
       GoRoute(
