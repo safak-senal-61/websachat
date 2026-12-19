@@ -30,7 +30,11 @@ class RealtimeKitCallEngine implements CallEngine {
   }) async {
     final token = credentials.rtkAuthToken;
     if (token == null) throw StateError('RealtimeKit credentials missing');
-    final client = RealtimekitClient();
+    // The native SDK behind RealtimekitClient is an app-wide singleton. A
+    // second instance never delivers onMeetingInitCompleted again (measured on
+    // a device: init hangs until the Dart timeout, ~12 s), so every rejoin
+    // fails. Always reuse the one client and re-init it instead.
+    final client = _SharedRtk.acquire();
     _client = client;
     final joined = Completer<void>();
     _joined = joined;
@@ -43,6 +47,7 @@ class RealtimeKitCallEngine implements CallEngine {
 
     final ready = Completer<void>();
     _initDone = ready;
+    _log('init started');
     client.init(
       RtkMeetingInfo(
         authToken: token,
@@ -53,8 +58,10 @@ class RealtimeKitCallEngine implements CallEngine {
       ),
     );
     await ready.future.timeout(const Duration(seconds: 12));
+    _log('init completed, joining room');
     client.joinRoom();
     await joined.future.timeout(const Duration(seconds: 12));
+    _log('joined room');
     _state.value = _state.value.copyWith(
       connected: true,
       micOn: publish,
@@ -147,7 +154,10 @@ class RealtimeKitCallEngine implements CallEngine {
       if (peersListener != null) {
         client.removeParticipantsEventListener(peersListener);
       }
-      client.cleanAllNativeListeners();
+      // cleanAllNativeListeners() is deliberately NOT called: it tears down
+      // the native event plumbing of the shared singleton, and a later init
+      // then never reports completion (the measured rejoin failure). Removing
+      // only this session's listeners above keeps rejoin working.
     } on Object {
       // Listeners are already gone.
     }
@@ -164,6 +174,20 @@ class RealtimeKitCallEngine implements CallEngine {
     if (participant == null) return const SizedBox.shrink();
     return VideoView(meetingParticipant: participant);
   }
+}
+
+/// Keeps one RealtimekitClient for the app lifetime. The native SDK it wraps
+/// is a singleton; recreating the Dart wrapper breaks rejoin.
+class _SharedRtk {
+  static RealtimekitClient? _client;
+
+  static RealtimekitClient acquire() => _client ??= RealtimekitClient();
+}
+
+/// Logcat marker for phase transitions; compiled out of release builds.
+void _log(String message) {
+  if (!kDebugMode && !kProfileMode) return;
+  debugPrint('rtk-engine: $message');
 }
 
 class _RoomListener extends RtkMeetingRoomEventListener {
