@@ -86,6 +86,17 @@ extension _RoomScreens on _DesignPageState {
                   },
                 ),
             ListTile(
+              title: const Text('Odadan çıkar'),
+              textColor: Theme.of(ctx).colorScheme.error,
+              onTap: () {
+                Navigator.pop(ctx);
+                _act('room_kick', {
+                  'room_id': _roomId,
+                  'user_id': user['id'],
+                });
+              },
+            ),
+            ListTile(
               title: const Text('Profili aç'),
               onTap: () {
                 Navigator.pop(ctx);
