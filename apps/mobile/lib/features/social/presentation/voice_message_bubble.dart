@@ -130,12 +130,6 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
     }
   }
 
-  String _fmt(Duration d) {
-    final m = d.inMinutes.toString();
-    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
   @override
   Widget build(BuildContext context) {
     const lime = Color(0xFFD8FF76);
@@ -221,15 +215,6 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
                         ],
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${_fmt(_position > Duration.zero ? _position : _total)} / ${_fmt(_total)}',
-                  style: TextStyle(
-                    color: fg.withValues(alpha: 0.72),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

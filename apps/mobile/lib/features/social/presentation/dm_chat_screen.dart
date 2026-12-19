@@ -31,11 +31,15 @@ class DmChatScreen extends ConsumerStatefulWidget {
   ConsumerState<DmChatScreen> createState() => _DmChatScreenState();
 }
 
-class _DmChatScreenState extends ConsumerState<DmChatScreen> {
+class _DmChatScreenState extends ConsumerState<DmChatScreen>
+    with WidgetsBindingObserver {
   final InMemoryChatController _chatCtrl = InMemoryChatController();
   final TextEditingController _inputCtrl = TextEditingController();
+  final ScrollController _scrollCtrl = ScrollController();
+  final FocusNode _inputFocus = FocusNode();
   final ImagePicker _picker = ImagePicker();
   final AudioRecorder _recorder = AudioRecorder();
+  double _lastInset = 0;
 
   Timer? _pollTimer;
   Timer? _recordTimer;
@@ -58,6 +62,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _inputFocus.addListener(() {
+      if (_inputFocus.hasFocus) _scheduleScrollToBottom();
+    });
     _loadThread();
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (mounted) _loadThread(silent: true);
@@ -73,12 +81,41 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
   }
 
   @override
+  void didChangeMetrics() {
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    final inset = view?.viewInsets.bottom ?? 0;
+    if (inset > _lastInset) {
+      _scheduleScrollToBottom();
+    }
+    _lastInset = inset;
+  }
+
+  void _scheduleScrollToBottom() {
+    for (final ms in const [60, 220]) {
+      Future.delayed(Duration(milliseconds: ms), () {
+        if (!mounted || !_scrollCtrl.hasClients) return;
+        final max = _scrollCtrl.position.maxScrollExtent;
+        if (_scrollCtrl.offset < max - 2) {
+          _scrollCtrl.animateTo(
+            max,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     _recordTimer?.cancel();
     _rtSub?.cancel();
     _ampSub?.cancel();
     _recorder.dispose();
+    _inputFocus.dispose();
+    _scrollCtrl.dispose();
     _inputCtrl.dispose();
     _chatCtrl.dispose();
     super.dispose();
@@ -368,14 +405,22 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
     }
   }
 
-  void _onLongPressMessage(Message msg) {
-    final mine = msg.authorId == _myId;
+  void _startReply(Message msg) {
     final text = switch (msg) {
       TextMessage m => m.text,
       AudioMessage _ => '🎤 Sesli mesaj',
       ImageMessage _ => '📷 Fotoğraf',
       _ => 'Mesaj',
     };
+    setState(() {
+      _replyToId = msg.id;
+      _replyPreview = text;
+    });
+    _inputFocus.requestFocus();
+  }
+
+  void _onLongPressMessage(Message msg) {
+    final mine = msg.authorId == _myId;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF211E2D),
@@ -388,10 +433,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
               title: const Text('Yanıtla'),
               onTap: () {
                 Navigator.pop(ctx);
-                setState(() {
-                  _replyToId = msg.id;
-                  _replyPreview = text;
-                });
+                _startReply(msg);
               },
             ),
             if (msg is TextMessage)
@@ -681,6 +723,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                     onMessageLongPress: (_, msg, {required details, required index}) =>
                         _onLongPressMessage(msg),
                     builders: Builders(
+                      chatAnimatedListBuilder: (_, itemBuilder) =>
+                          ChatAnimatedList(
+                            scrollController: _scrollCtrl,
+                            itemBuilder: itemBuilder,
+                            bottomPadding: 12,
+                          ),
                       emptyChatListBuilder: (_) => const Center(
                         child: Text(
                           'Henüz mesaj yok. Merhaba de!',
@@ -701,6 +749,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                             time: msg.createdAt,
                             edited: msg.metadata?['edited'] == true,
                             isSentByMe: isSentByMe,
+                            onSwipeReply: () => _startReply(msg),
                             child: ChatMessage(
                               message: msg,
                               index: index,
@@ -952,7 +1001,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputCtrl,
+                        focusNode: _inputFocus,
                         textInputAction: TextInputAction.send,
+                        onTap: _scheduleScrollToBottom,
                         onSubmitted: _sendText,
                         decoration: const InputDecoration(
                           hintText: 'Mesaj yaz…',
@@ -1008,19 +1059,21 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
   }
 }
 
-/// Reveals the message timestamp smoothly when the user swipes horizontally.
+/// Swipe right reveals timestamp; swipe left triggers reply.
 class _SwipeTimestampWrapper extends StatefulWidget {
   const _SwipeTimestampWrapper({
     required this.child,
     required this.time,
     required this.edited,
     required this.isSentByMe,
+    required this.onSwipeReply,
   });
 
   final Widget child;
   final DateTime? time;
   final bool edited;
   final bool isSentByMe;
+  final VoidCallback onSwipeReply;
 
   @override
   State<_SwipeTimestampWrapper> createState() => _SwipeTimestampWrapperState();
@@ -1040,7 +1093,8 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
   @override
   Widget build(BuildContext context) {
     final label = _fmt(widget.time);
-    final showProgress = (_dx.abs() / 54).clamp(0.0, 1.0);
+    final timeProgress = (_dx / 54).clamp(0.0, 1.0);
+    final replyProgress = (-_dx / 44).clamp(0.0, 1.0);
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragUpdate: (d) {
@@ -1048,23 +1102,47 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
           _dx = (_dx + d.delta.dx).clamp(-68.0, 68.0);
         });
       },
-      onHorizontalDragEnd: (_) => setState(() => _dx = 0),
+      onHorizontalDragEnd: (_) {
+        if (_dx <= -44) {
+          HapticFeedback.selectionClick();
+          widget.onSwipeReply();
+        }
+        setState(() => _dx = 0);
+      },
       onHorizontalDragCancel: () => setState(() => _dx = 0),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (label.isNotEmpty && showProgress > 0.05)
+          if (label.isNotEmpty && timeProgress > 0.05)
             Positioned(
-              left: _dx > 0 ? 10 : null,
-              right: _dx < 0 ? 10 : null,
+              left: 12,
               child: Opacity(
-                opacity: showProgress,
+                opacity: timeProgress,
                 child: Text(
                   label,
                   style: const TextStyle(
                     color: Colors.white60,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          if (replyProgress > 0.05)
+            Positioned(
+              right: 12,
+              child: Opacity(
+                opacity: replyProgress,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8FF76).withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.reply_rounded,
+                    size: 16,
+                    color: Color(0xFFD8FF76),
                   ),
                 ),
               ),
