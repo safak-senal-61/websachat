@@ -892,7 +892,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
               // Right-side follow/heart & emoji reaction rail
               Positioned(
                 right: 12,
-                bottom: 245,
+                bottom: 295,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -963,12 +963,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_chatMessages.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 56),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxHeight: 140,
-                                ),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 140),
                               child: ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
@@ -1030,7 +1026,6 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 ),
                               ),
                             ),
-                          ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
