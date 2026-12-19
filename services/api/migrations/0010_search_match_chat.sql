@@ -1,13 +1,11 @@
--- Elasticsearch-style fuzzy user search (pg_trgm), Azar matchmaking candidates,
+-- Elasticsearch-style scored user search, Azar matchmaking candidates,
 -- and voice/media attachments in direct messages.
 
-create extension if not exists pg_trgm
+create index if not exists profiles_search_name_idx
+    on profiles (lower(display_name) text_pattern_ops)
 -- @@
-create index if not exists profiles_search_name_trgm_idx
-    on profiles using gin (display_name gin_trgm_ops)
--- @@
-create index if not exists profiles_search_handle_trgm_idx
-    on profiles using gin (handle gin_trgm_ops)
+create index if not exists profiles_search_handle_idx
+    on profiles (lower(handle) text_pattern_ops)
 -- @@
 alter table messages
     add column if not exists kind text not null default 'text'
@@ -30,18 +28,16 @@ language sql stable as $$
     from (
         select
             p.created_at,
-            (p.last_seen_at > now() - interval '3 minutes') as online,
+            coalesce(p.last_seen_at > now() - interval '3 minutes', false) as online,
             (
-                case when (select term from q) = '' then 0.0
-                     when lower(p.handle) = lower((select term from q)) then 10.0
-                     when lower(p.handle) like lower((select term from q)) || '%' then 5.0
-                     when lower(p.display_name) like lower((select term from q)) || '%' then 4.0
-                     else 0.0
+                case when (select term from q) = '' then 0
+                     when lower(p.handle) = lower((select term from q)) then 100
+                     when lower(p.handle) like lower((select term from q)) || '%' then 60
+                     when lower(p.display_name) like lower((select term from q)) || '%' then 50
+                     when lower(p.handle) like '%' || lower((select term from q)) || '%' then 30
+                     when lower(p.display_name) like '%' || lower((select term from q)) || '%' then 20
+                     else 0
                 end
-                + greatest(
-                    similarity(lower(p.display_name), lower((select term from q))),
-                    similarity(lower(p.handle), lower((select term from q)))
-                ) * 3.0
             ) as score,
             app_pcard(p.id) || jsonb_build_object(
                 'bio', coalesce(p.bio, ''),
@@ -57,8 +53,6 @@ language sql stable as $$
               (select term from q) = ''
               or lower(p.display_name) like '%' || lower((select term from q)) || '%'
               or lower(p.handle) like '%' || lower((select term from q)) || '%'
-              or similarity(lower(p.display_name), lower((select term from q))) > 0.15
-              or similarity(lower(p.handle), lower((select term from q))) > 0.15
           )
         order by score desc, online desc, p.last_seen_at desc nulls last
         limit least(greatest(coalesce((a ->> 'limit')::integer, 30), 1), 60)
@@ -72,7 +66,7 @@ language sql stable as $$
         select
             app_pcard(p.id) || jsonb_build_object(
                 'bio', coalesce(p.bio, ''),
-                'interests', coalesce(p.interests, '[]'::jsonb),
+                'interests', to_jsonb(coalesce(p.interests, '{}'::text[])),
                 'followed', exists (
                     select 1 from follows f where f.follower_id = uid and f.following_id = p.id
                 )
@@ -80,7 +74,7 @@ language sql stable as $$
         from profiles p
         where p.id <> uid
           and not app_is_blocked(uid, p.id)
-        order by (p.last_seen_at > now() - interval '3 minutes') desc,
+        order by coalesce(p.last_seen_at > now() - interval '3 minutes', false) desc,
                  p.last_seen_at desc nulls last,
                  random()
         limit 25
