@@ -54,7 +54,9 @@ class FigmaNode {
           FigmaNode(c as Map<String, dynamic>),
       ],
       tap = null,
-      avatarSeed = null;
+      avatarSeed = null,
+      imageUrl = null,
+      avatarUrl = null;
 
   final String id;
   final String name;
@@ -103,6 +105,8 @@ class FigmaNode {
     String? text,
     VoidCallback? tap,
     this.avatarSeed,
+    this.imageUrl,
+    this.avatarUrl,
     double? opacity,
     List<FigmaFill>? fills,
     Color? strokeColor,
@@ -143,13 +147,21 @@ class FigmaNode {
        dy = o.dy,
        rw = o.rw,
        rh = o.rh,
-       tap = tap ?? o.tap;
+       tap = tap ?? o.tap,
+       imageUrl = imageUrl ?? o.imageUrl,
+       avatarUrl = avatarUrl ?? o.avatarUrl;
 
   /// Tap attached to this node by a data list.
   final VoidCallback? tap;
 
   /// When set, the node renders as an initials avatar instead of its image.
   final String? avatarSeed;
+
+  /// Remote image used instead of the exported Figma image fill.
+  final String? imageUrl;
+
+  /// Remote avatar image used instead of initials for a portrait node.
+  final String? avatarUrl;
 
   bool get hasImage => fills.any((f) => f.kind == 'i');
 
@@ -205,8 +217,11 @@ class FigmaNode {
     VoidCallback? onTap,
     Map<String, VoidCallback> taps = const {},
     bool dropMedia = false,
+    List<String> imageUrls = const [],
+    String? avatarUrl,
   }) {
     var index = 0;
+    var imageIndex = 0;
     FigmaNode walk(FigmaNode n, bool root) {
       if (n.type == 'T') {
         final value = index < texts.length ? texts[index] : null;
@@ -219,6 +234,10 @@ class FigmaNode {
         );
       }
       final portrait = seed != null && n.name.contains('portre');
+      final isImage = n.type == 'R' && n.hasImage && !n.name.contains('portre');
+      final imageUrl = isImage && imageIndex < imageUrls.length
+          ? imageUrls[imageIndex++]
+          : null;
       final kids = <FigmaNode>[];
       if (!portrait) {
         for (final c in n.children) {
@@ -236,6 +255,8 @@ class FigmaNode {
         children: kids,
         tap: root ? onTap : taps[n.name],
         avatarSeed: portrait ? seed : null,
+        imageUrl: imageUrl,
+        avatarUrl: portrait ? avatarUrl : null,
       );
     }
 

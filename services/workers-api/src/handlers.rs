@@ -630,7 +630,13 @@ pub async fn media_url(ctx: &Ctx<'_>, media_id: Uuid) -> Result<Reply, ApiError>
                 where pm.media_id = m.id
                   and p.status = 'published'
                   and p.visibility = 'public'
-            ) as public_attached
+            ) as public_attached,
+            exists(
+                select 1
+                from profiles p
+                where p.avatar_media_id = m.id
+                  and not p.is_private
+            ) as avatar_public
         from media_assets m
         where m.id = $1::uuid
         "#,
@@ -642,7 +648,8 @@ pub async fn media_url(ctx: &Ctx<'_>, media_id: Uuid) -> Result<Reply, ApiError>
 
     let owner_id = row.uuid("owner_id").map_err(db_internal)?;
     let public_attached = row.bool("public_attached").map_err(db_internal)?;
-    if owner_id != user_id && !public_attached {
+    let avatar_public = row.bool("avatar_public").map_err(db_internal)?;
+    if owner_id != user_id && !public_attached && !avatar_public {
         return Err(ApiError::NotFound("Medya bulunamadı."));
     }
     if row.text("status").map_err(db_internal)? != "ready" {

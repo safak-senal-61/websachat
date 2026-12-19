@@ -16,14 +16,8 @@ extension _AccountScreens on _DesignPageState {
   void _wireAuth(_H h) {
     switch (_asset) {
       case 's01':
-        h.names['Ana eylem'] = () async {
-          await _completeOnboarding();
-          if (mounted) context.go('/register');
-        };
-        h.labels['Zaten bir hesabın var mı?*'] = () async {
-          await _completeOnboarding();
-          if (mounted) context.go('/login');
-        };
+        h.names['Ana eylem'] = () => context.go('/register');
+        h.labels['Zaten bir hesabın var mı?*'] = () => context.go('/login');
       case 's02':
         h.names['back'] = () => context.go('/onboarding');
         h.names['Ana eylem'] = _signIn;
@@ -39,11 +33,20 @@ extension _AccountScreens on _DesignPageState {
         h.labels['Şifremi unuttum'] = () => _push('/forgot-password');
         h.ids['2:2197'] = () => context.go('/register');
         h.labels['Google ile devam et'] = () =>
-            _snack('Google ile giriş henüz yok. E-posta ile giriş yap.');
+            _showNotice('Google ile giriş henüz yok. E-posta ile giriş yap.');
         h.labels['Telefon numarasıyla giriş'] = () =>
-            _snack('Telefonla giriş henüz yok. E-posta ile giriş yap.');
+            _showNotice('Telefonla giriş henüz yok. E-posta ile giriş yap.');
       case 's03':
-        h.names['back'] = () => context.go('/login');
+        h.names['back'] = () {
+          if (_registerStep == 1) {
+            _set(() {
+              _registerStep = 0;
+              _error = null;
+            });
+          } else {
+            context.go('/login');
+          }
+        };
         h.names['Ana eylem'] = _signUp;
         h.inputs['Adın ve soyadın'] = FigmaInput(_name);
         h.inputs['@kullaniciadi'] = FigmaInput(_username);
@@ -56,6 +59,22 @@ extension _AccountScreens on _DesignPageState {
           obscure: true,
           onSubmit: _signUp,
         );
+        final firstStep = _registerStep == 0;
+        h.textById['2:2199'] = firstStep
+            ? '01 / 02 · KULLANICI ADI'
+            : '02 / 02 · HESAP BİLGİLERİ';
+        h.textById['2:2200'] = firstStep
+            ? 'Kullanıcı adını seç.'
+            : 'Hesabını tamamla.';
+        h.textById['2:2201'] = firstStep
+            ? 'Bu adla bulunacaksın. Sonraki adımda hesabını tamamla.'
+            : 'Adın, e-postan ve parolanla hesabını oluştur.';
+        h.textById['2:487'] = firstStep ? 'Devam et' : 'Hesap oluştur';
+        if (firstStep) {
+          h.hide.addAll(['2:2203', '2:2213', '2:2219', '2:2225']);
+        } else {
+          h.hide.add('2:2209');
+        }
     }
   }
 
@@ -114,6 +133,7 @@ extension _AccountScreens on _DesignPageState {
             : [
                 FigmaItem(
                   seed: name,
+                  avatarUrl: _mediaUrl(_s(prof['avatar_media_id'])),
                   texts: [
                     name,
                     _handle(prof),
@@ -146,7 +166,7 @@ extension _AccountScreens on _DesignPageState {
             taps: self
                 ? {
                     'Profili düzenle': () => _push('/profile-edit'),
-                    'Paylaş': () => _copy(_share, 'Bağlantı kopyalandı.'),
+                    'Paylaş': () => _copy(_share),
                   }
                 : {
                     'Profili düzenle': () =>
@@ -271,7 +291,7 @@ extension _AccountScreens on _DesignPageState {
           TextButton(
             onPressed: () async {
               final r = await _act('block_toggle', {'user_id': uid});
-              if (r is Map && r['blocked'] == true) _snack('Engellendi.');
+              if (r is Map && r['blocked'] == true) _showNotice('Engellendi.');
             },
             child: Text(
               blocked ? 'Engeli kaldır' : 'Engelle',
@@ -286,6 +306,38 @@ extension _AccountScreens on _DesignPageState {
         ],
       ),
     );
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    if (_busy) return;
+    XFile? picked;
+    try {
+      picked = await _photoPicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+    } on Object catch (e) {
+      _showNotice(e);
+      return;
+    }
+    if (picked == null || !mounted) return;
+    _set(() => _busy = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) {
+        throw const ApiException(422, 'empty_photo', 'Seçilen fotoğraf boş.');
+      }
+      final mediaId = await ref
+          .read(mediaUploaderProvider)
+          .uploadPhoto(bytes: bytes, mimeType: _imageMimeType(picked));
+      await _act('profile_update', {'avatar_media_id': mediaId});
+    } on Object catch (e) {
+      _showNotice(e);
+    } finally {
+      if (mounted) _set(() => _busy = false);
+    }
   }
 
   void _wireProfileEdit(_H h) {
@@ -310,7 +362,8 @@ extension _AccountScreens on _DesignPageState {
         items: [
           FigmaItem(
             seed: _s(me['name'], '?'),
-            taps: {'Değiştir': () => _soon('Profil fotoğrafı yükleme')},
+            avatarUrl: _mediaUrl(_s(me['avatar_media_id'])),
+            taps: {'Değiştir': _pickProfilePhoto},
           ),
         ],
       ),
@@ -324,7 +377,7 @@ extension _AccountScreens on _DesignPageState {
           for (final t in _interestsText.text.split(','))
             if (t.trim().isNotEmpty) t.trim(),
         ],
-      }, 'Değişiklikler kaydedildi.');
+      });
       if (done != null) _back();
     };
   }
@@ -339,8 +392,8 @@ extension _AccountScreens on _DesignPageState {
     h.labels['Gizlilik ve güvenlik*'] = () => _push('/safety');
     h.labels['Bildirimler|*'] = () => _push('/notifications');
     h.labels['Yardım merkezi*'] = () => _push('/safety');
-    h.labels['Dil*'] = () => _snack('Şu anda yalnızca Türkçe var.');
-    h.labels['Görünüm*'] = () => _snack('Koyu tema kullanılıyor.');
+    h.labels['Dil*'] = () => _showNotice('Şu anda yalnızca Türkçe var.');
+    h.labels['Görünüm*'] = () => _showNotice('Koyu tema kullanılıyor.');
   }
 
   static const _kinds = {
@@ -383,7 +436,7 @@ extension _AccountScreens on _DesignPageState {
         'details': _details.text.trim(),
         'kind': _kinds[_reportKind] ?? 'user',
         'user_id': _params['u'],
-      }, 'Şikâyetin alındı.');
+      });
       if (done != null) _back();
     };
   }
@@ -412,7 +465,7 @@ extension _AccountScreens on _DesignPageState {
                           Navigator.pop(ctx);
                           await _act('block_toggle', {
                             'user_id': _asMap(b)['id'],
-                          }, 'Engel kaldırıldı.');
+                          });
                         },
                         child: const Text('Engeli kaldır'),
                       ),
@@ -447,11 +500,7 @@ extension _AccountScreens on _DesignPageState {
     final coins = w['coins'] as num? ?? 0;
     final canClaim = w['can_claim'] == true;
     Future<void> claim() async {
-      final r = await _act(
-        'coin_daily',
-        const {},
-        'Günlük jetonun hesabına eklendi.',
-      );
+      final r = await _act('coin_daily', const {});
       if (r == null) return;
     }
 
@@ -478,7 +527,7 @@ extension _AccountScreens on _DesignPageState {
               'Günlük ücretsiz jeton',
               canClaim ? '+50 jeton' : 'Yarın tekrar',
             ],
-            onTap: canClaim ? claim : () => _snack('Bugünkü jetonunu aldın.'),
+            onTap: canClaim ? claim : () => _showNotice('Bugünkü jetonunu aldın.'),
           ),
         ],
       ),
@@ -505,7 +554,7 @@ extension _AccountScreens on _DesignPageState {
     h.overrides['Jeton al'] = 'Günlük jetonu al';
     h.names['Ana eylem'] = canClaim
         ? claim
-        : () => _snack('Bugünkü jetonunu aldın.');
+        : () => _showNotice('Bugünkü jetonunu aldın.');
   }
 
   void _wireCallPages(_H h) {
@@ -522,6 +571,6 @@ extension _AccountScreens on _DesignPageState {
   }
 
   void _wireShorts(_H h) {
-    h.labels['Takip et'] = () => _snack('Kısa videolar henüz paylaşılamıyor.');
+    h.labels['Takip et'] = () => _showNotice('Kısa videolar henüz paylaşılamıyor.');
   }
 }

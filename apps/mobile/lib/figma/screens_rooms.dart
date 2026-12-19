@@ -30,7 +30,7 @@ extension _RoomScreens on _DesignPageState {
     if (room['status'] == 'closed' && !_leaving) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted || _leaving) return;
-        _snack('Oda kapatıldı.');
+        _showNotice('Oda kapatıldı.');
         _leaving = true;
         final ctrl = ref.read(callControllerProvider.notifier);
         await ctrl.end();
@@ -327,7 +327,7 @@ extension _RoomScreens on _DesignPageState {
     h.labels['Odayı kapat'] = () async {
       final ok = await _act('room_close', {
         'room_id': _roomId,
-      }, 'Oda kapatıldı.');
+      });
       if (ok == null) return;
       final ctrl = ref.read(callControllerProvider.notifier);
       await ctrl.end();
@@ -476,7 +476,7 @@ extension _RoomScreens on _DesignPageState {
     h.names['send'] = _sendRoomMessage;
     h.names['gift'] = () => _openGift(room);
     h.names['back'] = _leaveRoomUi;
-    h.names['share'] = () => _copy(_share, 'Bağlantı kopyalandı.');
+    h.names['share'] = () => _copy(_share);
   }
 
   /// Video surface for the live page (host preview or first remote stream).
@@ -515,7 +515,7 @@ extension _RoomScreens on _DesignPageState {
     h.labels['Mikrofon açık'] = () => _set(() => _micPref = !_micPref);
     h.labels['Kamera açık'] = () => _set(() => _camPref = !_camPref);
     h.labels['Çevir'] = () =>
-        _snack('Kamerayı yayın başlayınca çevirebilirsin.');
+        _showNotice('Kamerayı yayın başlayınca çevirebilirsin.');
     h.overrides['AÇIK'] = _public ? 'AÇIK' : 'KAPALI';
     h.labels['Yayın görünürlüğü|Herkese açık|AÇIK'] = () =>
         _set(() => _public = !_public);
@@ -583,7 +583,7 @@ extension _RoomScreens on _DesignPageState {
         'room_id': _params['room'],
         'gift': _gift,
         'qty': _qty,
-      }, 'Hediye gönderildi.');
+      });
       if (r != null) _back();
     };
   }

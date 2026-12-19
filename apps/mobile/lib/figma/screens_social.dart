@@ -11,8 +11,14 @@ extension _SocialScreens on _DesignPageState {
   FigmaItem _postItem(Map<String, dynamic> p, {bool open = true}) {
     final a = _asMap(p['author']);
     final id = _s(p['id']);
+    final media = _asList(p['media']);
+    final mediaUrl = media.isEmpty
+        ? null
+        : _mediaUrl(_s(_asMap(media.first)['id']));
     return FigmaItem(
-      dropMedia: true,
+      dropMedia: mediaUrl == null,
+      imageUrls: mediaUrl == null ? const [] : [mediaUrl],
+      avatarUrl: _mediaUrl(_s(a['avatar_media_id'])),
       seed: _s(a['name']),
       texts: [
         _s(a['name']),
@@ -25,7 +31,7 @@ extension _SocialScreens on _DesignPageState {
       taps: {
         '248': () => _act('post_like', {'post_id': id}),
         '32': () => open ? _push('/post?id=$id') : null,
-        'Paylaş': () => _copy('$_share?p=$id', 'Bağlantı kopyalandı.'),
+        'Paylaş': () => _copy('$_share?p=$id'),
       },
       onTap: open ? () => _push('/post?id=$id') : null,
     );
@@ -52,25 +58,7 @@ extension _SocialScreens on _DesignPageState {
         ),
       ),
     );
-    final people = [for (final p in _ql('people', const {}).take(6)) _asMap(p)];
-    h.list(
-      '2:1192',
-      FigmaList(
-        templates: const [1],
-        from: 1,
-        to: 4,
-        scroll: true,
-        items: [
-          for (final p in people)
-            FigmaItem(
-              seed: _s(p['name']),
-              texts: [_first(_s(p['name']))],
-              onTap: () => _push('/profile?u=${p['id']}'),
-            ),
-        ],
-      ),
-    );
-    h.labels['Hikâyen'] = () => _push('/post-new');
+    h.hide.add('2:1192');
     h.list(
       '2:373',
       FigmaList(
@@ -88,20 +76,8 @@ extension _SocialScreens on _DesignPageState {
 
   // ---- s17 new post -----------------------------------------------------------------
 
-  String _photoMimeType(XFile file) {
-    final type = file.mimeType?.trim().toLowerCase();
-    if (type != null && type.startsWith('image/')) return type;
-    final name = file.name.toLowerCase();
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
-    if (name.endsWith('.heic') || name.endsWith('.heif')) return 'image/heic';
-    if (name.endsWith('.avif')) return 'image/avif';
-    return 'image/jpeg';
-  }
-
   Future<void> _pickPostPhoto() async {
     if (_postMediaBusy || _postMediaId != null) {
-      if (_postMediaId != null) _snack('Fotoğraf zaten eklendi.');
       return;
     }
     XFile? picked;
@@ -118,7 +94,6 @@ extension _SocialScreens on _DesignPageState {
     }
     if (picked == null || !mounted) return;
     _set(() => _postMediaBusy = true);
-    _snack('Fotoğraf yükleniyor…');
     try {
       final bytes = await picked.readAsBytes();
       if (bytes.isEmpty) {
@@ -126,10 +101,9 @@ extension _SocialScreens on _DesignPageState {
       }
       final mediaId = await ref
           .read(mediaUploaderProvider)
-          .uploadPhoto(bytes: bytes, mimeType: _photoMimeType(picked));
+          .uploadPhoto(bytes: bytes, mimeType: _imageMimeType(picked));
       if (!mounted) return;
       _set(() => _postMediaId = mediaId);
-      _snack('Fotoğraf eklendi.');
     } on Object catch (e) {
       _showNotice(e);
     } finally {
@@ -145,7 +119,25 @@ extension _SocialScreens on _DesignPageState {
       _compose,
       maxLines: 6,
     );
-    h.hide.addAll(['2:1253', '2:1254']);
+    final preview = _mediaUrl(_postMediaId);
+    if (_postMediaId == null || preview == null) {
+      h.hide.addAll(['2:1253', '2:1254']);
+    } else {
+      h.replace['2:1253'] = (n) => ClipRRect(
+        borderRadius: BorderRadius.circular(n.radius > 0 ? n.radius : 12),
+        child: Image.network(
+          preview,
+          width: n.w,
+          height: n.h,
+          fit: BoxFit.cover,
+        ),
+      );
+      h.textById['2:1255'] = '1 fotoğraf eklendi';
+      h.labels['Kaldır'] = () {
+        if (_postMediaBusy) return;
+        _set(() => _postMediaId = null);
+      };
+    }
     h.labels['Fotoğraf'] = _pickPostPhoto;
     h.labels['Video'] = () => _soon('Video ekleme');
     h.names['Ana eylem'] = () async {
@@ -160,7 +152,7 @@ extension _SocialScreens on _DesignPageState {
       }
       final args = <String, dynamic>{'body': body};
       if (_postMediaId != null) args['media_ids'] = [_postMediaId];
-      final r = await _act('post_create', args, 'Gönderin paylaşıldı.');
+      final r = await _act('post_create', args);
       if (r != null && mounted) {
         _set(() => _postMediaId = null);
         context.go('/feed');
@@ -476,16 +468,10 @@ extension _SocialScreens on _DesignPageState {
         ],
       ),
     );
-    h.labels['Bugün|Tümünü okundu işaretle'] = () => _act(
-      'notifications_read',
-      const {},
-      'Hepsi okundu olarak işaretlendi.',
-    );
-    h.labels['Tümünü okundu işaretle'] = () => _act(
-      'notifications_read',
-      const {},
-      'Hepsi okundu olarak işaretlendi.',
-    );
+    h.labels['Bugün|Tümünü okundu işaretle'] =
+        () => _act('notifications_read', const {});
+    h.labels['Tümünü okundu işaretle'] =
+        () => _act('notifications_read', const {});
   }
 
   // ---- s27 friends ------------------------------------------------------------------------------------
@@ -574,19 +560,17 @@ extension _SocialScreens on _DesignPageState {
                 onTap: () => _push('/profile?u=${p['id']}'),
                 taps: {
                   'Kabul et': () => _friendTab == 'Önerilen'
-                      ? _act('friend_request', {
-                          'user_id': p['id'],
-                        }, 'İstek gönderildi.')
+                      ? _act('friend_request', {'user_id': p['id']})
                       : _act('friend_respond', {
                           'user_id': p['id'],
                           'accept': true,
-                        }, 'Arkadaş eklendi.'),
+                        }),
                 },
               ),
         ],
       ),
     );
     h.labels['Davet bağlantısını paylaş'] = () =>
-        _copy(_share, 'Davet bağlantısı kopyalandı.');
+        _copy(_share);
   }
 }

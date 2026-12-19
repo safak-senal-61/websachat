@@ -13,6 +13,17 @@ final mediaUploaderProvider = Provider<MediaUploader>((ref) {
   );
 });
 
+final mediaUrlProvider =
+    FutureProvider.autoDispose.family<String, String>((ref, mediaId) async {
+  final payload =
+      await ref.watch(apiClientProvider).getJson('/v1/media/$mediaId/url');
+  final url = payload['url']?.toString() ?? '';
+  if (url.isEmpty) {
+    throw const ApiException(502, 'media_url', 'Görsel bağlantısı alınamadı.');
+  }
+  return url;
+});
+
 /// Uploads a selected image through the Worker's short-lived R2 ticket.
 class MediaUploader {
   const MediaUploader({required this.api, required this.client});

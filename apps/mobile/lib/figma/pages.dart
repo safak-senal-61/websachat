@@ -7,8 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app/app_api.dart';
+import '../core/config/api_config.dart';
 import '../core/auth/session_controller.dart';
 import '../core/network/api_client.dart';
+import '../core/network/http_client.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/inline_notice.dart';
 import '../features/calls/data/call_engine.dart';
@@ -31,6 +33,17 @@ const _lime = Color(0xFFD8FF76);
 const _pink = Color(0xFFFF8DBA);
 const _surface = Color(0xFF211E2D);
 const _share = 'https://safak-senal-61.github.io/websachat/';
+
+String _imageMimeType(XFile file) {
+  final type = file.mimeType?.trim().toLowerCase();
+  if (type != null && type.startsWith('image/')) return type;
+  final name = file.name.toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.heic') || name.endsWith('.heif')) return 'image/heic';
+  if (name.endsWith('.avif')) return 'image/avif';
+  return 'image/jpeg';
+}
 
 /// Collects the interaction points of one screen.
 class _H {
@@ -103,6 +116,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   bool _busy = false;
   bool _postMediaBusy = false;
+  int _registerStep = 0;
   String? _postMediaId;
   String? _error;
   String? _notice;
@@ -207,13 +221,6 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   AppApi get _api => ref.read(appApiProvider);
 
-  void _snack(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-  }
-
   void _showNotice(Object error) {
     final text = error is String ? error : appErrorText(error);
     if (!mounted || _notice == text) return;
@@ -230,7 +237,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     }
   }
 
-  void _soon(String what) => _snack('$what yakında.');
+  void _soon(String what) => _showNotice('$what yakında.');
 
   dynamic _q(String fn, [Map<String, dynamic> args = const {}]) {
     final result = ref.watch(appQueryProvider(AppQuery(fn, args)));
@@ -257,13 +264,11 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   Future<dynamic> _act(
     String fn, [
     Map<String, dynamic> args = const {},
-    String? ok,
   ]) async {
     if (mounted) setState(() => _notice = null);
     try {
       final result = await _api.call(fn, args);
       ref.invalidate(appQueryProvider);
-      if (ok != null) _snack(ok);
       return result ?? true;
     } on Object catch (e) {
       _showNotice(e);
@@ -285,6 +290,12 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   }
 
   String _handle(Map<String, dynamic> p) => '@${_s(p['handle'])}';
+
+  String? _mediaUrl(String? id) {
+    final mediaId = id?.trim() ?? '';
+    if (mediaId.isEmpty) return null;
+    return ref.watch(mediaUrlProvider(mediaId)).value;
+  }
 
   String _ago(Object? iso) {
     final at = DateTime.tryParse(_s(iso))?.toLocal();
@@ -330,9 +341,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       ),
   ];
 
-  Future<void> _copy(String text, String done) async {
+  Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
-    _snack(done);
   }
 
   Future<void> _signIn() async {
@@ -361,20 +371,110 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     }
   }
 
+  String _normalizedHandle(String raw) {
+    final value = raw.trim();
+    return (value.startsWith('@') ? value.substring(1) : value).toLowerCase();
+  }
+
+  bool _validHandle(String handle) =>
+      RegExp(r'^[a-z0-9_]{3,30}$').hasMatch(handle);
+
+  Future<bool> _handleAvailable(String handle) async {
+    final response = await ref
+        .read(httpClientProvider)
+        .get(
+          ApiConfig.api('/v1/profiles/${Uri.encodeComponent(handle)}'),
+          headers: const {'accept': 'application/json'},
+        )
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode == 404) return true;
+    if (response.statusCode == 200) return false;
+    throw ApiException(
+      response.statusCode,
+      'handle_check',
+      'Kullanıcı adı kontrol edilemedi.',
+    );
+  }
+
   Future<void> _signUp() async {
     if (_busy) return;
     _notice = null;
+    if (_registerStep == 0) {
+      await _advanceRegistration();
+      return;
+    }
+    await _createAccount();
+  }
+
+  Future<void> _advanceRegistration() async {
+    final handle = _normalizedHandle(_username.text);
+    if (!_validHandle(handle)) {
+      _set(
+        () => _error =
+            'Kullanıcı adı 3-30 karakter; harf, rakam ve alt çizgi içerebilir.',
+      );
+      return;
+    }
+    _set(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final available = await _handleAvailable(handle);
+      if (!mounted) return;
+      if (!available) {
+        _set(() {
+          _busy = false;
+          _error = 'Bu kullanıcı adı alınmış.';
+        });
+        return;
+      }
+      _username.text = '@$handle';
+      _set(() {
+        _registerStep = 1;
+        _busy = false;
+        _error = null;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      _set(() {
+        _busy = false;
+        _error = e is ApiException
+            ? e.message
+            : 'Kullanıcı adı kontrol edilemedi. Bağlantını kontrol et.';
+      });
+    }
+  }
+
+  Future<void> _createAccount() async {
+    final name = _name.text.trim();
     final email = _email.text.trim();
     final password = _password.text;
+    final handle = _normalizedHandle(_username.text);
+    if (name.isEmpty) {
+      _set(() => _error = 'Adını gir.');
+      return;
+    }
+    if (name.length > 80) {
+      _set(() => _error = 'Ad en fazla 80 karakter olabilir.');
+      return;
+    }
     if (!email.contains('@')) {
-      setState(() => _error = 'Geçerli bir e-posta adresi gir.');
+      _set(() => _error = 'Geçerli bir e-posta adresi gir.');
       return;
     }
     if (password.length < 8) {
-      setState(() => _error = 'Parola en az 8 karakter olmalı.');
+      _set(() => _error = 'Parola en az 8 karakter olmalı.');
       return;
     }
-    setState(() {
+    if (!_validHandle(handle)) {
+      _set(() {
+        _registerStep = 0;
+        _error = 'Kullanıcı adını yeniden kontrol et.';
+      });
+      return;
+    }
+    _set(() {
       _busy = true;
       _error = null;
     });
@@ -382,6 +482,11 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       await ref
           .read(sessionControllerProvider.notifier)
           .signUp(email, password);
+      final saved = await _act('profile_update', {
+        'name': name,
+        'handle': handle,
+      });
+      if (saved == null) return;
       await _completeOnboarding();
       if (mounted) context.go('/interests');
     } on AuthFailure catch (e) {
@@ -392,7 +497,6 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
   Future<void> _completeOnboarding() async {
     await ref
         .read(sharedPreferencesProvider)
@@ -424,7 +528,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       'bell': () => _push('/notifications'),
       'search': () => _asset == 's19' ? _push('/friends') : _push('/rooms'),
       'gear': () => _push('/settings'),
-      'share': () => _copy(_share, 'Bağlantı kopyalandı.'),
+      'share': () => _copy(_share),
     });
     h.overrides.addAll(const {
       'YANKI’YA HOŞ GELDİN': 'WEBSACHAT’E HOŞ GELDİN',

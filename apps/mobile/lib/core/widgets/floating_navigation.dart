@@ -62,7 +62,7 @@ class FloatingNavigation extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
-          labelBehavior: BottomBarLabelBehavior.onlySelected,
+          labelBehavior: BottomBarLabelBehavior.alwaysShow,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
           pressedScale: 1.0,
           haptics: BottomBarHaptics.selectionClick,
@@ -70,9 +70,12 @@ class FloatingNavigation extends StatelessWidget {
         ),
       ),
       body: BottomBarBodyPadding(child: body),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: BottomBarItems(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            child: BottomBarItems(
           selectedIndex: selectedIndex,
           onSelected: (index) {
             if (index != selectedIndex) onSelected(index);
@@ -112,14 +115,26 @@ class FloatingNavigation extends StatelessWidget {
                 semanticLabel: '$unreadCount okunmamış mesaj',
               ),
             ),
-            _item(
-              'profile',
-              'Profil',
-              Icons.account_circle_outlined,
-              Icons.account_circle_rounded,
+                _item(
+                  'profile',
+                  'Profil',
+                  Icons.account_circle_outlined,
+                  Icons.account_circle_rounded,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (onCreate != null)
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onCreate,
+                child: const SizedBox.expand(),
+              ),
+            ),
+        ],
       ),
     );
   }

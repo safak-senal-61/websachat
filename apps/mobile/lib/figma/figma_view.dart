@@ -31,6 +31,8 @@ class FigmaItem {
     this.variant = 0,
     this.dim = false,
     this.dropMedia = false,
+    this.imageUrls = const [],
+    this.avatarUrl,
   });
 
   /// Replacement texts in depth-first order; null keeps the template text.
@@ -45,6 +47,12 @@ class FigmaItem {
   final int variant;
   final bool dim;
   final bool dropMedia;
+
+  /// Remote image URLs for image-filled rectangles in template order.
+  final List<String> imageUrls;
+
+  /// Remote avatar image for portrait nodes.
+  final String? avatarUrl;
 }
 
 /// Replaces the children `[from, to)` of a container with one clone of a
@@ -86,6 +94,8 @@ class FigmaList {
         onTap: item.onTap,
         taps: item.taps,
         dropMedia: item.dropMedia,
+        imageUrls: item.imageUrls,
+        avatarUrl: item.avatarUrl,
       );
       if (item.dim) node = node.dimmed();
       built.add(node);
@@ -244,7 +254,7 @@ class FigmaBuilder {
         semanticLabel: 'Websachat logosu',
       );
     }
-    if (n.avatarSeed != null) return _avatar(n);
+    if (n.avatarSeed != null || n.avatarUrl != null) return _avatar(n);
     switch (n.type) {
       case 'T':
         return _text(n);
@@ -290,7 +300,23 @@ class FigmaBuilder {
   );
 
   Widget _avatar(FigmaNode n) {
-    final seed = n.avatarSeed!.trim();
+    final avatarUrl = n.avatarUrl;
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+      return ClipOval(
+        child: Image.network(
+          avatarUrl,
+          width: n.w,
+          height: n.h,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _avatarFallback(n),
+        ),
+      );
+    }
+    return _avatarFallback(n);
+  }
+
+  Widget _avatarFallback(FigmaNode n) {
+    final seed = (n.avatarSeed ?? '').trim();
     final initial = seed.isEmpty ? '?' : seed.characters.first.toUpperCase();
     const palette = [
       Color(0xFFD8FF76),
@@ -396,7 +422,9 @@ class FigmaBuilder {
           shape: shape,
           borderRadius: radius,
           image: DecorationImage(
-            image: AssetImage('assets/figma/img/${fill.imageRef}.jpg'),
+            image: n.imageUrl == null
+                ? AssetImage('assets/figma/img/${fill.imageRef}.jpg')
+                : NetworkImage(n.imageUrl!),
             fit: BoxFit.cover,
           ),
         );
