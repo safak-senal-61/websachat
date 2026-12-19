@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/theme_controller.dart';
@@ -63,14 +64,20 @@ final conversationProvider = FutureProvider.autoDispose
     .family<Conversation, String>(
       (ref, id) => ref.watch(messagesRepositoryProvider).conversation(id),
     );
-final unreadMessagesProvider = Provider<int>(
-  (ref) =>
-      ref
+final unreadMessagesProvider = Provider<int>((ref) {
+  final session = ref.watch(sessionControllerProvider);
+  if (session == null) return 0;
+  final remote = ref.watch(appQueryProvider(AppQuery('dm_unread_count')));
+  final value = remote.value;
+  if (value is Map && value['unread'] is num) {
+    return (value['unread'] as num).toInt();
+  }
+  return ref
           .watch(conversationsProvider)
           .value
           ?.fold<int>(0, (sum, chat) => sum + chat.unread) ??
-      0,
-);
+      0;
+});
 
 /// Local preview data is isolated per account. No network calls, fake delivery
 /// confirmations or simulated replies. Writes survive app restarts.

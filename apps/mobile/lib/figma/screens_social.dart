@@ -419,15 +419,18 @@ extension _SocialScreens on _DesignPageState {
       return;
     }
     if (picked == null || !mounted) return;
-    _set(() => _postMediaBusy = true);
     try {
-      final bytes = await picked.readAsBytes();
-      if (bytes.isEmpty) {
+      final rawBytes = await picked.readAsBytes();
+      if (rawBytes.isEmpty) {
         throw const ApiException(422, 'empty_photo', 'Seçilen fotoğraf boş.');
       }
+      if (!mounted) return;
+      final cropped = await PhotoCropScreen.open(context, rawBytes);
+      if (cropped == null || !mounted) return;
+      _set(() => _postMediaBusy = true);
       final mediaId = await ref
           .read(mediaUploaderProvider)
-          .uploadPhoto(bytes: bytes, mimeType: _imageMimeType(picked));
+          .uploadPhoto(bytes: cropped, mimeType: 'image/png');
       if (!mounted) return;
       _set(() => _postMediaId = mediaId);
     } on Object catch (e) {
@@ -439,7 +442,35 @@ extension _SocialScreens on _DesignPageState {
 
   void _wirePostNew(_H h) {
     final me = _qm('me');
-    h.overrides['Duru Yılmaz'] = _s(me['name'], 'Sen');
+    final myAvatar = _mediaUrl(_s(me['avatar_media_id']));
+    final myName = _s(me['name'], 'Sen');
+    h.replace['2:1243'] = (n) => ClipOval(
+      child: myAvatar != null && myAvatar.isNotEmpty
+          ? Image.network(
+              myAvatar,
+              width: n.w,
+              height: n.h,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => CircleAvatar(
+                radius: n.w / 2,
+                backgroundColor: _lime,
+                child: Text(
+                  _first(myName).isEmpty ? '?' : _first(myName)[0].toUpperCase(),
+                  style: const TextStyle(color: Color(0xFF15131D), fontWeight: FontWeight.w700),
+                ),
+              ),
+            )
+          : CircleAvatar(
+              radius: n.w / 2,
+              backgroundColor: _lime,
+              child: Text(
+                _first(myName).isEmpty ? '?' : _first(myName)[0].toUpperCase(),
+                style: const TextStyle(color: Color(0xFF15131D), fontWeight: FontWeight.w700),
+              ),
+            ),
+    );
+    h.overrides['Duru Yılmaz'] = myName;
     h.overrides['@duru'] = me.isEmpty ? '' : _handle(me);
     h.inputs['Şehir uyurken ışıklar başka güzel.'] = FigmaInput(
       _compose,
@@ -470,10 +501,12 @@ extension _SocialScreens on _DesignPageState {
             ? '1 fotoğraf · tam sığdır'
             : '1 fotoğraf · kırpıldı';
       }
-      h.labels['Kaldır'] = () {
+      void removePhoto() {
         if (_postMediaBusy) return;
         _set(() => _postMediaId = null);
-      };
+      }
+      h.ids['2:1256'] = removePhoto;
+      h.labels['Kaldır'] = removePhoto;
     }
     h.labels['Fotoğraf'] = _pickPostPhoto;
     h.labels['Video'] = () => _soon('Video ekleme');
@@ -723,12 +756,25 @@ extension _SocialScreens on _DesignPageState {
       final text = _chat.text.trim();
       if (text.isEmpty || cid == null) return;
       _chat.clear();
-      await _act('dm_send', {'conversation_id': cid, 'body': text});
+      final res = await _act('dm_send', {'conversation_id': cid, 'body': text});
+      if (res != null) {
+        final peerId = _s(peer['id']);
+        if (peerId.isNotEmpty) {
+          ref.read(realtimeClientProvider).send(peerId, {
+            'kind': 'dm_notify',
+            'conversation_id': cid,
+          });
+        }
+      }
     }
 
     h.inputs['Mesaj yaz…'] = FigmaInput(_chat, onSubmit: send);
     h.names['Gönder'] = send;
-    h.names['back'] = () => context.go('/messages');
+    h.names['back'] = () {
+      ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
+      ref.invalidate(appQueryProvider(AppQuery('dm_list')));
+      context.go('/messages');
+    };
   }
 
   Future<void> _startCall(String peerId, CallMode mode) async {
