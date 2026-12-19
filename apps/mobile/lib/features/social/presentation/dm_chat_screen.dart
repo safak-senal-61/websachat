@@ -701,7 +701,14 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                             time: msg.createdAt,
                             edited: msg.metadata?['edited'] == true,
                             isSentByMe: isSentByMe,
-                            child: child,
+                            child: ChatMessage(
+                              message: msg,
+                              index: index,
+                              animation: animation,
+                              isRemoved: isRemoved,
+                              groupStatus: groupStatus,
+                              child: child,
+                            ),
                           ),
                       textMessageBuilder:
                           (_, msg, index, {required isSentByMe, groupStatus}) {
