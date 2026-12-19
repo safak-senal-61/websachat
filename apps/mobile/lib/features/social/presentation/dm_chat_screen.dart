@@ -506,205 +506,240 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : Chat(
-              currentUserId: _myId,
-              chatController: _chatCtrl,
-              theme: theme,
-              backgroundColor: bg,
-              resolveUser: (id) async => User(
-                id: id,
-                name: id == _myId ? 'Sen' : peerName,
-              ),
-              onMessageSend: _sendText,
-              builders: Builders(
-                emptyChatListBuilder: (_) => const Center(
-                  child: Text(
-                    'Henüz mesaj yok. Merhaba de!',
-                    style: TextStyle(color: Colors.white60),
-                  ),
-                ),
-                audioMessageBuilder: (_, msg, _, {required isSentByMe, groupStatus}) =>
-                    VoiceMessageBubble(
-                      mediaId: msg.source,
-                      duration: msg.duration,
-                      isSentByMe: isSentByMe,
-                      waveform: msg.waveform,
+          : Column(
+              children: [
+                Expanded(
+                  child: Chat(
+                    currentUserId: _myId,
+                    chatController: _chatCtrl,
+                    theme: theme,
+                    backgroundColor: bg,
+                    resolveUser: (id) async => User(
+                      id: id,
+                      name: id == _myId ? 'Sen' : peerName,
                     ),
-                imageMessageBuilder: (_, msg, _, {required isSentByMe, groupStatus}) =>
-                    GestureDetector(
-                      onTap: msg.source.isEmpty
-                          ? null
-                          : () => showDialog<void>(
-                              context: context,
-                              builder: (_) => Dialog(
-                                backgroundColor: Colors.black,
-                                child: InteractiveViewer(
-                                  child: Image.network(msg.source),
+                    onMessageSend: _sendText,
+                    builders: Builders(
+                      emptyChatListBuilder: (_) => const Center(
+                        child: Text(
+                          'Henüz mesaj yok. Merhaba de!',
+                          style: TextStyle(color: Colors.white60),
+                        ),
+                      ),
+                      audioMessageBuilder:
+                          (_, msg, _, {required isSentByMe, groupStatus}) =>
+                              VoiceMessageBubble(
+                                mediaId: msg.source,
+                                duration: msg.duration,
+                                isSentByMe: isSentByMe,
+                                waveform: msg.waveform,
+                              ),
+                      imageMessageBuilder:
+                          (_, msg, _, {required isSentByMe, groupStatus}) =>
+                              GestureDetector(
+                                onTap: msg.source.isEmpty
+                                    ? null
+                                    : () => showDialog<void>(
+                                        context: context,
+                                        builder: (_) => Dialog(
+                                          backgroundColor: Colors.black,
+                                          child: InteractiveViewer(
+                                            child: Image.network(msg.source),
+                                          ),
+                                        ),
+                                      ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: msg.source.isEmpty
+                                      ? const SizedBox(
+                                          width: 180,
+                                          height: 140,
+                                          child: Center(
+                                            child: Icon(Icons.broken_image),
+                                          ),
+                                        )
+                                      : Image.network(
+                                          msg.source,
+                                          width: 220,
+                                          height: 220,
+                                          fit: BoxFit.cover,
+                                        ),
                                 ),
                               ),
-                            ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: msg.source.isEmpty
-                            ? const SizedBox(
-                                width: 180,
-                                height: 140,
-                                child: Center(child: Icon(Icons.broken_image)),
-                              )
-                            : Image.network(
-                                msg.source,
-                                width: 220,
-                                height: 220,
-                                fit: BoxFit.cover,
-                              ),
-                      ),
+                      composerBuilder: (_) => const SizedBox.shrink(),
                     ),
-                composerBuilder: (_) => Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _buildComposer(surface, lime, bg),
+                  ),
                 ),
-              ),
+                _buildComposer(surface, lime, bg),
+              ],
             ),
     );
   }
 
-  Widget _buildComposer(Color surface, Color lime, Color bg) {
-    if (_recording) {
-      final m = _recordDuration.inMinutes.toString();
-      final s = (_recordDuration.inSeconds % 60).toString().padLeft(2, '0');
-      return SafeArea(
-        top: false,
-        child: Container(
-          color: surface,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'İptal',
-                onPressed: () => _stopRecording(send: false),
-                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              ),
-              Text(
-                '$m:$s',
-                style: const TextStyle(
-                  color: Colors.redAccent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 30,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      for (final amp in _liveAmps.isEmpty
-                          ? const [0.3, 0.5, 0.4, 0.6, 0.3, 0.5]
-                          : _liveAmps)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 80),
-                          width: 3,
-                          height: 6 + amp * 22,
-                          decoration: BoxDecoration(
-                            color: lime,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: lime,
-                  foregroundColor: bg,
-                  shape: const CircleBorder(),
-                  padding: const EdgeInsets.all(12),
-                ),
-                onPressed: () => _stopRecording(send: true),
-                child: const Icon(Icons.send_rounded, size: 20),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return SafeArea(
-      top: false,
-      child: Container(
-        color: surface,
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-        child: Row(
+  Future<void> _openAttachmentMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF211E2D),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              tooltip: 'Emoji',
-              onPressed: _openEmojiSheet,
-              icon: const Icon(Icons.emoji_emotions_outlined),
+            ListTile(
+              leading: const Icon(Icons.photo_outlined),
+              title: const Text('Fotoğraf Gönder'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSendImage();
+              },
             ),
-            IconButton(
-              tooltip: 'Fotoğraf gönder',
-              onPressed: _busy ? null : _pickAndSendImage,
-              icon: const Icon(Icons.photo_outlined),
-            ),
-            Expanded(
-              child: TextField(
-                controller: _inputCtrl,
-                textInputAction: TextInputAction.send,
-                onSubmitted: _sendText,
-                decoration: InputDecoration(
-                  hintText: 'Mesaj yaz…',
-                  filled: true,
-                  fillColor: bg,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _inputCtrl,
-              builder: (_, val, _) {
-                final hasText = val.text.trim().isNotEmpty;
-                return FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: lime,
-                    foregroundColor: bg,
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(12),
-                  ),
-                  onPressed: _busy
-                      ? null
-                      : (hasText
-                            ? () => _sendText(_inputCtrl.text)
-                            : _startRecording),
-                  child: _busy
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: bg,
-                          ),
-                        )
-                      : Icon(
-                          hasText ? Icons.send_rounded : Icons.mic_rounded,
-                          size: 20,
-                        ),
-                );
+            ListTile(
+              leading: const Icon(Icons.emoji_emotions_outlined),
+              title: const Text('Emoji Ekle'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openEmojiSheet();
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildComposer(Color surface, Color lime, Color bg) {
+    final m = _recordDuration.inMinutes.toString();
+    final s = (_recordDuration.inSeconds % 60).toString().padLeft(2, '0');
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: BoxDecoration(
+            color: surface.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: _recording
+                  ? lime.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.1),
+            ),
+          ),
+          child: _recording
+              ? Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'İptal',
+                      onPressed: () => _stopRecording(send: false),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                    Text(
+                      '$m:$s',
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 28,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            for (final amp in _liveAmps.isEmpty
+                                ? const [0.25, 0.4, 0.3, 0.5, 0.35, 0.45]
+                                : _liveAmps.reversed.take(22).toList().reversed)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 80),
+                                width: 3,
+                                height: 5 + amp * 20,
+                                decoration: BoxDecoration(
+                                  color: lime,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: lime,
+                        foregroundColor: bg,
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(10),
+                        minimumSize: Size.zero,
+                      ),
+                      onPressed: () => _stopRecording(send: true),
+                      child: const Icon(Icons.send_rounded, size: 18),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Ekle',
+                      onPressed: _busy ? null : _openAttachmentMenu,
+                      icon: const Icon(Icons.add_rounded, size: 24),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _inputCtrl,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: _sendText,
+                        decoration: const InputDecoration(
+                          hintText: 'Mesaj yaz…',
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _inputCtrl,
+                      builder: (_, val, _) {
+                        final hasText = val.text.trim().isNotEmpty;
+                        return FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: lime,
+                            foregroundColor: bg,
+                            shape: const CircleBorder(),
+                            padding: const EdgeInsets.all(10),
+                            minimumSize: Size.zero,
+                          ),
+                          onPressed: _busy
+                              ? null
+                              : (hasText
+                                    ? () => _sendText(_inputCtrl.text)
+                                    : _startRecording),
+                          child: _busy
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: bg,
+                                  ),
+                                )
+                              : Icon(
+                                  hasText
+                                      ? Icons.send_rounded
+                                      : Icons.mic_rounded,
+                                  size: 19,
+                                ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
         ),
       ),
     );

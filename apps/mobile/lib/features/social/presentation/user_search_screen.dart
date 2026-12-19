@@ -97,30 +97,6 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
     }
   }
 
-  Future<void> _openChat(Map<String, dynamic> user) async {
-    final uid = user['id']?.toString() ?? '';
-    if (uid.isEmpty || _busyIds.contains(uid)) return;
-    setState(() => _busyIds.add(uid));
-    try {
-      final res = await ref.read(appApiProvider).call('dm_open', {
-        'user_id': uid,
-      });
-      if (!mounted) return;
-      final cid = res is Map ? res['conversation_id']?.toString() : null;
-      if (cid != null && cid.isNotEmpty) {
-        context.push('/chat?c=$cid');
-      }
-    } on Object catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appErrorText(e))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busyIds.remove(uid));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     const bg = Color(0xFF14111D);
@@ -132,13 +108,6 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
         backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         title: const Text('Kişiler'),
-        actions: [
-          IconButton(
-            tooltip: 'Görüntülü Eşleş',
-            icon: const Icon(Icons.video_call_rounded, color: lime),
-            onPressed: () => context.push('/match'),
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -269,40 +238,49 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (followed) ...[
-                                  IconButton.filledTonal(
-                                    tooltip: 'Mesaj Yaz',
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: lime.withValues(alpha: 0.16),
-                                      foregroundColor: lime,
-                                    ),
-                                    onPressed: busy ? null : () => _openChat(u),
-                                    icon: const Icon(Icons.chat_bubble_outline),
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                followed
-                                    ? OutlinedButton(
-                                        onPressed: busy
-                                            ? null
-                                            : () => _toggleFollow(u),
-                                        child: const Text('Takipten Çık'),
-                                      )
-                                    : FilledButton(
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: lime,
-                                          foregroundColor: bg,
-                                        ),
-                                        onPressed: busy
-                                            ? null
-                                            : () => _toggleFollow(u),
-                                        child: const Text('Takip Et'),
+                            trailing: followed
+                                ? OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
                                       ),
-                              ],
-                            ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: busy
+                                        ? null
+                                        : () => _toggleFollow(u),
+                                    child: const Text(
+                                      'Takipten Çık',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  )
+                                : FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: lime,
+                                      foregroundColor: bg,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: busy
+                                        ? null
+                                        : () => _toggleFollow(u),
+                                    child: const Text(
+                                      'Takip Et',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ),
                           ),
                         );
                       },
