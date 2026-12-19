@@ -892,7 +892,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
               // Right-side follow/heart & emoji reaction rail
               Positioned(
                 right: 12,
-                bottom: 185,
+                bottom: 245,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -938,10 +938,10 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                   ],
                 ),
               ),
-              // Transparent overlay messages + controls over live video
+              // Transparent overlay messages + controls over live video (full width)
               Positioned(
                 left: 0,
-                right: 60,
+                right: 0,
                 bottom: 0,
                 child: Container(
                   decoration: BoxDecoration(
@@ -958,13 +958,17 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                   child: SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 6, 8),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_chatMessages.isNotEmpty)
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 140),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 56),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 140,
+                                ),
                               child: ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
@@ -1026,6 +1030,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 ),
                               ),
                             ),
+                          ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
