@@ -52,7 +52,7 @@ class AppQuery {
   int get hashCode => Object.hash(fn, argsJson);
 }
 
-final appQueryProvider = FutureProvider.autoDispose.family<dynamic, AppQuery>(
+final appQueryProvider = FutureProvider.family<dynamic, AppQuery>(
   (ref, query) => ref.watch(appApiProvider).call(query.fn, query.args),
 );
 

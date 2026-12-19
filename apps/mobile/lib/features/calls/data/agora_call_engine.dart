@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -37,10 +39,12 @@ class AgoraCallEngine implements CallEngine {
     _engine = engine;
     _channel = credentials.channel;
     _mode = mode;
-    _state.value = MediaState(canPublish: publish);
+    _state.value = MediaState(canPublish: publish, speakerphoneOn: true);
+    final joined = Completer<void>();
 
     final handler = RtcEngineEventHandler(
       onJoinChannelSuccess: (connection, elapsed) {
+        if (!joined.isCompleted) joined.complete();
         _state.value = _state.value.copyWith(
           connected: true,
           micOn: publish,
@@ -49,6 +53,7 @@ class AgoraCallEngine implements CallEngine {
         );
       },
       onRejoinChannelSuccess: (connection, elapsed) {
+        if (!joined.isCompleted) joined.complete();
         _state.value = _state.value.copyWith(connected: true);
       },
       onConnectionStateChanged: (connection, state, reason) {
@@ -70,6 +75,22 @@ class AgoraCallEngine implements CallEngine {
         _peers.remove(remoteUid);
         _publishPeers();
       },
+      onRemoteAudioStateChanged:
+          (connection, remoteUid, state, reason, elapsed) {
+            final peer = _peers[remoteUid];
+            if (peer == null) return;
+            final muted = state == RemoteAudioState.remoteAudioStateStopped ||
+                state == RemoteAudioState.remoteAudioStateFrozen;
+            _peers[remoteUid] = RemotePeer(
+              id: peer.id,
+              name: peer.name,
+              hasAudio: !muted,
+              hasVideo: peer.hasVideo,
+              isSpeaking: muted ? false : peer.isSpeaking,
+              isMuted: muted,
+            );
+            _publishPeers();
+          },
       onRemoteVideoStateChanged:
           (connection, remoteUid, state, reason, elapsed) {
             final peer = _peers[remoteUid];
@@ -79,10 +100,52 @@ class AgoraCallEngine implements CallEngine {
               name: peer.name,
               hasAudio: peer.hasAudio,
               hasVideo: state == RemoteVideoState.remoteVideoStateDecoding,
+              isSpeaking: peer.isSpeaking,
+              isMuted: peer.isMuted,
             );
             _publishPeers();
           },
+      onAudioVolumeIndication:
+          (connection, speakers, speakerNumber, totalVolume) {
+            var localSpeaking = false;
+            var changed = false;
+            final active = <int>{};
+            for (final s in speakers) {
+              final uid = s.uid ?? 0;
+              final speaking = (s.volume ?? 0) > 12 || (s.vad ?? 0) == 1;
+              if (uid == 0) {
+                localSpeaking = speaking && _state.value.micOn;
+              } else if (speaking) {
+                active.add(uid);
+              }
+            }
+            for (final entry in _peers.entries) {
+              final peer = entry.value;
+              final speaking = active.contains(entry.key) && !peer.isMuted;
+              if (peer.isSpeaking != speaking) {
+                _peers[entry.key] = RemotePeer(
+                  id: peer.id,
+                  name: peer.name,
+                  hasAudio: peer.hasAudio,
+                  hasVideo: peer.hasVideo,
+                  isSpeaking: speaking,
+                  isMuted: peer.isMuted,
+                );
+                changed = true;
+              }
+            }
+            if (localSpeaking != _state.value.localSpeaking || changed) {
+              _state.value = _state.value.copyWith(
+                localSpeaking: localSpeaking,
+                peers: changed ? _peers.values.toList() : null,
+              );
+            }
+          },
       onError: (code, message) {
+        if (!joined.isCompleted &&
+            code != ErrorCodeType.errOk) {
+          // Non-fatal warnings may fire during join; let timeout guard fatal errors.
+        }
         _state.value = _state.value.copyWith(error: 'agora:$code');
       },
     );
@@ -100,9 +163,17 @@ class AgoraCallEngine implements CallEngine {
       _SharedAgora.joined = false;
     }
 
+    await engine.enableAudioVolumeIndication(
+      interval: 250,
+      smooth: 3,
+      reportVad: true,
+    );
+    await engine.setEnableSpeakerphone(true);
     if (mode.hasVideo) {
       await engine.enableVideo();
       if (publish) await engine.startPreview();
+    } else {
+      await engine.disableVideo();
     }
     await engine.joinChannel(
       token: token,
@@ -120,6 +191,7 @@ class AgoraCallEngine implements CallEngine {
       ),
     );
     _SharedAgora.joined = true;
+    await joined.future.timeout(const Duration(seconds: 8));
   }
 
   void _publishPeers() {
@@ -163,6 +235,12 @@ class AgoraCallEngine implements CallEngine {
       micOn: publish,
       cameraOn: publish ? _state.value.cameraOn : false,
     );
+  }
+
+  @override
+  Future<void> setSpeakerphone(bool on) async {
+    await _engine?.setEnableSpeakerphone(on);
+    _state.value = _state.value.copyWith(speakerphoneOn: on);
   }
 
   @override

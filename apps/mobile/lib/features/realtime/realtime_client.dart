@@ -79,6 +79,18 @@ class RealtimeClient {
     return true;
   }
 
+  /// Broadcasts a payload to multiple online users (e.g. room reactions/games).
+  bool broadcast(List<String> users, Object payload) {
+    final socket = _socket;
+    if (socket == null || users.isEmpty) return false;
+    socket.add(jsonEncode({
+      'type': 'broadcast',
+      'users': users,
+      'payload': payload,
+    }));
+    return true;
+  }
+
   Future<Map<String, bool>> presence(List<String> users) {
     final socket = _socket;
     if (socket == null) return Future.value({for (final u in users) u: false});

@@ -9,6 +9,7 @@
 //!   {"type":"send","to":"<uuid>","payload":{...}}   -> relayed as
 //!        {"type":"message","from":"<uuid>","payload":{...}}
 //!      or {"type":"undelivered","to":"<uuid>"} when the recipient is offline
+//!   {"type":"broadcast","users":["<uuid>",...],"payload":{...}} -> relayed to all online targets
 //!   {"type":"presence","users":["<uuid>", ...]}     -> {"type":"presence","online":{"<uuid>":bool}}
 //!
 //! Audio/video never use this channel; use `/v1/calls`.
@@ -27,6 +28,7 @@ use crate::platform::now_ms;
 
 const MAX_FRAME_BYTES: usize = 16 * 1024;
 const MAX_PRESENCE_USERS: usize = 20;
+const MAX_BROADCAST_USERS: usize = 30;
 const MAX_SOCKETS_PER_USER: usize = 5;
 const WINDOW_MS: i64 = 10_000;
 const MAX_FRAMES_PER_WINDOW: u32 = 40;
@@ -36,6 +38,7 @@ const MAX_FRAMES_PER_WINDOW: u32 = 40;
 enum Frame {
     Ping,
     Send { to: Uuid, payload: Value },
+    Broadcast { users: Vec<Uuid>, payload: Value },
     Presence { users: Vec<Uuid> },
 }
 
@@ -99,6 +102,12 @@ impl DurableObject for UserHub {
                 } else {
                     reply(&ws, json!({"type":"undelivered","to":to}))
                 }
+            }
+            Frame::Broadcast { users, payload } => {
+                for user in users.into_iter().take(MAX_BROADCAST_USERS) {
+                    let _ = self.relay(&from, user, payload.clone()).await;
+                }
+                Ok(())
             }
             Frame::Presence { users } => {
                 let mut online = serde_json::Map::new();

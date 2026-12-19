@@ -145,11 +145,18 @@ extension _RoomScreens on _DesignPageState {
         if (m['role'] == 'host' || m['role'] == 'speaker') m,
     ];
     final owner = _asMap(room['owner']);
+    final gameState = ref.watch(partyGameProvider);
+    final reactionBadge = gameState.recentReactions.isEmpty
+        ? ''
+        : '  ${gameState.recentReactions.last.emoji}';
+    final gameBadge = gameState.activeGame == null
+        ? ''
+        : ' · 🎮 ${gameState.activeGame!.title}';
     h.overrides.addAll({
-      'SESLİ ODA / #027': 'SESLİ ODA',
+      'SESLİ ODA / #027': 'SESLİ ODA$gameBadge',
       'Gece Frekansı': _s(room['title'], 'Oda'),
       'Duru Yılmaz’ın odası · 128 dinleyici':
-          '${_s(owner['name'])}’in odası · ${room['listeners'] ?? 0} dinleyici',
+          '${_s(owner['name'])}’in odası · ${room['listeners'] ?? 0} dinleyici$reactionBadge',
       'SEVİYE 07': 'SEVİYE ${_level(room['level'] as num? ?? 1)}',
       'Müzik ve sohbet': _s(room['category'], 'Sohbet'),
       '4 KONUŞMACI': '${stage.length} KONUŞMACI',
@@ -159,16 +166,24 @@ extension _RoomScreens on _DesignPageState {
           ? 'Mikrofon açık'
           : 'Mikrofon kapalı',
     });
+    final localSpeaking = mediaState?.localSpeaking == true;
+    final remoteSpeaking =
+        mediaState?.peers.any((p) => p.isSpeaking) == true;
     FigmaItem seat(Map<String, dynamic> m) {
       final user = _asMap(m['user']);
       final role = _s(m['role']);
+      final isMe = _s(user['id']) == myId;
+      final speaking =
+          (isMe && localSpeaking) || (!isMe && role != 'listener' && remoteSpeaking);
       return FigmaItem(
         seed: _s(user['name']),
         avatarUrl: _mediaUrl(_s(user['avatar_media_id'])),
         variant: role == 'host' ? 0 : (role == 'speaker' ? 1 : 2),
         texts: [
           _first(_s(user['name'])),
-          role == 'host'
+          speaking
+              ? 'Konuşuyor'
+              : role == 'host'
               ? 'Sunucu'
               : (role == 'speaker'
                     ? 'Konuşmacı'
@@ -185,7 +200,7 @@ extension _RoomScreens on _DesignPageState {
       FigmaList(
         templates: const [0, 1, 2],
         from: 0,
-        to: 3,
+        to: 4,
         scroll: true,
         items: [
           for (final m in stage) seat(m),
@@ -257,8 +272,71 @@ extension _RoomScreens on _DesignPageState {
     h.names['Söz iste'] = hand;
     h.names['back'] = _leaveRoomUi;
     h.names['Odadan ayrıl'] = _leaveRoomUi;
-    h.names['more'] = () =>
-        _push(iAmHost ? '/room-manage?id=$_roomId' : '/room-level?id=$_roomId');
+    h.names['more'] = () {
+      final memberIds = [
+        for (final m in members)
+          if (_s(_asMap(m['user'])['id']).isNotEmpty)
+            _s(_asMap(m['user'])['id']),
+      ];
+      final memberNames = [
+        for (final m in members)
+          if (_first(_s(_asMap(m['user'])['name'])).isNotEmpty)
+            _first(_s(_asMap(m['user'])['name'])),
+      ];
+      final myName = _first(_s(_qm('me')['name'], 'Sen'));
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: _surface,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.sports_esports_rounded),
+                title: const Text('Parti Oyunları & Tepki'),
+                subtitle: const Text('Kim Casus?, Doğruluk/Cesaret, Trivia'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showPartyGameSheet(
+                    context,
+                    myName: myName,
+                    playerNames: memberNames,
+                    roomUserIds: memberIds,
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(
+                  mediaState?.speakerphoneOn == false
+                      ? Icons.hearing_outlined
+                      : Icons.volume_up_outlined,
+                ),
+                title: Text(
+                  mediaState?.speakerphoneOn == false
+                      ? 'Hoparlöre geç'
+                      : 'Ahizeye geç',
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await ctrl.toggleSpeakerphone();
+                  if (mounted) _set(() {});
+                },
+              ),
+              ListTile(
+                leading: Icon(iAmHost ? Icons.tune_rounded : Icons.star_outline),
+                title: Text(iAmHost ? 'Oda Yönetimi' : 'Oda Seviyesi'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _push(
+                    iAmHost ? '/room-manage?id=$_roomId' : '/room-level?id=$_roomId',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    };
   }
 
   // ---- s08 new voice room ------------------------------------------------------

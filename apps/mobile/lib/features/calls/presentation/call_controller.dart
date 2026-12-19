@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -85,6 +86,9 @@ class CallController extends Notifier<CallState> {
         return;
       }
       final credentials = await credentialsFuture;
+      debugPrint(
+        'call-controller: joining provider=${credentials.provider.name} channel=${credentials.channel} mode=${mode.name} publish=${!audience}',
+      );
       final engine = ref
           .read(callEngineFactoryProvider)
           .create(credentials.provider);
@@ -98,7 +102,8 @@ class CallController extends Notifier<CallState> {
               displayName: 'Websachat',
             )
             .timeout(const Duration(seconds: 30));
-      } on Object {
+      } on Object catch (error, stackTrace) {
+        debugPrint('call-controller: engine.join failed: $error\n$stackTrace');
         _engine = null;
         await _safeLeave(engine);
         // Release the server-side session we just opened.
@@ -111,7 +116,10 @@ class CallController extends Notifier<CallState> {
         room: RoomCode(mode, credentials.channel),
         isHost: isHost,
       );
-    } on ApiException catch (error) {
+    } on ApiException catch (error, stackTrace) {
+      debugPrint(
+        'call-controller: ApiException status=${error.status} code=${error.code}: ${error.message}\n$stackTrace',
+      );
       state = CallState(
         failure: error.isQuotaExhausted
             ? CallFailure.quota
@@ -119,7 +127,8 @@ class CallController extends Notifier<CallState> {
             ? CallFailure.invalidRoom
             : CallFailure.network,
       );
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      debugPrint('call-controller: _open failed: $error\n$stackTrace');
       state = const CallState(failure: CallFailure.network);
     }
   }
@@ -144,6 +153,12 @@ class CallController extends Notifier<CallState> {
   }
 
   Future<void> switchCamera() async => _engine?.switchCamera();
+
+  Future<void> toggleSpeakerphone() async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.setSpeakerphone(!engine.state.value.speakerphoneOn);
+  }
 
   Future<void> end() async {
     final room = state.room;
@@ -174,7 +189,8 @@ class CallController extends Notifier<CallState> {
   Future<void> _safeLeave(CallEngine engine) async {
     try {
       await engine.leave().timeout(const Duration(seconds: 8));
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      debugPrint('call-controller: _safeLeave failed: $error\n$stackTrace');
       // The native engine may already be gone; nothing else to release.
     }
   }
@@ -185,7 +201,8 @@ class CallController extends Notifier<CallState> {
           .read(callsRepositoryProvider)
           .end(channel)
           .timeout(const Duration(seconds: 10));
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      debugPrint('call-controller: _safeEnd($channel) failed: $error\n$stackTrace');
       return null;
     }
   }

@@ -319,6 +319,7 @@ class FigmaBuilder {
           width: n.w,
           height: n.h,
           fit: BoxFit.cover,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) => _avatarFallback(n),
         ),
       );
@@ -478,17 +479,39 @@ class FigmaBuilder {
       );
     }
     final fills = n.fills;
+    Widget? imageLayer(FigmaFill f) {
+      if (f.kind != 'i' || n.imageUrl == null) return null;
+      return Image.network(
+        n.imageUrl!,
+        fit: n.imageFit == 'contain' ? BoxFit.contain : BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    }
+
     BoxDecoration? decoration;
     Widget? layers;
     if (fills.length == 1) {
-      decoration = _fillDecoration(n, fills.first);
+      final img = imageLayer(fills.first);
+      if (img != null) {
+        layers = Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(child: img),
+            ?inner,
+          ],
+        );
+        inner = null;
+      } else {
+        decoration = _fillDecoration(n, fills.first);
+      }
     } else if (fills.length > 1) {
       layers = Stack(
         fit: StackFit.passthrough,
         children: [
           for (final f in fills)
             Positioned.fill(
-              child: DecoratedBox(decoration: _fillDecoration(n, f)),
+              child: imageLayer(f) ?? DecoratedBox(decoration: _fillDecoration(n, f)),
             ),
           ?inner,
         ],

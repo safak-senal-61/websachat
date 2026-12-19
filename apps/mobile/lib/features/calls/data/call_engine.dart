@@ -14,6 +14,8 @@ class RemotePeer {
     required this.name,
     this.hasVideo = false,
     this.hasAudio = true,
+    this.isSpeaking = false,
+    this.isMuted = false,
   });
 
   /// Provider specific id (Agora uid or RealtimeKit participant id).
@@ -21,6 +23,8 @@ class RemotePeer {
   final String name;
   final bool hasVideo;
   final bool hasAudio;
+  final bool isSpeaking;
+  final bool isMuted;
 }
 
 @immutable
@@ -30,6 +34,8 @@ class MediaState {
     this.micOn = false,
     this.cameraOn = false,
     this.canPublish = true,
+    this.localSpeaking = false,
+    this.speakerphoneOn = true,
     this.peers = const [],
     this.error,
   });
@@ -40,6 +46,8 @@ class MediaState {
 
   /// False for broadcast audience members.
   final bool canPublish;
+  final bool localSpeaking;
+  final bool speakerphoneOn;
   final List<RemotePeer> peers;
   final String? error;
 
@@ -48,6 +56,8 @@ class MediaState {
     bool? micOn,
     bool? cameraOn,
     bool? canPublish,
+    bool? localSpeaking,
+    bool? speakerphoneOn,
     List<RemotePeer>? peers,
     String? error,
   }) => MediaState(
@@ -55,6 +65,8 @@ class MediaState {
     micOn: micOn ?? this.micOn,
     cameraOn: cameraOn ?? this.cameraOn,
     canPublish: canPublish ?? this.canPublish,
+    localSpeaking: localSpeaking ?? this.localSpeaking,
+    speakerphoneOn: speakerphoneOn ?? this.speakerphoneOn,
     peers: peers ?? this.peers,
     error: error ?? this.error,
   );
@@ -80,6 +92,7 @@ abstract class CallEngine {
 
   /// Promotes/demotes the local participant between speaking and listening.
   Future<void> setPublish(bool publish);
+  Future<void> setSpeakerphone(bool on) async {}
   Future<void> leave();
 
   Widget localView();

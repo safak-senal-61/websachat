@@ -76,45 +76,59 @@ class FloatingNavigation extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: BottomBarItems(
-          selectedIndex: selectedIndex,
-          onSelected: (index) {
-            if (index != selectedIndex) onSelected(index);
-          },
-          indicator: BottomBarIndicator.none(),
-          centerAction: BottomBarCenterAction(
-            key: const Key('nav-create'),
-            icon: const Icon(Icons.add_rounded, size: 28),
-            tooltip: 'Gönderi oluştur',
-            semanticLabel: 'Gönderi oluştur',
-            backgroundColor: colors.accent,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            shape: const CircleBorder(),
-            size: 48,
-            onPressed: onCreate,
-          ),
-          children: [
-            _item('home', 'Ana sayfa', Icons.home_outlined, Icons.home_rounded),
-            _item(
-              'explore',
-              'Keşfet',
-              Icons.explore_outlined,
-              Icons.explore_rounded,
-              badge: BottomBarBadge.dot(
-                show: hasUpdates,
-                semanticLabel: 'Yeni içerik',
-              ),
-            ),
-            _item(
-              'messages',
-              'Mesajlar',
-              Icons.chat_bubble_outline_rounded,
-              Icons.chat_bubble_rounded,
-              badge: BottomBarBadge.count(
-                unreadCount,
-                max: 99,
-                semanticLabel: '$unreadCount okunmamış mesaj',
-              ),
-            ),
+              selectedIndex: selectedIndex >= 2 ? selectedIndex + 1 : selectedIndex,
+              onSelected: (index) {
+                if (index == 2) {
+                  onCreate?.call();
+                  return;
+                }
+                final mapped = index > 2 ? index - 1 : index;
+                if (mapped != selectedIndex) onSelected(mapped);
+              },
+              indicator: BottomBarIndicator.none(),
+              children: [
+                _item('home', 'Ana sayfa', Icons.home_outlined, Icons.home_rounded),
+                _item(
+                  'explore',
+                  'Keşfet',
+                  Icons.explore_outlined,
+                  Icons.explore_rounded,
+                  badge: BottomBarBadge.dot(
+                    show: hasUpdates,
+                    semanticLabel: 'Yeni içerik',
+                  ),
+                ),
+                BottomBarItem(
+                  key: const Key('nav-create'),
+                  icon: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 28,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ),
+                  label: const SizedBox.shrink(),
+                  semanticLabel: 'Gönderi oluştur',
+                  tooltip: 'Gönderi oluştur',
+                ),
+                _item(
+                  'messages',
+                  'Mesajlar',
+                  Icons.chat_bubble_outline_rounded,
+                  Icons.chat_bubble_rounded,
+                  badge: BottomBarBadge.count(
+                    unreadCount,
+                    max: 99,
+                    semanticLabel: '$unreadCount okunmamış mesaj',
+                  ),
+                ),
                 _item(
                   'profile',
                   'Profil',

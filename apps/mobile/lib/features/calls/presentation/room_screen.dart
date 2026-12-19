@@ -112,6 +112,15 @@ class RoomScreen extends ConsumerWidget {
                         onPressed: controller.toggleMic,
                         icon: Icon(media.micOn ? Icons.mic : Icons.mic_off),
                       ),
+                    IconButton.filledTonal(
+                      tooltip: media.speakerphoneOn ? 'Ahizeye geç' : 'Hoparlör',
+                      onPressed: controller.toggleSpeakerphone,
+                      icon: Icon(
+                        media.speakerphoneOn
+                            ? Icons.volume_up_outlined
+                            : Icons.hearing_outlined,
+                      ),
+                    ),
                     if (media.canPublish && room.mode.hasVideo) ...[
                       IconButton.filledTonal(
                         tooltip: media.cameraOn
@@ -160,48 +169,147 @@ class _Stage extends StatelessWidget {
     final showSelf = room.mode.hasVideo && media.canPublish && media.cameraOn;
     final videoPeers = media.peers.where((p) => p.hasVideo).toList();
     final audioOnly = media.peers.where((p) => !p.hasVideo).toList();
+    final colors = Theme.of(context).colorScheme;
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return Stack(
       children: [
-        if (!media.connected)
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        if (call.isAudience && videoPeers.isEmpty && media.connected)
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: Center(child: Text('Yayın henüz başlamadı.')),
-          ),
-        for (final peer in videoPeers)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: AspectRatio(
-              aspectRatio: 3 / 4,
+        ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            if (!media.connected)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            if (call.isAudience && videoPeers.isEmpty && media.connected)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: Center(child: Text('Yayın henüz başlamadı.')),
+              ),
+            if (videoPeers.length > 1)
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: AppSpacing.sm,
+                  mainAxisSpacing: AppSpacing.sm,
+                  childAspectRatio: 3 / 4,
+                ),
+                itemCount: videoPeers.length,
+                itemBuilder: (_, index) {
+                  final peer = videoPeers[index];
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                      border: peer.isSpeaking
+                          ? Border.all(color: colors.primary, width: 2.5)
+                          : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          engine.remoteView(peer),
+                          Positioned(
+                            left: 8,
+                            bottom: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                peer.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              )
+            else
+              for (final peer in videoPeers)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: AspectRatio(
+                    aspectRatio: 3 / 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                        border: peer.isSpeaking
+                            ? Border.all(color: colors.primary, width: 2.5)
+                            : null,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                        child: engine.remoteView(peer),
+                      ),
+                    ),
+                  ),
+                ),
+            if (showSelf && videoPeers.isEmpty)
+              AspectRatio(
+                aspectRatio: 3 / 4,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                  child: engine.localView(),
+                ),
+              ),
+            for (final peer in audioOnly)
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: peer.isSpeaking
+                      ? colors.primaryContainer
+                      : colors.surfaceContainerHighest,
+                  child: Icon(
+                    peer.hasAudio ? Icons.mic : Icons.mic_off,
+                    color: peer.isSpeaking ? colors.primary : null,
+                  ),
+                ),
+                title: Text(peer.name),
+                subtitle: peer.isSpeaking ? const Text('Konuşuyor…') : null,
+              ),
+            if (media.peers.isEmpty && media.connected && !call.isAudience)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: Center(child: Text('Kimse katılmadı. Oda kodunu paylaş.')),
+              ),
+          ],
+        ),
+        if (showSelf && videoPeers.isNotEmpty)
+          Positioned(
+            right: AppSpacing.md,
+            bottom: AppSpacing.md,
+            width: 112,
+            height: 156,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadiiValue.tile),
+                border: Border.all(
+                  color: media.localSpeaking ? colors.primary : colors.outline,
+                  width: 2,
+                ),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black26, blurRadius: 12),
+                ],
+              ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadiiValue.tile),
-                child: engine.remoteView(peer),
+                child: engine.localView(),
               ),
             ),
-          ),
-        if (showSelf)
-          SizedBox(
-            height: 180,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadiiValue.tile),
-              child: engine.localView(),
-            ),
-          ),
-        for (final peer in audioOnly)
-          ListTile(
-            leading: Icon(peer.hasAudio ? Icons.mic : Icons.mic_off),
-            title: Text(peer.name),
-          ),
-        if (media.peers.isEmpty && media.connected && !call.isAudience)
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: Center(child: Text('Kimse katılmadı. Oda kodunu paylaş.')),
           ),
       ],
     );

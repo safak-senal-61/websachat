@@ -14,7 +14,7 @@ final mediaUploaderProvider = Provider<MediaUploader>((ref) {
 });
 
 final mediaUrlProvider =
-    FutureProvider.autoDispose.family<String, String>((ref, mediaId) async {
+    FutureProvider.family<String, String>((ref, mediaId) async {
   final payload =
       await ref.watch(apiClientProvider).getJson('/v1/media/$mediaId/url');
   final url = payload['url']?.toString() ?? '';

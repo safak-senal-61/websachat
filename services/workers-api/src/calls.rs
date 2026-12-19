@@ -63,7 +63,13 @@ impl CallsConfig {
         };
         let primary = read(env, "CALL_PRIMARY_PROVIDER")
             .and_then(|value| Provider::parse(&value))
-            .unwrap_or(Provider::RealtimeKit);
+            .unwrap_or_else(|| {
+                if agora.is_some() {
+                    Provider::Agora
+                } else {
+                    Provider::RealtimeKit
+                }
+            });
         let monthly_limit = read(env, "CALL_MONTHLY_LIMIT_MINUTES")
             .and_then(|value| value.parse::<i64>().ok())
             .filter(|value| *value > 0)

@@ -15,8 +15,6 @@ extension _DiscoverScreens on _DesignPageState {
     }
     _set(() => _busy = true);
     try {
-      final joined = await _act('room_join', {'room_id': id});
-      if (joined == null) return;
       final ctrl = ref.read(callControllerProvider.notifier);
       final st = ref.read(callControllerProvider);
       if (st.room?.value != code.value) {
@@ -24,19 +22,33 @@ extension _DiscoverScreens on _DesignPageState {
           await ctrl.end();
           ctrl.reset();
         }
-        await ctrl.join(code);
+        // Run room membership RPC and RTC credential/join in parallel for
+        // instant room entry.
+        final results = await Future.wait<dynamic>([
+          _act('room_join', {'room_id': id}),
+          ctrl.join(code),
+        ]);
+        final joined = results[0];
         final failure = ref.read(callControllerProvider).failure;
         final text = failureText(failure);
-        if (text != null) {
-          _showNotice(text);
-          try {
-            await _api.call('room_leave', {'room_id': id});
-          } on Object {
-            // The membership was never created or is already gone.
+        if (joined == null || text != null) {
+          if (text != null) _showNotice(text);
+          if (joined != null) {
+            try {
+              await _api.call('room_leave', {'room_id': id});
+            } on Object {
+              // The membership was never created or is already gone.
+            }
+          }
+          if (ref.read(callControllerProvider).room != null) {
+            await ctrl.end();
           }
           ctrl.reset();
           return;
         }
+      } else {
+        final joined = await _act('room_join', {'room_id': id});
+        if (joined == null) return;
       }
       if (!mounted) return;
       _push(
