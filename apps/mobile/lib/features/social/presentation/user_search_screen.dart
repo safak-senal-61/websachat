@@ -123,14 +123,19 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    const bg = Color(0xFF14111D);
+    const surface = Color(0xFF211E2D);
+    const lime = Color(0xFFD8FF76);
     return Scaffold(
+      backgroundColor: bg,
       appBar: AppBar(
-        title: const Text('Kullanıcı Ara & Takip Et'),
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('Kişiler'),
         actions: [
           IconButton(
-            tooltip: 'Görüntülü Eşleş (Azar)',
-            icon: const Icon(Icons.video_call_rounded),
+            tooltip: 'Görüntülü Eşleş',
+            icon: const Icon(Icons.video_call_rounded, color: lime),
             onPressed: () => context.push('/match'),
           ),
         ],
@@ -138,7 +143,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: TextField(
               controller: _searchCtrl,
               onChanged: _onQueryChanged,
@@ -151,6 +156,8 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
               decoration: InputDecoration(
                 hintText: 'İsim veya @kullanıcı adı ara…',
                 prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: surface,
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
@@ -162,7 +169,8 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                       )
                     : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
                 ),
               ),
             ),
@@ -189,9 +197,9 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                       itemCount: _users.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 4),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, index) {
                         final u = _users[index];
                         final uid = u['id']?.toString() ?? '';
@@ -206,12 +214,20 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                             : ref.watch(mediaUrlProvider(avatarId)).value;
                         final busy = _busyIds.contains(uid);
 
-                        return Card(
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.06),
+                            ),
+                          ),
                           child: ListTile(
                             onTap: () => context.push('/profile?u=$uid'),
                             leading: Stack(
                               children: [
                                 CircleAvatar(
+                                  backgroundColor: const Color(0xFF2D2742),
                                   backgroundImage: avatarUrl != null
                                       ? NetworkImage(avatarUrl)
                                       : null,
@@ -220,6 +236,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                           name.isEmpty
                                               ? '?'
                                               : name[0].toUpperCase(),
+                                          style: const TextStyle(color: lime),
                                         )
                                       : null,
                                 ),
@@ -231,10 +248,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                       width: 11,
                                       height: 11,
                                       decoration: BoxDecoration(
-                                        color: Colors.green,
+                                        color: lime,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: colors.surface,
+                                          color: surface,
                                           width: 1.5,
                                         ),
                                       ),
@@ -242,7 +259,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                   ),
                               ],
                             ),
-                            title: Text(name),
+                            title: Text(
+                              name,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                             subtitle: Text(
                               bio.isEmpty ? '@$handle' : '@$handle · $bio',
                               maxLines: 1,
@@ -254,6 +274,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                 if (followed) ...[
                                   IconButton.filledTonal(
                                     tooltip: 'Mesaj Yaz',
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: lime.withValues(alpha: 0.16),
+                                      foregroundColor: lime,
+                                    ),
                                     onPressed: busy ? null : () => _openChat(u),
                                     icon: const Icon(Icons.chat_bubble_outline),
                                   ),
@@ -267,6 +291,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                         child: const Text('Takipten Çık'),
                                       )
                                     : FilledButton(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: lime,
+                                          foregroundColor: bg,
+                                        ),
                                         onPressed: busy
                                             ? null
                                             : () => _toggleFollow(u),

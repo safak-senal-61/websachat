@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,18 @@ import '../../calls/presentation/call_failure_text.dart';
 import '../../realtime/realtime_client.dart';
 import '../../social/data/media_uploader.dart';
 
+class _FloatingReaction {
+  _FloatingReaction({
+    required this.id,
+    required this.emoji,
+    required this.rightOffset,
+  });
+
+  final int id;
+  final String emoji;
+  final double rightOffset;
+}
+
 class VideoMatchScreen extends ConsumerStatefulWidget {
   const VideoMatchScreen({super.key});
 
@@ -22,6 +35,7 @@ class VideoMatchScreen extends ConsumerStatefulWidget {
 
 class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   final _msgCtrl = TextEditingController();
+  final _rng = Random();
   List<Map<String, dynamic>> _candidates = const [];
   int _index = 0;
   bool _loading = true;
@@ -30,16 +44,30 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   List<Map<String, dynamic>> _chatMessages = const [];
   StreamSubscription<RealtimeMessage>? _rtSub;
 
+  // WhatsApp-style PiP state
+  Offset _pipOffset = const Offset(12, 68);
+  bool _swapVideos = false;
+  bool _pipExpanded = false;
+
+  // Floating emoji reactions
+  final List<_FloatingReaction> _floating = [];
+  int _reactionSeq = 0;
+
   @override
   void initState() {
     super.initState();
     _loadCandidates();
     _rtSub = ref.read(realtimeClientProvider).messages.listen((msg) {
       final p = msg.payload;
-      if (p is Map &&
-          p['kind'] == 'dm_notify' &&
+      if (p is! Map) return;
+      if (p['kind'] == 'dm_notify' &&
           p['conversation_id']?.toString() == _conversationId) {
         _refreshChat();
+      } else if (p['kind'] == 'room_reaction') {
+        final emoji = p['emoji']?.toString();
+        if (emoji != null && emoji.isNotEmpty) {
+          _spawnFloatingEmoji(emoji);
+        }
       }
     });
   }
@@ -49,6 +77,32 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     _rtSub?.cancel();
     _msgCtrl.dispose();
     super.dispose();
+  }
+
+  void _spawnFloatingEmoji(String emoji) {
+    if (!mounted) return;
+    final id = ++_reactionSeq;
+    final right = 18.0 + _rng.nextInt(48);
+    setState(() {
+      _floating.add(_FloatingReaction(id: id, emoji: emoji, rightOffset: right));
+    });
+    Future.delayed(const Duration(milliseconds: 1900), () {
+      if (!mounted) return;
+      setState(() {
+        _floating.removeWhere((e) => e.id == id);
+      });
+    });
+  }
+
+  void _sendReaction(String emoji) {
+    _spawnFloatingEmoji(emoji);
+    final peerId = _current?['id']?.toString() ?? '';
+    if (peerId.isNotEmpty) {
+      ref.read(realtimeClientProvider).send(peerId, {
+        'kind': 'room_reaction',
+        'emoji': emoji,
+      });
+    }
   }
 
   Future<void> _loadCandidates() async {
@@ -77,6 +131,30 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     setState(() {
       _index = (_index + 1) % _candidates.length;
     });
+  }
+
+  Future<void> _toggleFollow(Map<String, dynamic> peer) async {
+    final uid = peer['id']?.toString() ?? '';
+    if (uid.isEmpty) return;
+    final prev = peer['followed'] == true;
+    try {
+      final res = await ref.read(appApiProvider).call('follow_toggle', {
+        'user_id': uid,
+      });
+      if (!mounted) return;
+      final followed = res is Map ? res['followed'] == true : !prev;
+      setState(() {
+        peer['followed'] = followed;
+      });
+      if (followed) _spawnFloatingEmoji('❤️');
+      ref.invalidate(appQueryProvider);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(appErrorText(e))),
+        );
+      }
+    }
   }
 
   Future<void> _startMatchCall() async {
@@ -208,6 +286,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     ctrl.reset();
     _conversationId = null;
     _chatMessages = const [];
+    _swapVideos = false;
     if (next) _nextCandidate();
     if (mounted) setState(() {});
   }
@@ -225,6 +304,19 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   }
 
   Widget _buildDiscoveryDeck(BuildContext context) {
+    final meAsync = ref.watch(appQueryProvider(AppQuery('me')));
+    final me = meAsync.value is Map
+        ? Map<String, dynamic>.from(meAsync.value as Map)
+        : const <String, dynamic>{};
+    final myName = (me['name']?.toString().trim() ?? '').isNotEmpty
+        ? me['name'].toString().trim()
+        : 'Sen';
+    final myHandle = me['handle']?.toString().trim() ?? '';
+    final myAvatarId = me['avatar_media_id']?.toString() ?? '';
+    final myAvatarUrl = myAvatarId.isEmpty
+        ? null
+        : ref.watch(mediaUrlProvider(myAvatarId)).value;
+
     final peer = _current;
     final avatarId = peer?['avatar_media_id']?.toString() ?? '';
     final avatarUrl =
@@ -236,7 +328,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     final interests = (peer?['interests'] as List?)
             ?.map((e) => e.toString())
             .where((e) => e.isNotEmpty)
-            .take(4)
+            .take(3)
             .toList() ??
         const <String>[];
     final followed = peer?['followed'] == true;
@@ -249,6 +341,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
         title: const Text('Görüntülü Eşleş'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -282,120 +375,180 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
           : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Column(
                   children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onHorizontalDragEnd: (details) {
-                          if ((details.primaryVelocity ?? 0) < -200) {
-                            _nextCandidate();
-                          } else if ((details.primaryVelocity ?? 0) > 200) {
-                            _startMatchCall();
-                          }
-                        },
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          child: Container(
-                            key: ValueKey(peer['id']),
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: surface,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.08),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.35),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 10),
+                    // My profile status bar (proves real user name & avatar)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: const Color(0xFF2D2742),
+                            backgroundImage: myAvatarUrl != null
+                                ? NetworkImage(myAvatarUrl)
+                                : null,
+                            child: myAvatarUrl == null
+                                ? Text(
+                                    myName.characters.first.toUpperCase(),
+                                    style: const TextStyle(
+                                      color: lime,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  myName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
                                 ),
+                                if (myHandle.isNotEmpty)
+                                  Text(
+                                    '@$myHandle · Eşleşmeye hazır',
+                                    style: const TextStyle(
+                                      color: Colors.white60,
+                                      fontSize: 11,
+                                    ),
+                                  ),
                               ],
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                if (avatarUrl != null)
-                                  Image.network(
-                                    avatarUrl,
-                                    fit: BoxFit.cover,
-                                    gaplessPlayback: true,
-                                  )
-                                else
-                                  Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: RadialGradient(
-                                        center: Alignment(0, -0.25),
-                                        radius: 0.9,
-                                        colors: [
-                                          Color(0xFF2D2742),
-                                          Color(0xFF191624),
-                                        ],
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Container(
-                                        width: 112,
-                                        height: 112,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: const Color(0xFF2A253B),
-                                          border: Border.all(
-                                            color: lime.withValues(alpha: 0.6),
-                                            width: 2.5,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          displayName.characters.first
-                                              .toUpperCase(),
-                                          style: const TextStyle(
-                                            color: lime,
-                                            fontSize: 44,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.black.withValues(alpha: 0.2),
-                                        Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.85),
-                                      ],
-                                      stops: const [0.0, 0.45, 1.0],
-                                    ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: lime.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${(_index % _candidates.length) + 1} / ${_candidates.length}',
+                              style: const TextStyle(
+                                color: lime,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // Compact sleek candidate card (not oversized empty box)
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 410),
+                          child: GestureDetector(
+                            onHorizontalDragEnd: (details) {
+                              if ((details.primaryVelocity ?? 0) < -200) {
+                                _nextCandidate();
+                              } else if ((details.primaryVelocity ?? 0) > 200) {
+                                _startMatchCall();
+                              }
+                            },
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 260),
+                              child: Container(
+                                key: ValueKey(peer['id']),
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.08),
                                   ),
                                 ),
-                                Positioned(
-                                  left: 16,
-                                  right: 16,
-                                  top: 16,
-                                  child: Row(
-                                    children: [
-                                      Container(
+                                clipBehavior: Clip.antiAlias,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (avatarUrl != null)
+                                      Image.network(
+                                        avatarUrl,
+                                        fit: BoxFit.cover,
+                                        gaplessPlayback: true,
+                                      )
+                                    else
+                                      Image.asset(
+                                        'assets/images/post_studio.jpg',
+                                        fit: BoxFit.cover,
+                                      ),
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.black.withValues(alpha: 0.25),
+                                            Colors.black.withValues(alpha: 0.18),
+                                            Colors.black.withValues(alpha: 0.88),
+                                          ],
+                                          stops: const [0.0, 0.42, 1.0],
+                                        ),
+                                      ),
+                                    ),
+                                    if (avatarUrl == null)
+                                      Center(
+                                        child: Container(
+                                          width: 84,
+                                          height: 84,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: surface.withValues(alpha: 0.85),
+                                            border: Border.all(
+                                              color: lime,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            displayName.characters.first
+                                                .toUpperCase(),
+                                            style: const TextStyle(
+                                              color: lime,
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    Positioned(
+                                      left: 14,
+                                      top: 14,
+                                      child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
                                           vertical: 5,
                                         ),
                                         decoration: BoxDecoration(
                                           color: Colors.black.withValues(
-                                            alpha: 0.45,
+                                            alpha: 0.52,
                                           ),
                                           borderRadius: BorderRadius.circular(
                                             999,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.14,
-                                            ),
                                           ),
                                         ),
                                         child: Row(
@@ -407,7 +560,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                               decoration: BoxDecoration(
                                                 color: peer['online'] == true
                                                     ? lime
-                                                    : Colors.white38,
+                                                    : Colors.white54,
                                                 shape: BoxShape.circle,
                                               ),
                                             ),
@@ -415,7 +568,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                             Text(
                                               peer['online'] == true
                                                   ? 'ÇEVRİMİÇİ'
-                                                  : 'HAZIR',
+                                                  : 'EŞLEŞMEYE HAZIR',
                                               style: const TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 11,
@@ -425,115 +578,86 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                           ],
                                         ),
                                       ),
-                                      const Spacer(),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.45,
+                                    ),
+                                    Positioned(
+                                      left: 16,
+                                      right: 16,
+                                      bottom: 16,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            displayName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 21,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                           ),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
+                                          Text(
+                                            '@$rawHandle',
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 13,
+                                            ),
                                           ),
-                                        ),
-                                        child: Text(
-                                          '${(_index % _candidates.length) + 1} / ${_candidates.length}',
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 18,
-                                  right: 18,
-                                  bottom: 18,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        displayName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '@$rawHandle',
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      if (bio.isNotEmpty) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          bio,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ],
-                                      if (interests.isNotEmpty) ...[
-                                        const SizedBox(height: 10),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 6,
-                                          children: [
-                                            for (final tag in interests)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 4,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.12),
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        999,
-                                                      ),
-                                                ),
-                                                child: Text(
-                                                  tag,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
+                                          if (bio.isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              bio,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12.5,
                                               ),
+                                            ),
                                           ],
-                                        ),
-                                      ],
-                                      const SizedBox(height: 10),
-                                      const Text(
-                                        '← Kaydır: Geç  ·  Sağa kaydır: Bağlan →',
-                                        style: TextStyle(
-                                          color: Colors.white54,
-                                          fontSize: 11,
-                                        ),
+                                          if (interests.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
+                                              children: [
+                                                for (final tag in interests)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: 0.14,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            999,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      tag,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ],
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -568,20 +692,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                             foregroundColor: followed ? pink : Colors.white,
                             padding: const EdgeInsets.all(14),
                           ),
-                          onPressed: () async {
-                            final uid = peer['id']?.toString() ?? '';
-                            if (uid.isEmpty) return;
-                            final res = await ref.read(appApiProvider).call(
-                              'follow_toggle',
-                              {'user_id': uid},
-                            );
-                            if (!mounted) return;
-                            setState(() {
-                              peer['followed'] = res is Map
-                                  ? res['followed'] == true
-                                  : !followed;
-                            });
-                          },
+                          onPressed: () => _toggleFollow(peer),
                           icon: Icon(
                             followed
                                 ? Icons.favorite_rounded
@@ -593,7 +704,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: lime,
-                              foregroundColor: const Color(0xFF14111D),
+                              foregroundColor: bg,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             onPressed: _connecting ? null : _startMatchCall,
@@ -603,7 +714,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Color(0xFF14111D),
+                                      color: bg,
                                     ),
                                   )
                                 : const Icon(Icons.videocam_rounded),
@@ -623,7 +734,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     );
   }
 
-  /// WhatsApp-style video layout: remote large, local small PiP, bottom live chat.
+  /// WhatsApp-style video layout: draggable & swappable PiP, right-side follow
+  /// & floating emoji reactions, and translucent bottom chat over live video.
   Widget _buildWhatsAppStyleVideoChat(
     BuildContext context,
     CallEngine engine,
@@ -631,6 +743,12 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   ) {
     final peer = _current;
     final colors = Theme.of(context).colorScheme;
+    final screen = MediaQuery.sizeOf(context);
+    final pipW = _pipExpanded ? 144.0 : 104.0;
+    final pipH = _pipExpanded ? 200.0 : 146.0;
+    final followed = peer?['followed'] == true;
+    const pink = Color(0xFFFF8DBA);
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: ValueListenableBuilder<MediaState>(
@@ -639,13 +757,10 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
           final remoteVideoPeer =
               media.peers.where((p) => p.hasVideo).firstOrNull ??
               media.peers.firstOrNull;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (remoteVideoPeer != null)
-                engine.remoteView(remoteVideoPeer)
-              else
-                Center(
+
+          Widget remoteSurface() => remoteVideoPeer != null
+              ? engine.remoteView(remoteVideoPeer)
+              : Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -657,29 +772,82 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                       ),
                     ],
                   ),
-                ),
-              // Small local self-view (WhatsApp-style PiP)
-              if (media.cameraOn)
-                Positioned(
-                  right: 12,
-                  top: 64,
-                  width: 108,
-                  height: 152,
-                  child: DecoratedBox(
+                );
+
+          Widget localSurface() => media.cameraOn
+              ? engine.localView()
+              : const ColoredBox(
+                  color: Color(0xFF1E1B2E),
+                  child: Center(
+                    child: Icon(Icons.videocam_off, color: Colors.white54),
+                  ),
+                );
+
+          final fullView = _swapVideos ? localSurface() : remoteSurface();
+          final pipView = _swapVideos ? remoteSurface() : localSurface();
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              fullView,
+              // Draggable, tap-to-swap, double-tap-to-resize WhatsApp-style PiP
+              Positioned(
+                left: _pipOffset.dx.clamp(8.0, screen.width - pipW - 8),
+                top: _pipOffset.dy.clamp(48.0, screen.height - pipH - 180),
+                width: pipW,
+                height: pipH,
+                child: GestureDetector(
+                  onPanUpdate: (d) => setState(() {
+                    _pipOffset = Offset(
+                      (_pipOffset.dx + d.delta.dx)
+                          .clamp(8.0, screen.width - pipW - 8),
+                      (_pipOffset.dy + d.delta.dy)
+                          .clamp(48.0, screen.height - pipH - 180),
+                    );
+                  }),
+                  onTap: () => setState(() => _swapVideos = !_swapVideos),
+                  onDoubleTap: () =>
+                      setState(() => _pipExpanded = !_pipExpanded),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white70,
-                        width: 1.5,
-                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white70, width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black45, blurRadius: 12),
+                      ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: engine.localView(),
+                      borderRadius: BorderRadius.circular(15),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          pipView,
+                          Positioned(
+                            right: 4,
+                            bottom: 4,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Icon(
+                                _pipExpanded
+                                    ? Icons.close_fullscreen_rounded
+                                    : Icons.open_in_full_rounded,
+                                size: 13,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              // Top controls
+              ),
+              // Top bar
               Positioned(
                 left: 12,
                 right: 12,
@@ -714,10 +882,66 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                   ),
                 ),
               ),
+              // Floating emoji effect layer
+              for (final item in _floating)
+                _FloatingEmojiWidget(
+                  key: ValueKey(item.id),
+                  emoji: item.emoji,
+                  right: item.rightOffset,
+                ),
+              // Right-side follow/heart & emoji reaction rail
+              Positioned(
+                right: 12,
+                bottom: 185,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (peer != null)
+                      IconButton.filledTonal(
+                        tooltip: followed ? 'Takipten Çık' : 'Takip Et',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withValues(alpha: 0.45),
+                          foregroundColor: followed ? pink : Colors.white,
+                        ),
+                        onPressed: () => _toggleFollow(peer),
+                        icon: Icon(
+                          followed
+                              ? Icons.favorite_rounded
+                              : Icons.person_add_alt_1_rounded,
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    for (final emoji in const ['❤️', '🔥', '👏', '😂'])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => _sendReaction(emoji),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               // Transparent overlay messages + controls over live video
               Positioned(
                 left: 0,
-                right: 0,
+                right: 60,
                 bottom: 0,
                 child: Container(
                   decoration: BoxDecoration(
@@ -734,13 +958,13 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                   child: SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 6, 8),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_chatMessages.isNotEmpty)
                             ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 150),
+                              constraints: const BoxConstraints(maxHeight: 140),
                               child: ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
@@ -906,6 +1130,41 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _FloatingEmojiWidget extends StatelessWidget {
+  const _FloatingEmojiWidget({
+    super.key,
+    required this.emoji,
+    required this.right,
+  });
+
+  final String emoji;
+  final double right;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 1800),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        return Positioned(
+          right: right + sin(t * pi * 2) * 14,
+          bottom: 180 + t * 280,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: (1.0 - t).clamp(0.0, 1.0),
+              child: Transform.scale(
+                scale: 0.85 + t * 0.55,
+                child: Text(emoji, style: const TextStyle(fontSize: 30)),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

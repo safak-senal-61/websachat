@@ -70,59 +70,68 @@ extension _DiscoverScreens on _DesignPageState {
   // ---- s05 discover ---------------------------------------------------------
 
   void _wireDiscover(_H h) {
-    h.hide.add('2:521');
+    h.ids['2:521'] = () => _set(() {
+      _discoverSearchOpen = !_discoverSearchOpen;
+      if (!_discoverSearchOpen && _search.text.isNotEmpty) {
+        _search.clear();
+        _query = '';
+      }
+    });
     h.replace['2:2272'] = (n) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            IconButton.filledTonal(
-              tooltip: 'Ara',
-              onPressed: () => _set(() {
-                _discoverSearchOpen = !_discoverSearchOpen;
-                if (!_discoverSearchOpen && _search.text.isNotEmpty) {
-                  _search.clear();
-                  _query = '';
-                }
-              }),
-              icon: Icon(
-                _discoverSearchOpen ? Icons.close_rounded : Icons.search_rounded,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                child: _discoverSearchOpen
-                    ? TextField(
-                        controller: _search,
-                        autofocus: true,
-                        decoration: InputDecoration(
-                          hintText: 'Oda veya kişi ara…',
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                        ),
-                      )
-                    : const Text(
-                        'CANLI KEŞİF',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => SizeTransition(
+            sizeFactor: anim,
+            alignment: Alignment.topCenter,
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: _discoverSearchOpen
+              ? Padding(
+                  key: const ValueKey('discover-search-open'),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextField(
+                    controller: _search,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: 'Oda, yayın veya kişi ara…',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => _set(() {
+                          _discoverSearchOpen = false;
+                          _search.clear();
+                          _query = '';
+                        }),
                       ),
-              ),
-            ),
-          ],
+                      filled: true,
+                      fillColor: const Color(0xFF211E2D),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(key: ValueKey('discover-search-closed')),
         ),
-        const SizedBox(height: 8),
+        const Text(
+          'CANLI KEŞİF',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
         const Text(
           'Frekansını bul.',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
