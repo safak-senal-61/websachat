@@ -114,6 +114,32 @@ extension _RoomScreens on _DesignPageState {
     _watchClosed(poll);
     final call = ref.watch(callControllerProvider);
     final iAmHost = call.isHost;
+    final ctrl = ref.read(callControllerProvider.notifier);
+    final mediaState = ctrl.engine?.state.value;
+    final shouldPublish = myRole == 'host' || myRole == 'speaker';
+    if (myRole != null &&
+        mediaState != null &&
+        mediaState.connected &&
+        mediaState.canPublish != shouldPublish &&
+        !_roleSyncing) {
+      _roleSyncing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          _roleSyncing = false;
+          return;
+        }
+        unawaited(() async {
+          try {
+            await ctrl.setPublish(shouldPublish);
+          } on Object {
+            // The room poll will retry on the next refresh.
+          } finally {
+            _roleSyncing = false;
+            if (mounted) _set(() {});
+          }
+        }());
+      });
+    }
     final stage = [
       for (final m in members)
         if (m['role'] == 'host' || m['role'] == 'speaker') m,
@@ -199,7 +225,17 @@ extension _RoomScreens on _DesignPageState {
     h.ids['2:1721'] = _sendRoomMessage;
     h.ids['2:1718'] = () => _openGift(room);
     Future<void> mic() async {
-      await ref.read(callControllerProvider.notifier).toggleMic();
+      final controller = ref.read(callControllerProvider.notifier);
+      final media = controller.engine?.state.value;
+      if (media == null) {
+        _showNotice('Bağlantı kuruluyor…');
+        return;
+      }
+      if (!media.canPublish) {
+        _showNotice('Konuşmak için söz iste.');
+        return;
+      }
+      await controller.toggleMic();
       if (mounted) _set(() {});
     }
     void hand() {

@@ -126,6 +126,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   Timer? _debounce;
   String _query = '';
   bool _leaving = false;
+  bool _roleSyncing = false;
   bool _prefilled = false;
   int _lastCount = 0;
 

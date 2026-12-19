@@ -69,6 +69,15 @@ class FakeEngine extends CallEngine {
   Future<void> switchCamera() async => log.add('switch');
 
   @override
+  Future<void> setPublish(bool publish) async {
+    log.add('publish:$publish');
+    _state.value = _state.value.copyWith(
+      canPublish: publish,
+      micOn: publish,
+    );
+  }
+
+  @override
   Future<void> leave() async => log.add('leave');
 
   @override

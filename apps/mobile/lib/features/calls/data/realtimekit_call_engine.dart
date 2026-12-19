@@ -103,6 +103,17 @@ class RealtimeKitCallEngine implements CallEngine {
   Future<void> switchCamera() async => _client?.localUser.switchCamera();
 
   @override
+  Future<void> setPublish(bool publish) async {
+    final self = _client?.localUser;
+    if (self == null) return;
+    publish ? self.enableAudio() : self.disableAudio();
+    _state.value = _state.value.copyWith(
+      canPublish: publish,
+      micOn: publish,
+    );
+  }
+
+  @override
   Future<void> leave() async {
     final client = _client;
     _client = null;

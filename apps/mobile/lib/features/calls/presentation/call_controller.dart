@@ -126,8 +126,15 @@ class CallController extends Notifier<CallState> {
 
   Future<void> toggleMic() async {
     final engine = _engine;
-    if (engine == null) return;
+    if (engine == null || !engine.state.value.canPublish) return;
     await engine.setMic(!engine.state.value.micOn);
+  }
+
+  /// Applies a room role change to the media engine.
+  Future<void> setPublish(bool publish) async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.setPublish(publish);
   }
 
   Future<void> toggleCamera() async {

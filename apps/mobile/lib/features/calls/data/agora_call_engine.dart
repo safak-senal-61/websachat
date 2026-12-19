@@ -11,6 +11,7 @@ class AgoraCallEngine implements CallEngine {
   RtcEngine? _engine;
   RtcEngineEventHandler? _handler;
   String? _channel;
+  CallMode? _mode;
   final _peers = <int, RemotePeer>{};
 
   @override
@@ -35,6 +36,7 @@ class AgoraCallEngine implements CallEngine {
     final engine = await _SharedAgora.acquire(appId);
     _engine = engine;
     _channel = credentials.channel;
+    _mode = mode;
     _state.value = MediaState(canPublish: publish);
 
     final handler = RtcEngineEventHandler(
@@ -140,12 +142,37 @@ class AgoraCallEngine implements CallEngine {
   Future<void> switchCamera() async => _engine?.switchCamera();
 
   @override
+  Future<void> setPublish(bool publish) async {
+    final engine = _engine;
+    if (engine == null) return;
+    await engine.updateChannelMediaOptions(
+      ChannelMediaOptions(
+        clientRoleType: publish
+            ? ClientRoleType.clientRoleBroadcaster
+            : ClientRoleType.clientRoleAudience,
+        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+        publishMicrophoneTrack: publish,
+        publishCameraTrack: publish && _state.value.cameraOn,
+        autoSubscribeAudio: true,
+        autoSubscribeVideo: _mode?.hasVideo ?? false,
+      ),
+    );
+    await engine.muteLocalAudioStream(!publish);
+    _state.value = _state.value.copyWith(
+      canPublish: publish,
+      micOn: publish,
+      cameraOn: publish ? _state.value.cameraOn : false,
+    );
+  }
+
+  @override
   Future<void> leave() async {
     final engine = _engine;
     final handler = _handler;
     _engine = null;
     _handler = null;
     _channel = null;
+    _mode = null;
     _peers.clear();
     _state.value = const MediaState();
     if (engine == null) return;

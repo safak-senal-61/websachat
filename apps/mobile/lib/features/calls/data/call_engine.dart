@@ -77,6 +77,9 @@ abstract class CallEngine {
   Future<void> setMic(bool on);
   Future<void> setCamera(bool on);
   Future<void> switchCamera();
+
+  /// Promotes/demotes the local participant between speaking and listening.
+  Future<void> setPublish(bool publish);
   Future<void> leave();
 
   Widget localView();
