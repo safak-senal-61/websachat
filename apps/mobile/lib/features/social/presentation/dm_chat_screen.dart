@@ -1,0 +1,707 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_chat_core/flutter_chat_core.dart';
+import 'package:flutter_chat_ui/flutter_chat_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../../../core/app/app_api.dart';
+import '../../../core/auth/session_controller.dart';
+import '../../calls/data/call_invites.dart';
+import '../../calls/domain/call_mode.dart';
+import '../../calls/presentation/call_controller.dart';
+import '../../calls/presentation/call_failure_text.dart';
+import '../../realtime/realtime_client.dart';
+import '../data/media_uploader.dart';
+import 'photo_crop_screen.dart';
+import 'voice_message_bubble.dart';
+
+class DmChatScreen extends ConsumerStatefulWidget {
+  const DmChatScreen({super.key, required this.conversationId});
+
+  final String conversationId;
+
+  @override
+  ConsumerState<DmChatScreen> createState() => _DmChatScreenState();
+}
+
+class _DmChatScreenState extends ConsumerState<DmChatScreen> {
+  final InMemoryChatController _chatCtrl = InMemoryChatController();
+  final TextEditingController _inputCtrl = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  final AudioRecorder _recorder = AudioRecorder();
+
+  Timer? _pollTimer;
+  Timer? _recordTimer;
+  StreamSubscription<RealtimeMessage>? _rtSub;
+  StreamSubscription<Amplitude>? _ampSub;
+
+  Map<String, dynamic> _peer = const {};
+  bool _loading = true;
+  bool _busy = false;
+  bool _recording = false;
+  Duration _recordDuration = Duration.zero;
+  final List<double> _liveAmps = [];
+  String _lastSig = '';
+
+  String get _myId => ref.read(sessionControllerProvider)?.userId ?? 'me';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThread();
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted) _loadThread(silent: true);
+    });
+    _rtSub = ref.read(realtimeClientProvider).messages.listen((msg) {
+      final p = msg.payload;
+      if (p is Map &&
+          p['kind'] == 'dm_notify' &&
+          p['conversation_id']?.toString() == widget.conversationId) {
+        _loadThread(silent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    _recordTimer?.cancel();
+    _rtSub?.cancel();
+    _ampSub?.cancel();
+    _recorder.dispose();
+    _inputCtrl.dispose();
+    _chatCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadThread({bool silent = false}) async {
+    if (widget.conversationId.isEmpty) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    try {
+      final res = await ref.read(appApiProvider).call('dm_thread', {
+        'conversation_id': widget.conversationId,
+      });
+      if (!mounted || res is! Map) return;
+      final peer = res['peer'] is Map
+          ? Map<String, dynamic>.from(res['peer'] as Map)
+          : const <String, dynamic>{};
+      final rawMsgs = res['messages'] is List
+          ? (res['messages'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : const <Map<String, dynamic>>[];
+
+      final sig = '${rawMsgs.length}:${rawMsgs.lastOrNull?['id'] ?? ''}';
+      if (sig != _lastSig) {
+        _lastSig = sig;
+        final mapped = <Message>[];
+        for (final m in rawMsgs) {
+          mapped.add(await _toChatMessage(m, peer));
+        }
+        await _chatCtrl.setMessages(mapped);
+      }
+
+      if (mounted) {
+        setState(() {
+          _peer = peer;
+          _loading = false;
+        });
+      }
+    } on Object catch (e) {
+      if (!silent && mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+      }
+    }
+  }
+
+  Future<Message> _toChatMessage(
+    Map<String, dynamic> m,
+    Map<String, dynamic> peer,
+  ) async {
+    final id = m['id']?.toString() ?? '${DateTime.now().microsecondsSinceEpoch}';
+    final mine = m['mine'] == true;
+    final authorId = mine ? _myId : (peer['id']?.toString() ?? 'peer');
+    final createdAt =
+        DateTime.tryParse(m['created_at']?.toString() ?? '')?.toLocal() ??
+        DateTime.now();
+    final kind = m['kind']?.toString() ?? 'text';
+    final mediaId = m['media_id']?.toString() ?? '';
+
+    if (kind == 'audio' && mediaId.isNotEmpty) {
+      final durMs = (m['duration_ms'] as num?)?.toInt() ?? 5000;
+      final wfRaw = m['waveform'];
+      final wf = wfRaw is List
+          ? wfRaw.whereType<num>().map((e) => e.toDouble()).toList()
+          : null;
+      return Message.audio(
+        id: id,
+        authorId: authorId,
+        createdAt: createdAt,
+        source: mediaId,
+        duration: Duration(milliseconds: durMs),
+        waveform: wf,
+        text: m['body']?.toString(),
+      );
+    }
+
+    if (kind == 'image' && mediaId.isNotEmpty) {
+      String url = '';
+      try {
+        url = await ref.read(mediaUrlProvider(mediaId).future);
+      } on Object {
+        // Fallback handled in imageMessageBuilder.
+      }
+      return Message.image(
+        id: id,
+        authorId: authorId,
+        createdAt: createdAt,
+        source: url,
+        text: m['body']?.toString(),
+        metadata: {'media_id': mediaId},
+      );
+    }
+
+    return Message.text(
+      id: id,
+      authorId: authorId,
+      createdAt: createdAt,
+      text: m['body']?.toString() ?? '',
+    );
+  }
+
+  void _notifyPeer() {
+    final peerId = _peer['id']?.toString() ?? '';
+    if (peerId.isNotEmpty) {
+      ref.read(realtimeClientProvider).send(peerId, {
+        'kind': 'dm_notify',
+        'conversation_id': widget.conversationId,
+      });
+    }
+  }
+
+  Future<void> _sendText(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty || widget.conversationId.isEmpty) return;
+    _inputCtrl.clear();
+    try {
+      await ref.read(appApiProvider).call('dm_send', {
+        'conversation_id': widget.conversationId,
+        'body': trimmed,
+      });
+      _notifyPeer();
+      await _loadThread(silent: true);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+      }
+    }
+  }
+
+  Future<void> _pickAndSendImage() async {
+    if (_busy || widget.conversationId.isEmpty) return;
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2048,
+      maxHeight: 2048,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    final raw = await picked.readAsBytes();
+    if (raw.isEmpty || !mounted) return;
+    final cropped = await PhotoCropScreen.open(context, raw);
+    if (cropped == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final mediaId = await ref
+          .read(mediaUploaderProvider)
+          .uploadPhoto(bytes: cropped, mimeType: 'image/png');
+      await ref.read(appApiProvider).call('dm_send', {
+        'conversation_id': widget.conversationId,
+        'kind': 'image',
+        'media_id': mediaId,
+        'body': '📷 Fotoğraf',
+      });
+      _notifyPeer();
+      await _loadThread(silent: true);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_recording || _busy || widget.conversationId.isEmpty) return;
+    final hasPerm = await _recorder.hasPermission();
+    if (!hasPerm) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sesli mesaj için mikrofon izni gerekli.'),
+          ),
+        );
+      }
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    _liveAmps.clear();
+    _recordDuration = Duration.zero;
+    await _recorder.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc),
+      path: path,
+    );
+    _ampSub?.cancel();
+    _ampSub = _recorder
+        .onAmplitudeChanged(const Duration(milliseconds: 90))
+        .listen((amp) {
+          if (!mounted) return;
+          final norm = ((amp.current + 50) / 50).clamp(0.12, 1.0);
+          setState(() {
+            _liveAmps.add(norm);
+            if (_liveAmps.length > 36) _liveAmps.removeAt(0);
+          });
+        });
+    _recordTimer?.cancel();
+    _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _recordDuration += const Duration(seconds: 1);
+      });
+    });
+    if (mounted) setState(() => _recording = true);
+  }
+
+  Future<void> _stopRecording({bool send = true}) async {
+    _recordTimer?.cancel();
+    _ampSub?.cancel();
+    final path = await _recorder.stop();
+    final durMs = _recordDuration.inMilliseconds < 800
+        ? 1000
+        : _recordDuration.inMilliseconds;
+    final amps = List<double>.from(_liveAmps);
+    if (mounted) setState(() => _recording = false);
+    if (!send || path == null || path.isEmpty) return;
+
+    setState(() => _busy = true);
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (bytes.isEmpty) return;
+      final mediaId = await ref
+          .read(mediaUploaderProvider)
+          .uploadPhoto(bytes: bytes, mimeType: 'audio/mp4');
+      await ref.read(appApiProvider).call('dm_send', {
+        'conversation_id': widget.conversationId,
+        'kind': 'audio',
+        'media_id': mediaId,
+        'duration_ms': durMs,
+        'waveform': amps.isEmpty ? [0.4, 0.7, 0.5, 0.8, 0.4] : amps,
+        'body': '🎤 Sesli mesaj',
+      });
+      _notifyPeer();
+      await _loadThread(silent: true);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openEmojiSheet() async {
+    const emojis = [
+      '😀',
+      '😂',
+      '😍',
+      '🔥',
+      '❤️',
+      '👏',
+      '🎉',
+      '🙌',
+      '😭',
+      '😎',
+      '🥳',
+      '👍',
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF211E2D),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final e in emojis)
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    _inputCtrl.text = '${_inputCtrl.text}$e';
+                    Navigator.pop(ctx);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(e, style: const TextStyle(fontSize: 28)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _startCall(CallMode mode) async {
+    final peerId = _peer['id']?.toString() ?? '';
+    if (_busy || peerId.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final ctrl = ref.read(callControllerProvider.notifier);
+      if (ref.read(callControllerProvider).room != null) {
+        await ctrl.end();
+        ctrl.reset();
+      }
+      await ctrl.host(mode);
+      final st = ref.read(callControllerProvider);
+      final err = failureText(st.failure);
+      if (err != null || st.room == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(err ?? 'Arama başlatılamadı.')),
+          );
+        }
+        ctrl.reset();
+        return;
+      }
+      await ref.read(callInvitesProvider).ring(peerId, st.room!);
+      if (mounted) context.push('/room');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const bg = Color(0xFF14111D);
+    const surface = Color(0xFF211E2D);
+    const lime = Color(0xFFD8FF76);
+    final peerName = _peer['name']?.toString() ?? 'Sohbet';
+    final peerHandle = _peer['handle']?.toString() ?? '';
+    final peerAvatarId = _peer['avatar_media_id']?.toString() ?? '';
+    final peerAvatarUrl = peerAvatarId.isEmpty
+        ? null
+        : ref.watch(mediaUrlProvider(peerAvatarId)).value;
+
+    final baseDark = ChatTheme.dark();
+    final theme = baseDark.copyWith(
+      colors: baseDark.colors.copyWith(
+        surface: bg,
+        primary: lime,
+        onPrimary: bg,
+        surfaceContainer: surface,
+        surfaceContainerHigh: const Color(0xFF2A253B),
+      ),
+      shape: const BorderRadius.all(Radius.circular(18)),
+    );
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
+            ref.invalidate(appQueryProvider(AppQuery('dm_list')));
+            context.go('/messages');
+          },
+        ),
+        titleSpacing: 0,
+        title: InkWell(
+          onTap: _peer['id'] == null
+              ? null
+              : () => context.push('/profile?u=${_peer['id']}'),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: const Color(0xFF2D2742),
+                backgroundImage: peerAvatarUrl != null
+                    ? NetworkImage(peerAvatarUrl)
+                    : null,
+                child: peerAvatarUrl == null
+                    ? Text(
+                        peerName.isEmpty ? '?' : peerName[0].toUpperCase(),
+                        style: const TextStyle(color: lime),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      peerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      _peer['online'] == true
+                          ? 'Şu an aktif'
+                          : (peerHandle.isEmpty ? '' : '@$peerHandle'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Sesli ara',
+            icon: const Icon(Icons.call_outlined),
+            onPressed: () => _startCall(CallMode.voice),
+          ),
+          IconButton(
+            tooltip: 'Görüntülü ara',
+            icon: const Icon(Icons.videocam_outlined),
+            onPressed: () => _startCall(CallMode.video),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Chat(
+              currentUserId: _myId,
+              chatController: _chatCtrl,
+              theme: theme,
+              backgroundColor: bg,
+              resolveUser: (id) async => User(
+                id: id,
+                name: id == _myId ? 'Sen' : peerName,
+              ),
+              onMessageSend: _sendText,
+              builders: Builders(
+                emptyChatListBuilder: (_) => const Center(
+                  child: Text(
+                    'Henüz mesaj yok. Merhaba de!',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                ),
+                audioMessageBuilder: (_, msg, _, {required isSentByMe, groupStatus}) =>
+                    VoiceMessageBubble(
+                      mediaId: msg.source,
+                      duration: msg.duration,
+                      isSentByMe: isSentByMe,
+                      waveform: msg.waveform,
+                    ),
+                imageMessageBuilder: (_, msg, _, {required isSentByMe, groupStatus}) =>
+                    GestureDetector(
+                      onTap: msg.source.isEmpty
+                          ? null
+                          : () => showDialog<void>(
+                              context: context,
+                              builder: (_) => Dialog(
+                                backgroundColor: Colors.black,
+                                child: InteractiveViewer(
+                                  child: Image.network(msg.source),
+                                ),
+                              ),
+                            ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: msg.source.isEmpty
+                            ? const SizedBox(
+                                width: 180,
+                                height: 140,
+                                child: Center(child: Icon(Icons.broken_image)),
+                              )
+                            : Image.network(
+                                msg.source,
+                                width: 220,
+                                height: 220,
+                                fit: BoxFit.cover,
+                              ),
+                      ),
+                    ),
+                composerBuilder: (_) => _buildComposer(surface, lime, bg),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildComposer(Color surface, Color lime, Color bg) {
+    if (_recording) {
+      final m = _recordDuration.inMinutes.toString();
+      final s = (_recordDuration.inSeconds % 60).toString().padLeft(2, '0');
+      return SafeArea(
+        top: false,
+        child: Container(
+          color: surface,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'İptal',
+                onPressed: () => _stopRecording(send: false),
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              ),
+              Text(
+                '$m:$s',
+                style: const TextStyle(
+                  color: Colors.redAccent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 30,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (final amp in _liveAmps.isEmpty
+                          ? const [0.3, 0.5, 0.4, 0.6, 0.3, 0.5]
+                          : _liveAmps)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 80),
+                          width: 3,
+                          height: 6 + amp * 22,
+                          decoration: BoxDecoration(
+                            color: lime,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: lime,
+                  foregroundColor: bg,
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(12),
+                ),
+                onPressed: () => _stopRecording(send: true),
+                child: const Icon(Icons.send_rounded, size: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        color: surface,
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Emoji',
+              onPressed: _openEmojiSheet,
+              icon: const Icon(Icons.emoji_emotions_outlined),
+            ),
+            IconButton(
+              tooltip: 'Fotoğraf gönder',
+              onPressed: _busy ? null : _pickAndSendImage,
+              icon: const Icon(Icons.photo_outlined),
+            ),
+            Expanded(
+              child: TextField(
+                controller: _inputCtrl,
+                textInputAction: TextInputAction.send,
+                onSubmitted: _sendText,
+                decoration: InputDecoration(
+                  hintText: 'Mesaj yaz…',
+                  filled: true,
+                  fillColor: bg,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _inputCtrl,
+              builder: (_, val, _) {
+                final hasText = val.text.trim().isNotEmpty;
+                return FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: lime,
+                    foregroundColor: bg,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(12),
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : (hasText
+                            ? () => _sendText(_inputCtrl.text)
+                            : _startRecording),
+                  child: _busy
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: bg,
+                          ),
+                        )
+                      : Icon(
+                          hasText ? Icons.send_rounded : Icons.mic_rounded,
+                          size: 20,
+                        ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

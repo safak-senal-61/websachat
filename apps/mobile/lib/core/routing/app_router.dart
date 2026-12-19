@@ -7,6 +7,7 @@ import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/calls/presentation/video_match_screen.dart';
 import '../../features/navigation/app_shell.dart';
+import '../../features/social/presentation/dm_chat_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
 import '../../figma/pages.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -256,10 +257,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/chat',
-        builder: (_, state) => DesignPage(
-          's20',
-          params: state.uri.queryParameters,
-          key: ValueKey('s20\${state.uri}'),
+        builder: (_, state) => DmChatScreen(
+          conversationId: state.uri.queryParameters['c'] ?? '',
+          key: ValueKey('chat:${state.uri.queryParameters['c'] ?? ''}'),
         ),
       ),
       GoRoute(
