@@ -37,6 +37,7 @@ extension _AccountScreens on _DesignPageState {
           onSubmit: _signIn,
         );
         h.labels['Şifremi unuttum'] = () => _push('/forgot-password');
+        h.ids['2:2197'] = () => context.go('/register');
         h.labels['Google ile devam et'] = () =>
             _snack('Google ile giriş henüz yok. E-posta ile giriş yap.');
         h.labels['Telefon numarasıyla giriş'] = () =>
@@ -331,6 +332,9 @@ extension _AccountScreens on _DesignPageState {
   // ---- settings, safety, wallet -------------------------------------------
 
   void _wireSettings(_H h) {
+    h.ids['2:2467'] = () {
+      _signOut();
+    };
     h.labels['Profil bilgileri*'] = () => _push('/profile-edit');
     h.labels['Gizlilik ve güvenlik*'] = () => _push('/safety');
     h.labels['Bildirimler|*'] = () => _push('/notifications');

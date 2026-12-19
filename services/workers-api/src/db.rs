@@ -2,7 +2,10 @@
 
 use worker::{Fetch, Headers, Method, Request, RequestInit};
 
-use crate::neon::{DbError, NeonTarget, Param, Row, parse_response, request_body};
+use crate::neon::{
+    DbError, NeonTarget, Param, Row, batch_request_body, parse_batch_response, parse_response,
+    request_body,
+};
 
 pub struct Db {
     target: NeonTarget,
@@ -43,6 +46,39 @@ impl Db {
             .await
             .map_err(|e| DbError::Transport(e.to_string()))?;
         parse_response(status, &body)
+    }
+
+    /// Applies several statements in one Neon HTTP transaction. Migration
+    /// setup uses this to stay within the Worker's outbound request budget.
+    pub async fn batch(&self, statements: &[String]) -> Result<(), DbError> {
+        let headers = Headers::new();
+        let set = |name: &str, value: &str| {
+            headers
+                .set(name, value)
+                .map_err(|e| DbError::Transport(e.to_string()))
+        };
+        set("Content-Type", "application/json")?;
+        set("Neon-Connection-String", &self.target.connection_string)?;
+        set("Neon-Raw-Text-Output", "true")?;
+        set("Neon-Array-Mode", "false")?;
+
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(headers)
+            .with_body(Some(batch_request_body(statements).into()));
+        let request = Request::new_with_init(&self.target.endpoint, &init)
+            .map_err(|e| DbError::Transport(e.to_string()))?;
+
+        let mut response = Fetch::Request(request)
+            .send()
+            .await
+            .map_err(|e| DbError::Transport(e.to_string()))?;
+        let status = response.status_code();
+        let body = response
+            .text()
+            .await
+            .map_err(|e| DbError::Transport(e.to_string()))?;
+        parse_batch_response(status, &body)
     }
 
     pub async fn query_one(&self, sql: &str, params: &[Param]) -> Result<Row, DbError> {

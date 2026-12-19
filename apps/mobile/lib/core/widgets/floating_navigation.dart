@@ -54,9 +54,9 @@ class FloatingNavigation extends StatelessWidget {
         scrollEdgeSurface: surface,
         items: BottomBarItemThemeData(
           color: colors.textSecondary,
-          selectedColor: colors.textPrimary,
+          selectedColor: colors.accent,
           iconSize: 23,
-          selectedIconSize: 25,
+          selectedIconSize: 23,
           labelStyle: const TextStyle(
             fontFamily: 'Manrope',
             fontSize: 10,
@@ -64,7 +64,7 @@ class FloatingNavigation extends StatelessWidget {
           ),
           labelBehavior: BottomBarLabelBehavior.onlySelected,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-          pressedScale: .94,
+          pressedScale: 1.0,
           haptics: BottomBarHaptics.selectionClick,
           splashFactory: NoSplash.splashFactory,
         ),
@@ -77,12 +77,7 @@ class FloatingNavigation extends StatelessWidget {
           onSelected: (index) {
             if (index != selectedIndex) onSelected(index);
           },
-          indicator: BottomBarIndicator.pill(
-            color: colors.accentSoft,
-            foregroundColor: colors.textPrimary,
-            inset: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            stretch: false,
-          ),
+          indicator: BottomBarIndicator.none(),
           centerAction: BottomBarCenterAction(
             key: const Key('nav-create'),
             icon: const Icon(Icons.add_rounded, size: 28),

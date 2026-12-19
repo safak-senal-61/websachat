@@ -68,7 +68,7 @@ pub fn parse_app_error(message: &str) -> Option<(u16, String)> {
     Some((status, text.trim().to_string()))
 }
 
-async fn ensure_schema(ctx: &Ctx<'_>) -> Result<(), ApiError> {
+pub(crate) async fn ensure_schema(ctx: &Ctx<'_>) -> Result<(), ApiError> {
     if READY.with(Cell::get) {
         return Ok(());
     }
@@ -82,11 +82,11 @@ async fn ensure_schema(ctx: &Ctx<'_>) -> Result<(), ApiError> {
         .and_then(|row| row.text("v"))
         .map_err(internal)?;
     if current != SCHEMA_VERSION {
-        for file in MIGRATIONS {
-            for statement in split_statements(file) {
-                ctx.db.query(&statement, &[]).await.map_err(internal)?;
-            }
-        }
+        let statements: Vec<String> = MIGRATIONS
+            .iter()
+            .flat_map(|file| split_statements(file))
+            .collect();
+        ctx.db.batch(&statements).await.map_err(internal)?;
     }
     READY.with(|ready| ready.set(true));
     Ok(())

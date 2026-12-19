@@ -25,7 +25,6 @@ part 'screens_social.dart';
 part 'screens_account.dart';
 
 const _lime = Color(0xFFD8FF76);
-const _pink = Color(0xFFFF8DBA);
 const _surface = Color(0xFF211E2D);
 const _share = 'https://safak-senal-61.github.io/websachat/';
 
@@ -488,33 +487,21 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   Widget? _footer() {
     final a = _asset;
-    if (a == 's02' || a == 's03') {
+    if (a == 's02') return _busy ? _spinner() : null;
+    if (a == 's03') {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(
           children: [
             if (_busy) _spinner(),
             TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => context.go(a == 's02' ? '/register' : '/login'),
-              child: Text(
-                a == 's02'
-                    ? 'Hesabın yok mu? Kayıt ol'
-                    : 'Zaten hesabın var mı? Giriş yap',
-                style: const TextStyle(color: _lime),
+              onPressed: _busy ? null : () => context.go('/login'),
+              child: const Text(
+                'Zaten hesabın var mı? Giriş yap',
+                style: TextStyle(color: _lime),
               ),
             ),
           ],
-        ),
-      );
-    }
-    if (a == 's29') {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: TextButton(
-          onPressed: _signOut,
-          child: const Text('Çıkış yap', style: TextStyle(color: _pink)),
         ),
       );
     }

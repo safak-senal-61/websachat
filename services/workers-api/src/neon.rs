@@ -89,6 +89,18 @@ pub fn request_body(sql: &str, params: &[Param]) -> String {
     json!({ "query": sql, "params": params }).to_string()
 }
 
+/// Builds a single HTTP transaction body for Neon's `/sql` endpoint.
+///
+/// The serverless driver sends migrations this way so setup uses one
+/// subrequest instead of consuming the Worker's whole fetch budget.
+pub fn batch_request_body(statements: &[String]) -> String {
+    let queries: Vec<Value> = statements
+        .iter()
+        .map(|sql| json!({ "query": sql, "params": [] }))
+        .collect();
+    json!({ "queries": queries }).to_string()
+}
+
 #[derive(Debug, PartialEq)]
 pub enum DbError {
     /// The request never produced a usable HTTP response.
@@ -219,6 +231,33 @@ pub fn parse_response(status: u16, body: &str) -> Result<Vec<Row>, DbError> {
         .collect()
 }
 
+/// Checks a successful batched `/sql` response. The transaction either applied
+/// every statement or rolled back, so callers only need the outcome here.
+pub fn parse_batch_response(status: u16, body: &str) -> Result<(), DbError> {
+    let value: Value = serde_json::from_str(body)
+        .map_err(|_| DbError::Protocol(format!("HTTP {status} with a non-JSON body")))?;
+
+    if !(200..300).contains(&status) {
+        return Err(DbError::Query {
+            code: value
+                .get("code")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            message: value
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("database transaction failed")
+                .to_string(),
+        });
+    }
+
+    value
+        .get("results")
+        .and_then(Value::as_array)
+        .ok_or_else(|| DbError::Protocol("response has no results array".to_string()))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,6 +301,28 @@ mod tests {
         let value: Value = serde_json::from_str(&body).unwrap();
         assert_eq!(value["query"], "select $1::uuid, $2");
         assert_eq!(value["params"], json!(["abc", null, "5"]));
+    }
+
+    #[test]
+    fn builds_batched_transaction_body() {
+        let body = batch_request_body(&["select 1".to_string(), "select 2".to_string()]);
+        let value: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(value["queries"][0]["query"], "select 1");
+        assert_eq!(value["queries"][1]["query"], "select 2");
+        assert_eq!(value["queries"][0]["params"], json!([]));
+    }
+
+    #[test]
+    fn parses_batched_responses_and_errors() {
+        assert!(parse_batch_response(200, r#"{"results":[{"rows":[]}]}"#).is_ok());
+        assert!(matches!(
+            parse_batch_response(400, r#"{"message":"syntax error","code":"42601"}"#),
+            Err(DbError::Query { code: Some(code), .. }) if code == "42601"
+        ));
+        assert!(matches!(
+            parse_batch_response(200, r#"{"foo":1}"#),
+            Err(DbError::Protocol(_))
+        ));
     }
 
     #[test]

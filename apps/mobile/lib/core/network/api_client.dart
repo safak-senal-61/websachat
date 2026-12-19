@@ -92,7 +92,9 @@ class ApiClient {
       if (response.statusCode < 400) rethrow;
     }
     if (response.statusCode >= 400) {
-      final map = decoded is Map<String, dynamic> ? decoded : const {};
+      final root = decoded is Map<String, dynamic> ? decoded : const {};
+      final nested = root['error'];
+      final map = nested is Map<String, dynamic> ? nested : root;
       throw ApiException(
         response.statusCode,
         (map['code'] ?? 'error').toString(),

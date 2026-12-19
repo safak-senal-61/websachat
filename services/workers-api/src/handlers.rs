@@ -88,6 +88,7 @@ pub async fn health(ctx: &Ctx<'_>) -> Result<Reply, ApiError> {
         .query_one("select 1 as ok", &[])
         .await
         .map_err(unavailable)?;
+    crate::app_rpc::ensure_schema(ctx).await?;
     Reply::json(
         200,
         &HealthResponse {
