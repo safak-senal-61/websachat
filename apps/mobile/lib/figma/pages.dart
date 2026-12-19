@@ -25,6 +25,7 @@ part 'screens_social.dart';
 part 'screens_account.dart';
 
 const _lime = Color(0xFFD8FF76);
+const _pink = Color(0xFFFF8DBA);
 const _surface = Color(0xFF211E2D);
 const _share = 'https://safak-senal-61.github.io/websachat/';
 
