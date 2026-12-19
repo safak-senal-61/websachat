@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
   final List<double> _liveAmps = [];
   String _lastSig = '';
 
+  String? _replyToId;
+  String? _replyPreview;
+
   String get _myId => ref.read(sessionControllerProvider)?.userId ?? 'me';
 
   @override
@@ -80,7 +84,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
     super.dispose();
   }
 
-  Future<void> _loadThread({bool silent = false}) async {
+  Future<void> _loadThread({bool silent = false, bool force = false}) async {
     if (widget.conversationId.isEmpty) {
       if (mounted) setState(() => _loading = false);
       return;
@@ -100,8 +104,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                 .toList()
           : const <Map<String, dynamic>>[];
 
-      final sig = '${rawMsgs.length}:${rawMsgs.lastOrNull?['id'] ?? ''}';
-      if (sig != _lastSig) {
+      final sig = rawMsgs
+          .map((m) => '${m['id']}:${m['body']}:${m['edited']}')
+          .join('|');
+      if (force || sig != _lastSig) {
         _lastSig = sig;
         final mapped = <Message>[];
         for (final m in rawMsgs) {
@@ -138,6 +144,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
         DateTime.now();
     final kind = m['kind']?.toString() ?? 'text';
     final mediaId = m['media_id']?.toString() ?? '';
+    final replyToId = m['reply_to_id']?.toString();
+    final meta = <String, dynamic>{
+      'reply_preview': m['reply_preview']?.toString(),
+      'edited': m['edited'] == true,
+      if (mediaId.isNotEmpty) 'media_id': mediaId,
+    };
 
     if (kind == 'audio' && mediaId.isNotEmpty) {
       final durMs = (m['duration_ms'] as num?)?.toInt() ?? 5000;
@@ -149,10 +161,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
         id: id,
         authorId: authorId,
         createdAt: createdAt,
+        replyToMessageId: replyToId,
         source: mediaId,
         duration: Duration(milliseconds: durMs),
         waveform: wf,
         text: m['body']?.toString(),
+        metadata: meta,
       );
     }
 
@@ -167,9 +181,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
         id: id,
         authorId: authorId,
         createdAt: createdAt,
+        replyToMessageId: replyToId,
         source: url,
         text: m['body']?.toString(),
-        metadata: {'media_id': mediaId},
+        metadata: meta,
       );
     }
 
@@ -177,7 +192,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
       id: id,
       authorId: authorId,
       createdAt: createdAt,
+      replyToMessageId: replyToId,
       text: m['body']?.toString() ?? '',
+      metadata: meta,
     );
   }
 
@@ -194,14 +211,22 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
   Future<void> _sendText(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty || widget.conversationId.isEmpty) return;
+    final replyId = _replyToId;
     _inputCtrl.clear();
+    if (mounted && replyId != null) {
+      setState(() {
+        _replyToId = null;
+        _replyPreview = null;
+      });
+    }
     try {
       await ref.read(appApiProvider).call('dm_send', {
         'conversation_id': widget.conversationId,
         'body': trimmed,
+        'reply_to_id': ?replyId,
       });
       _notifyPeer();
-      await _loadThread(silent: true);
+      await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -225,7 +250,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
     final cropped = await PhotoCropScreen.open(context, raw);
     if (cropped == null || !mounted) return;
 
-    setState(() => _busy = true);
+    final replyId = _replyToId;
+    setState(() {
+      _busy = true;
+      _replyToId = null;
+      _replyPreview = null;
+    });
     try {
       final mediaId = await ref
           .read(mediaUploaderProvider)
@@ -235,9 +265,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
         'kind': 'image',
         'media_id': mediaId,
         'body': '📷 Fotoğraf',
+        'reply_to_id': ?replyId,
       });
       _notifyPeer();
-      await _loadThread(silent: true);
+      await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -303,7 +334,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
     if (mounted) setState(() => _recording = false);
     if (!send || path == null || path.isEmpty) return;
 
-    setState(() => _busy = true);
+    final replyId = _replyToId;
+    setState(() {
+      _busy = true;
+      _replyToId = null;
+      _replyPreview = null;
+    });
     try {
       final bytes = await File(path).readAsBytes();
       if (bytes.isEmpty) return;
@@ -317,9 +353,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
         'duration_ms': durMs,
         'waveform': amps.isEmpty ? [0.4, 0.7, 0.5, 0.8, 0.4] : amps,
         'body': '🎤 Sesli mesaj',
+        'reply_to_id': ?replyId,
       });
       _notifyPeer();
-      await _loadThread(silent: true);
+      await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -328,6 +365,130 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _onLongPressMessage(Message msg) {
+    final mine = msg.authorId == _myId;
+    final text = switch (msg) {
+      TextMessage m => m.text,
+      AudioMessage _ => '🎤 Sesli mesaj',
+      ImageMessage _ => '📷 Fotoğraf',
+      _ => 'Mesaj',
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF211E2D),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply_rounded),
+              title: const Text('Yanıtla'),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() {
+                  _replyToId = msg.id;
+                  _replyPreview = text;
+                });
+              },
+            ),
+            if (msg is TextMessage)
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: const Text('Kopyala'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await Clipboard.setData(ClipboardData(text: msg.text));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Mesaj kopyalandı.')),
+                    );
+                  }
+                },
+              ),
+            if (mine && msg is TextMessage)
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Düzenle'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _editMessageDialog(msg);
+                },
+              ),
+            if (mine)
+              ListTile(
+                leading: const Icon(
+                  Icons.undo_rounded,
+                  color: Colors.orangeAccent,
+                ),
+                title: const Text('Herkesten Geri Çek'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _runMessageAction('dm_unsend', {'message_id': msg.id});
+                },
+              ),
+            ListTile(
+              leading: const Icon(
+                Icons.delete_outline,
+                color: Colors.redAccent,
+              ),
+              title: const Text('Benden Sil'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await _runMessageAction('dm_delete_for_me', {
+                  'message_id': msg.id,
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editMessageDialog(TextMessage msg) async {
+    final editCtrl = TextEditingController(text: msg.text);
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF211E2D),
+        title: const Text('Mesajı Düzenle'),
+        content: TextField(
+          controller: editCtrl,
+          autofocus: true,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: 'Yeni mesaj…'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, editCtrl.text.trim()),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    editCtrl.dispose();
+    if (updated == null || updated.isEmpty || updated == msg.text) return;
+    await _runMessageAction('dm_edit', {'message_id': msg.id, 'body': updated});
+  }
+
+  Future<void> _runMessageAction(String fn, Map<String, dynamic> args) async {
+    try {
+      await ref.read(appApiProvider).call(fn, args);
+      _notifyPeer();
+      await _loadThread(silent: true, force: true);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+      }
     }
   }
 
@@ -514,11 +675,11 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                     chatController: _chatCtrl,
                     theme: theme,
                     backgroundColor: bg,
-                    resolveUser: (id) async => User(
-                      id: id,
-                      name: id == _myId ? 'Sen' : peerName,
-                    ),
+                    resolveUser: (id) async =>
+                        User(id: id, name: id == _myId ? 'Sen' : peerName),
                     onMessageSend: _sendText,
+                    onMessageLongPress: (_, msg, {required details, required index}) =>
+                        _onLongPressMessage(msg),
                     builders: Builders(
                       emptyChatListBuilder: (_) => const Center(
                         child: Text(
@@ -526,6 +687,66 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                           style: TextStyle(color: Colors.white60),
                         ),
                       ),
+                      chatMessageBuilder:
+                          (
+                            _,
+                            msg,
+                            index,
+                            animation,
+                            child, {
+                            isRemoved,
+                            required isSentByMe,
+                            groupStatus,
+                          }) => _SwipeTimestampWrapper(
+                            time: msg.createdAt,
+                            edited: msg.metadata?['edited'] == true,
+                            isSentByMe: isSentByMe,
+                            child: child,
+                          ),
+                      textMessageBuilder:
+                          (_, msg, index, {required isSentByMe, groupStatus}) {
+                            final replyPrev =
+                                msg.metadata?['reply_preview']?.toString();
+                            return SimpleTextMessage(
+                              message: msg,
+                              index: index,
+                              showTime: false,
+                              showStatus: false,
+                              topWidget:
+                                  replyPrev != null && replyPrev.isNotEmpty
+                                  ? Container(
+                                      margin: const EdgeInsets.only(bottom: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border(
+                                          left: BorderSide(
+                                            color: isSentByMe ? bg : lime,
+                                            width: 2.5,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        replyPrev,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: isSentByMe
+                                              ? bg.withValues(alpha: 0.8)
+                                              : Colors.white70,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            );
+                          },
                       audioMessageBuilder:
                           (_, msg, _, {required isSentByMe, groupStatus}) =>
                               VoiceMessageBubble(
@@ -570,6 +791,36 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                     ),
                   ),
                 ),
+                if (_replyPreview != null)
+                  Container(
+                    width: double.infinity,
+                    color: surface,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                    child: Row(
+                      children: [
+                        Container(width: 3, height: 28, color: lime),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _replyPreview!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setState(() {
+                            _replyToId = null;
+                            _replyPreview = null;
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
                 _buildComposer(surface, lime, bg),
               ],
             ),
@@ -650,9 +901,13 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            for (final amp in _liveAmps.isEmpty
-                                ? const [0.25, 0.4, 0.3, 0.5, 0.35, 0.45]
-                                : _liveAmps.reversed.take(22).toList().reversed)
+                            for (final amp
+                                in _liveAmps.isEmpty
+                                    ? const [0.25, 0.4, 0.3, 0.5, 0.35, 0.45]
+                                    : _liveAmps.reversed
+                                          .take(22)
+                                          .toList()
+                                          .reversed)
                               AnimatedContainer(
                                 duration: const Duration(milliseconds: 80),
                                 width: 3,
@@ -741,6 +996,81 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen> {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+}
+
+/// Reveals the message timestamp smoothly when the user swipes horizontally.
+class _SwipeTimestampWrapper extends StatefulWidget {
+  const _SwipeTimestampWrapper({
+    required this.child,
+    required this.time,
+    required this.edited,
+    required this.isSentByMe,
+  });
+
+  final Widget child;
+  final DateTime? time;
+  final bool edited;
+  final bool isSentByMe;
+
+  @override
+  State<_SwipeTimestampWrapper> createState() => _SwipeTimestampWrapperState();
+}
+
+class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
+  double _dx = 0;
+
+  String _fmt(DateTime? t) {
+    if (t == null) return '';
+    final l = t.toLocal();
+    final hh = l.hour.toString().padLeft(2, '0');
+    final mm = l.minute.toString().padLeft(2, '0');
+    return widget.edited ? '$hh:$mm · düzenlendi' : '$hh:$mm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _fmt(widget.time);
+    final showProgress = (_dx.abs() / 54).clamp(0.0, 1.0);
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: (d) {
+        setState(() {
+          _dx = (_dx + d.delta.dx).clamp(-68.0, 68.0);
+        });
+      },
+      onHorizontalDragEnd: (_) => setState(() => _dx = 0),
+      onHorizontalDragCancel: () => setState(() => _dx = 0),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (label.isNotEmpty && showProgress > 0.05)
+            Positioned(
+              left: _dx > 0 ? 10 : null,
+              right: _dx < 0 ? 10 : null,
+              child: Opacity(
+                opacity: showProgress,
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white60,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          AnimatedContainer(
+            duration: _dx == 0
+                ? const Duration(milliseconds: 180)
+                : Duration.zero,
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(_dx, 0, 0),
+            child: widget.child,
+          ),
+        ],
       ),
     );
   }
