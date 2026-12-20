@@ -1,25 +1,79 @@
-import type { MetadataRoute } from 'next';
+import type { MetadataRoute } from "next";
+import { POSTS } from "./blog/posts";
 
-export const dynamic = 'force-static';
+export const dynamic = "force-static";
+
+const BASE = "https://websachat.com";
+const UPDATED = new Date("2026-12-20");
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const posts: MetadataRoute.Sitemap = POSTS.map((post) => ({
+    url: `${BASE}/blog/${post.slug}/`,
+    lastModified: new Date(`${post.updated ?? post.date}T12:00:00Z`),
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
   return [
     {
-      url: 'https://websachat.com/',
-      lastModified: new Date('2026-12-20'),
-      changeFrequency: 'monthly',
+      url: `${BASE}/`,
+      lastModified: UPDATED,
+      changeFrequency: "weekly",
       priority: 1,
+      alternates: {
+        languages: {
+          tr: `${BASE}/`,
+          en: `${BASE}/en/`,
+        },
+      },
     },
     {
-      url: 'https://websachat.com/gizlilik/',
-      lastModified: new Date('2026-12-20'),
-      changeFrequency: 'yearly',
+      url: `${BASE}/en/`,
+      lastModified: UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: {
+        languages: {
+          tr: `${BASE}/`,
+          en: `${BASE}/en/`,
+        },
+      },
+    },
+    {
+      url: `${BASE}/nasil-calisir/`,
+      lastModified: UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${BASE}/sss/`,
+      lastModified: UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${BASE}/indir/`,
+      lastModified: UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: `${BASE}/blog/`,
+      lastModified: UPDATED,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...posts,
+    {
+      url: `${BASE}/gizlilik/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
       priority: 0.3,
     },
     {
-      url: 'https://websachat.com/kosullar/',
-      lastModified: new Date('2026-12-20'),
-      changeFrequency: 'yearly',
+      url: `${BASE}/kosullar/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
       priority: 0.3,
     },
   ];

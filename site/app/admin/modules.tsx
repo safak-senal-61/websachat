@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   MessageSquare,
@@ -17,11 +17,13 @@ import {
   SERIES,
   type Member,
   type ModuleKey,
+  type Report,
   type Severity,
 } from "./data";
 import {
   AreaChart,
   Badge,
+  downloadCsv,
   Bars,
   Chip,
   Kpi,
@@ -333,6 +335,7 @@ export function UsersPanel() {
   const [filter, setFilter] = useState<"all" | Member["status"]>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [checked, setChecked] = useState<string[]>([]);
 
   const rows = list.filter((m) => {
     const q = query.trim().toLowerCase();
@@ -350,12 +353,50 @@ export function UsersPanel() {
   const update = (id: string, patch: Partial<Member>) =>
     setList((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
+  const bulk = (patch: Partial<Member>) =>
+    setList((prev) =>
+      prev.map((m) => (checked.includes(m.id) ? { ...m, ...patch } : m)),
+    );
+
+  const allChecked = rows.length > 0 && rows.every((m) => checked.includes(m.id));
+  const toggleAll = () =>
+    setChecked(allChecked ? [] : rows.map((m) => m.id));
+  const toggleOne = (id: string) =>
+    setChecked((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+
+  const exportCsv = () =>
+    downloadCsv(
+      `kullanicilar-${new Date().toISOString().slice(0, 10)}.csv`,
+      rows.map((m) => ({
+        id: m.id,
+        ad: m.name,
+        kullanici_adi: m.handle,
+        eposta: m.email,
+        durum: m.status,
+        rol: m.role,
+        cihaz: m.device,
+        ulke: m.country,
+        kayit: m.joined,
+        son_gorulme: m.lastSeen,
+        gonderi: m.posts,
+        oda: m.rooms,
+        rapor: m.reports,
+      })),
+    );
+
   return (
     <div className="grid gap-6">
       <SectionHead
         title="Kullanıcılar"
         sub={`${list.length} kayıt · ${list.filter((m) => m.status === "active").length} aktif`}
-        action={<Badge tone="cyan">{rows.length} sonuç</Badge>}
+        action={
+          <div className="flex items-center gap-2">
+            <Badge tone="cyan">{rows.length} sonuç</Badge>
+            <MiniAction onClick={exportCsv}>CSV indir</MiniAction>
+          </div>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -385,11 +426,37 @@ export function UsersPanel() {
         </div>
       </div>
 
+      {checked.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-cyan/25 bg-cyan/[0.07] px-3 py-2.5">
+          <span className="text-[12.5px] font-semibold text-cyan">
+            {checked.length} kullanıcı seçildi
+          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <MiniAction tone="danger" onClick={() => bulk({ status: "suspended" })}>
+              Toplu askıya al
+            </MiniAction>
+            <MiniAction tone="good" onClick={() => bulk({ status: "active" })}>
+              Toplu doğrula
+            </MiniAction>
+            <MiniAction onClick={() => setChecked([])}>Seçimi temizle</MiniAction>
+          </div>
+        </div>
+      )}
+
       <Panel flush>
         <div className="overflow-x-auto">
           <table className={tableCx}>
             <thead>
               <tr>
+                <th className={cx(thCx, "w-8")}>
+                  <input
+                    type="checkbox"
+                    aria-label="Tümünü seç"
+                    checked={allChecked}
+                    onChange={toggleAll}
+                    className="h-3.5 w-3.5 accent-cyan"
+                  />
+                </th>
                 <th className={thCx}>Kullanıcı</th>
                 <th className={thCx}>Durum</th>
                 <th className={thCx}>Rol</th>
@@ -404,6 +471,15 @@ export function UsersPanel() {
             <tbody>
               {rows.map((m) => (
                 <tr key={m.id} className="transition-colors hover:bg-white/[0.03]">
+                  <td className={cx(tdCx, "w-8")}>
+                    <input
+                      type="checkbox"
+                      aria-label={`${m.name} seç`}
+                      checked={checked.includes(m.id)}
+                      onChange={() => toggleOne(m.id)}
+                      className="h-3.5 w-3.5 accent-cyan"
+                    />
+                  </td>
                   <td className={tdCx}>
                     <div className="flex items-center gap-2.5">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#1b3a63] to-[#0a1728] text-[11px] font-bold text-cyan">
@@ -449,7 +525,7 @@ export function UsersPanel() {
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-3 py-10 text-center text-[12.5px] text-mist">
+                  <td colSpan={10} className="px-3 py-10 text-center text-[12.5px] text-mist">
                     Bu filtreye uyan kullanıcı yok.
                   </td>
                 </tr>
@@ -580,9 +656,88 @@ function SearchIcon() {
 
 /* ------------------------------ Moderation ----------------------------- */
 
+const INCOMING: Array<Omit<Report, "id" | "time" | "status">> = [
+  {
+    type: "Mesaj",
+    target: "@elif_k",
+    reason: "Hakaret",
+    severity: "high",
+    reporter: "üç kullanıcı",
+    excerpt: "Sohbet sırasında tekrarlayan aşağılayıcı ifadeler kullanıldı.",
+  },
+  {
+    type: "Oda",
+    target: "Gece Sohbeti #4",
+    reason: "Taciz",
+    severity: "high",
+    reporter: "@mert",
+    excerpt: "Odada katılımcılara rahatsız edici davranış bildirildi.",
+  },
+  {
+    type: "Gönderi",
+    target: "@deniz.y",
+    reason: "Spam",
+    severity: "low",
+    reporter: "otomatik filtre",
+    excerpt: "Aynı bağlantı 12 kez paylaşıldı, ticari içerik şüphesi.",
+  },
+  {
+    type: "Profil",
+    target: "@anonim22",
+    reason: "Sahte hesap",
+    severity: "medium",
+    reporter: "@selin",
+    excerpt: "Profil fotoğrafı ve biyografi başka bir hesaptan kopyalanmış.",
+  },
+  {
+    type: "Yayın",
+    target: "Oda #12",
+    reason: "Telif",
+    severity: "medium",
+    reporter: "otomatik filtre",
+    excerpt: "Canlı yayında telifli müzik tespit edildi.",
+  },
+];
+
+const clockNow = () =>
+  new Date().toLocaleTimeString("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export function Moderation() {
   const [items, setItems] = useState(REPORTS);
   const [sev, setSev] = useState<"all" | Severity>("all");
+  const [live, setLive] = useState(true);
+  const [incoming, setIncoming] = useState(0);
+  const [aged, setAged] = useState<number[]>(REPORTS.map(() => 0));
+
+  // Gerçek zamanlı kuyruk: panel açıkken yeni raporlar akar, yaş sayacı artar.
+  useEffect(() => {
+    const tick = setInterval(() => {
+      setAged((prev) => prev.map((v) => v + 1));
+    }, 60000);
+    return () => clearInterval(tick);
+  }, []);
+
+  useEffect(() => {
+    if (!live) return;
+    const feed = setInterval(() => {
+      const pick = INCOMING[Math.floor(Math.random() * INCOMING.length)];
+      setItems((prev) => [
+        {
+          ...pick,
+          id: `RPT-${9100 + prev.length}`,
+          time: clockNow(),
+          status: "open",
+        },
+        ...prev,
+      ]);
+      setAged((prev) => [0, ...prev]);
+      setIncoming((n) => n + 1);
+    }, 15000);
+    return () => clearInterval(feed);
+  }, [live]);
 
   const rows = items.filter((r) => sev === "all" || r.severity === sev);
   const open = items.filter((r) => r.status !== "resolved").length;
@@ -595,12 +750,38 @@ export function Moderation() {
       <SectionHead
         title="Moderasyon"
         sub="Rapor kuyruğu. Yüksek öncelikli içerikler önce gösterilir."
-        action={<Badge tone={open > 0 ? "red" : "green"} dot>{open} açık rapor</Badge>}
+        action={
+          <div className="flex items-center gap-2">
+            <Badge tone={open > 0 ? "red" : "green"} dot>
+              {open} açık rapor
+            </Badge>
+            <button
+              type="button"
+              onClick={() => setLive((v) => !v)}
+              className={cx(
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors",
+                live
+                  ? "border-lime/35 bg-lime/10 text-lime"
+                  : "border-white/12 text-mist",
+              )}
+              aria-pressed={live}
+            >
+              <span
+                className={cx(
+                  "h-1.5 w-1.5 rounded-full",
+                  live ? "animate-pulse bg-lime" : "bg-mist",
+                )}
+              />
+              {live ? "canlı" : "duraklatıldı"}
+            </button>
+          </div>
+        }
       />
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <div className="grid gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["all", "Tümü"],
@@ -612,7 +793,13 @@ export function Moderation() {
               <Chip key={k} active={sev === k} onClick={() => setSev(k)}>
                 {label}
               </Chip>
-            ))}
+              ))}
+            </div>
+            <p className="font-mono text-[10px] text-mist">
+              {incoming > 0
+                ? `bu oturumda ${incoming} yeni rapor geldi`
+                : "kuyruk canlı dinleniyor"}
+            </p>
           </div>
 
           {rows.map((r) => (

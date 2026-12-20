@@ -16,20 +16,24 @@ const APP = [
 ];
 
 const ABOUT = [
-  { label: "Hakkında", href: "#hakkinda" },
+  { label: "Nasıl çalışır", href: "/nasil-calisir/" },
+  { label: "Sık sorulan sorular", href: "/sss/" },
+  { label: "Blog", href: "/blog/" },
+  { label: "İndir", href: "/indir/" },
   { label: "Gizlilik Politikası", href: "/gizlilik/" },
   { label: "Kullanım Şartları", href: "/kosullar/" },
-  { label: "Sık sorulan sorular", href: "#sss" },
+  { label: "English", href: "/en/" },
 ];
 
-export default function Footer() {
+export default function Footer({ base = "" }: { base?: string }) {
+  const link = (href: string) => (href.startsWith("#") ? `${base}${href}` : href);
   return (
     <footer className="relative border-t border-paper/10 bg-ink pt-16 pb-10">
       <div className="wrap-x">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr]">
           <div>
             <a
-              href="#top"
+              href={base || "#top"}
               className="inline-flex items-center gap-2.5"
               aria-label="Websachat ana sayfa"
             >
@@ -67,7 +71,7 @@ export default function Footer() {
               {PRODUCT.map((l) => (
                 <li key={l.href}>
                   <a
-                    href={l.href}
+                    href={link(l.href)}
                     className="transition-colors hover:text-paper"
                   >
                     {l.label}
@@ -106,7 +110,7 @@ export default function Footer() {
               {ABOUT.map((l) => (
                 <li key={l.href}>
                   <a
-                    href={l.href}
+                    href={link(l.href)}
                     className="transition-colors hover:text-paper"
                   >
                     {l.label}

@@ -16,6 +16,7 @@ import {
 import {
   AUDIT,
   FLAGS,
+  MEMBERS,
   GAMES,
   NOTIFICATIONS,
   SERIES,
@@ -36,6 +37,7 @@ import {
   SectionHead,
   Toggle,
   cx,
+  downloadCsv,
   tableCx,
   tdCx,
   thCx,
@@ -249,38 +251,109 @@ const txTone: Record<string, "green" | "amber" | "red" | "neutral"> = {
   refunded: "neutral",
 };
 
+const MONTHLY_REVENUE = [
+  { label: "Oca", value: 148000 },
+  { label: "Şub", value: 162400 },
+  { label: "Mar", value: 176800 },
+  { label: "Nis", value: 171200 },
+  { label: "May", value: 194500 },
+  { label: "Haz", value: 208300 },
+  { label: "Tem", value: 221600 },
+  { label: "Ağu", value: 214900 },
+  { label: "Eyl", value: 238400 },
+  { label: "Eki", value: 251700 },
+  { label: "Kas", value: 268200 },
+  { label: "Ara", value: 284900 },
+];
+
 export function WalletPanel() {
+  const [list, setList] = useState(TRANSACTIONS);
   const [filter, setFilter] = useState<"all" | "completed" | "pending" | "failed" | "refunded">("all");
-  const rows = TRANSACTIONS.filter((t) => filter === "all" || t.status === filter);
+  const [refundId, setRefundId] = useState<string | null>(null);
+  const [reason, setReason] = useState("Kullanıcı talebi");
+  const [done, setDone] = useState<string | null>(null);
+
+  const rows = list.filter((t) => filter === "all" || t.status === filter);
+  const pending = list.filter((t) => t.status === "pending").length;
+  const refunded = list.filter((t) => t.status === "refunded");
+  const target = list.find((t) => t.id === refundId) ?? null;
+
+  const applyRefund = () => {
+    if (!target) return;
+    setList((prev) =>
+      prev.map((t) => (t.id === target.id ? { ...t, status: "refunded" } : t)),
+    );
+    setDone(`${target.id} iade edildi · ${reason}`);
+    setRefundId(null);
+    window.setTimeout(() => setDone(null), 4000);
+  };
+
+  const exportCsv = () =>
+    downloadCsv(
+      `islemler-${new Date().toISOString().slice(0, 10)}.csv`,
+      rows.map((t) => ({
+        islem: t.id,
+        kullanici: t.user,
+        tur: t.type,
+        tutar: t.amount,
+        durum: t.status,
+        tarih: t.date,
+      })),
+    );
 
   return (
     <div className="grid gap-6">
-      <SectionHead title="Cüzdan & Hediyeler" sub="Gelir, işlemler ve ödeme durumu." action={<Badge tone="amber" dot>1 bekleyen</Badge>} />
+      <SectionHead
+        title="Cüzdan & Hediyeler"
+        sub="Gelir, işlemler ve ödeme durumu."
+        action={
+          <div className="flex items-center gap-2">
+            {pending > 0 && <Badge tone="amber" dot>{pending} bekleyen</Badge>}
+            <MiniAction onClick={exportCsv}>CSV indir</MiniAction>
+          </div>
+        }
+      />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} icon={<Wallet size={15} />} />
         <Kpi label="Aylık gelir" value="₺284.900" delta={8.2} />
-        <Kpi label="Bekleyen ödeme" value="₺79" hint="1 işlem" />
-        <Kpi label="İade" value="₺45" hint="1 işlem" />
+        <Kpi label="Bekleyen ödeme" value="₺79" hint={`${pending} işlem`} />
+        <Kpi
+          label="İade"
+          value={`₺${nf(refunded.reduce((sum, t) => sum + t.amount, 0))}`}
+          hint={`${refunded.length} işlem`}
+        />
       </div>
 
-      <Panel title="Gelir eğrisi" sub="Son 30 gün, ₺">
-        <AreaChart data={SERIES.revenue} id="rev" format={(n) => `₺${nf(n)}`} />
-      </Panel>
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Panel title="Gelir eğrisi" sub="Son 30 gün, ₺">
+          <AreaChart data={SERIES.revenue} id="rev" format={(n) => `₺${nf(n)}`} />
+        </Panel>
+        <Panel title="Aylık gelir" sub="2026, ₺">
+          <Bars items={MONTHLY_REVENUE} suffix=" ₺" />
+        </Panel>
+      </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ["all", "Tümü"],
-            ["completed", "Tamamlandı"],
-            ["pending", "Bekliyor"],
-            ["failed", "Başarısız"],
-            ["refunded", "İade"],
-          ] as const
-        ).map(([k, label]) => (
-          <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>
-            {label}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "Tümü"],
+              ["completed", "Tamamlandı"],
+              ["pending", "Bekliyor"],
+              ["failed", "Başarısız"],
+              ["refunded", "İade"],
+            ] as const
+          ).map(([k, label]) => (
+            <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+        {done && (
+          <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] text-lime">
+            <Check size={12} /> {done}
+          </span>
+        )}
       </div>
 
       <Panel flush>
@@ -294,6 +367,7 @@ export function WalletPanel() {
                 <th className={thCx}>Tutar</th>
                 <th className={thCx}>Durum</th>
                 <th className={thCx}>Tarih</th>
+                <th className={thCx} />
               </tr>
             </thead>
             <tbody>
@@ -309,12 +383,91 @@ export function WalletPanel() {
                     </Badge>
                   </td>
                   <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{t.date}</td>
+                  <td className={tdCx}>
+                    {t.status === "completed" || t.status === "pending" ? (
+                      <MiniAction
+                        tone="danger"
+                        onClick={() => {
+                          setRefundId(t.id);
+                          setReason("Kullanıcı talebi");
+                        }}
+                      >
+                        İade et
+                      </MiniAction>
+                    ) : (
+                      <span className="font-mono text-[10.5px] text-mist">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-[12.5px] text-mist">
+                    Bu filtreye uyan işlem yok.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </Panel>
+
+      {target && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <button
+            type="button"
+            aria-label="İade penceresini kapat"
+            onClick={() => setRefundId(null)}
+            className="absolute inset-0 bg-black/60"
+          />
+          <div className="relative z-10 w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#081221] p-5">
+            <h3 className="font-display text-[17px] font-semibold">İade işlemi</h3>
+            <p className="mt-1 text-[12px] text-mist">
+              {target.id} · {target.user} · ₺{nf(target.amount)}
+            </p>
+            <label className="mt-4 grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+                İade nedeni
+              </span>
+              <select
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              >
+                {[
+                  "Kullanıcı talebi",
+                  "Tekrarlanan ödeme",
+                  "Hizmet kesintisi",
+                  "Hediye gönderilemedi",
+                  "Dolandırıcılık şüphesi",
+                ].map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/90">
+              İade 3-5 iş günü içinde ödeme yöntemine yansır ve işlem günlüğüne
+              kaydedilir.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={applyRefund}
+                className="rounded-xl bg-gradient-to-r from-cyan to-sky px-4 py-2.5 text-[12.5px] font-bold text-[#03101c]"
+              >
+                İadeyi onayla
+              </button>
+              <button
+                type="button"
+                onClick={() => setRefundId(null)}
+                className="rounded-xl border border-white/12 px-4 py-2.5 text-[12.5px] font-semibold text-paper/80"
+              >
+                Vazgeç
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -328,6 +481,21 @@ export function Notifications() {
   const [audience, setAudience] = useState("Tüm kullanıcılar");
   const [mode, setMode] = useState<"now" | "later">("now");
   const [sent, setSent] = useState(false);
+  const [dmUser, setDmUser] = useState(MEMBERS[0].handle);
+  const [channel, setChannel] = useState<"email" | "push">("email");
+  const [dmSubject, setDmSubject] = useState("Hesabın hakkında bilgilendirme");
+  const [dmBody, setDmBody] = useState(
+    "Merhaba, hesabınla ilgili bir konuyu netleştirmek istiyoruz. Bu mesaja yanıt vererek bize ulaşabilirsin.",
+  );
+  const [dmSent, setDmSent] = useState<string | null>(null);
+
+  const sendDirect = () => {
+    if (!dmSubject.trim() || !dmBody.trim()) return;
+    setDmSent(
+      `${dmUser} · ${channel === "email" ? "e-posta" : "push"} gönderildi`,
+    );
+    window.setTimeout(() => setDmSent(null), 3500);
+  };
 
   const send = () => {
     if (!title.trim() || !body.trim()) return;
@@ -433,6 +601,82 @@ export function Notifications() {
           </p>
         </Panel>
       </div>
+
+      <Panel
+        title="Tek kullanıcıya gönder"
+        sub="Destek ve moderasyon için kişiye özel e-posta veya push bildirimi."
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+              Kullanıcı
+            </span>
+            <select
+              value={dmUser}
+              onChange={(e) => setDmUser(e.target.value)}
+              className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            >
+              {MEMBERS.map((m) => (
+                <option key={m.id} value={m.handle}>
+                  {m.name} · @{m.handle} · {m.email}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+              Kanal
+            </span>
+            <div className="flex gap-1.5">
+              <Chip active={channel === "email"} onClick={() => setChannel("email")}>
+                E-posta
+              </Chip>
+              <Chip active={channel === "push"} onClick={() => setChannel("push")}>
+                Push
+              </Chip>
+            </div>
+          </div>
+
+          <label className="grid gap-1.5 md:col-span-2">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+              Konu
+            </span>
+            <input
+              value={dmSubject}
+              onChange={(e) => setDmSubject(e.target.value.slice(0, 90))}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            />
+          </label>
+
+          <label className="grid gap-1.5 md:col-span-2">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+              Mesaj
+            </span>
+            <textarea
+              value={dmBody}
+              onChange={(e) => setDmBody(e.target.value.slice(0, 600))}
+              rows={3}
+              className="resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            />
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={sendDirect}
+            className="inline-flex items-center gap-2 rounded-xl border border-cyan/30 bg-cyan/10 px-4 py-2.5 text-[12.5px] font-bold text-cyan"
+          >
+            <Send size={14} /> Gönder
+          </button>
+          {dmSent && (
+            <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-lime">
+              <Check size={12} /> {dmSent}
+            </span>
+          )}
+        </div>
+      </Panel>
 
       <Panel title="Gönderim geçmişi" flush>
         <div className="overflow-x-auto">
@@ -549,18 +793,49 @@ const auditTone: Record<string, "neutral" | "amber" | "red"> = {
 export function AuditLog() {
   const [q, setQ] = useState("");
   const [sev, setSev] = useState<"all" | "info" | "warning" | "critical">("all");
+  const [actor, setActor] = useState("all");
+  const [day, setDay] = useState("all");
+
+  const actors = Array.from(new Set(AUDIT.map((a) => a.actor)));
+  const days = Array.from(new Set(AUDIT.map((a) => a.time.split(" ").slice(0, 2).join(" "))));
+  const dayOf = (time: string) => time.split(" ").slice(0, 2).join(" ");
+  const isSystem = (name: string) => !name.startsWith("@");
 
   const rows = AUDIT.filter((a) => {
     const text = `${a.actor} ${a.action} ${a.target} ${a.ip}`.toLowerCase();
-    return (sev === "all" || a.severity === sev) && (!q || text.includes(q.toLowerCase()));
+    return (
+      (sev === "all" || a.severity === sev) &&
+      (actor === "all" || a.actor === actor) &&
+      (!q || text.includes(q.toLowerCase())) &&
+      (day === "all" || dayOf(a.time) === day)
+    );
   });
+
+  const exportCsv = () =>
+    downloadCsv(
+      `denetim-kaydi-${new Date().toISOString().slice(0, 10)}.csv`,
+      rows.map((a) => ({
+        id: a.id,
+        zaman: a.time,
+        yonetici: a.actor,
+        islem: a.action,
+        hedef: a.target,
+        ip: a.ip,
+        seviye: a.severity,
+      })),
+    );
 
   return (
     <div className="grid gap-6">
       <SectionHead
         title="Denetim Kaydı"
         sub="Yönetici işlemleri ve sistem olayları. Kayıtlar değiştirilemez."
-        action={<Badge tone="neutral">{AUDIT.length} kayıt</Badge>}
+        action={
+          <div className="flex items-center gap-2">
+            <Badge tone="neutral">{rows.length} kayıt</Badge>
+            <MiniAction onClick={exportCsv}>CSV indir</MiniAction>
+          </div>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -571,6 +846,30 @@ export function AuditLog() {
           aria-label="Denetim kaydında ara"
           className="min-w-[240px] flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none placeholder:text-mist/60 focus:border-cyan/40"
         />
+        <select
+          value={actor}
+          onChange={(e) => setActor(e.target.value)}
+          aria-label="Yöneticiye göre filtrele"
+          className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[12.5px] outline-none focus:border-cyan/40"
+        >
+          <option value="all">Tüm yöneticiler</option>
+          {actors.map((a) => (
+            <option key={a} value={a}>
+              {isSystem(a) ? `${a} (sistem)` : a}
+            </option>
+          ))}
+        </select>
+        <select
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+          aria-label="Güne göre filtrele"
+          className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 font-mono text-[12px] text-paper/80 outline-none focus:border-cyan/40"
+        >
+          <option value="all">Tüm günler</option>
+          {days.map((d) => (
+            <option key={d} value={d}>{d}</option>
+          ))}
+        </select>
         <div className="flex flex-wrap gap-1.5">
           {(
             [
@@ -651,6 +950,30 @@ export function Team() {
   const [members, setMembers] = useState<TeamMember[]>(TEAM);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("moderator");
+  const [matrix, setMatrix] = useState(PERMISSIONS);
+  const [matrixSaved, setMatrixSaved] = useState(false);
+
+  const togglePerm = (perm: string, r: Role) => {
+    if (r === "owner") return; // sahip rolü kısıtlanamaz
+    setMatrix((prev) =>
+      prev.map((p) =>
+        p.name === perm
+          ? {
+              ...p,
+              roles: p.roles.includes(r)
+                ? p.roles.filter((x) => x !== r)
+                : [...p.roles, r],
+            }
+          : p,
+      ),
+    );
+    setMatrixSaved(false);
+  };
+
+  const saveMatrix = () => {
+    setMatrixSaved(true);
+    window.setTimeout(() => setMatrixSaved(false), 2500);
+  };
 
   const invite = () => {
     if (!email.includes("@")) return;
@@ -740,7 +1063,20 @@ export function Team() {
         </Panel>
       </div>
 
-      <Panel title="Yetki matrisi">
+      <Panel
+        title="Yetki matrisi"
+        sub="Hücreye tıklayarak rolün yetkisini aç veya kapat. Sahip rolü her zaman tam yetkilidir."
+        action={
+          <div className="flex items-center gap-2">
+            {matrixSaved && (
+              <span className="flex items-center gap-1.5 font-mono text-[10px] text-lime">
+                <Check size={11} /> kaydedildi
+              </span>
+            )}
+            <MiniAction onClick={saveMatrix}>Matrisi kaydet</MiniAction>
+          </div>
+        }
+      >
         <div className="overflow-x-auto">
           <table className={tableCx}>
             <thead>
@@ -752,16 +1088,31 @@ export function Team() {
               </tr>
             </thead>
             <tbody>
-              {PERMISSIONS.map((p) => (
+              {matrix.map((p) => (
                 <tr key={p.name}>
                   <td className={tdCx}>{p.name}</td>
                   {ROLES.map((r) => (
                     <td key={r.key} className={cx(tdCx, "text-center")}>
-                      {p.roles.includes(r.key) ? (
-                        <Check size={14} className="mx-auto text-lime" />
-                      ) : (
-                        <span className="text-mist/30">—</span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => togglePerm(p.name, r.key)}
+                        disabled={r.key === "owner"}
+                        aria-pressed={p.roles.includes(r.key)}
+                        aria-label={`${p.name} · ${r.label}`}
+                        className={cx(
+                          "mx-auto grid h-6 w-6 place-items-center rounded-md border transition-colors",
+                          p.roles.includes(r.key)
+                            ? "border-lime/30 bg-lime/10 text-lime"
+                            : "border-white/10 text-mist/40 hover:border-white/25",
+                          r.key === "owner" && "cursor-default opacity-70",
+                        )}
+                      >
+                        {p.roles.includes(r.key) ? (
+                          <Check size={13} />
+                        ) : (
+                          <span className="text-[11px]">—</span>
+                        )}
+                      </button>
                     </td>
                   ))}
                 </tr>

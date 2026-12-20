@@ -478,3 +478,30 @@ export const tableCx = "w-full border-collapse text-left";
 export const thCx =
   "border-b border-white/8 px-3 py-2.5 font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase whitespace-nowrap";
 export const tdCx = "border-b border-white/6 px-3 py-3 text-[12.5px] text-paper/85 align-middle";
+
+/* ------------------------------- Export -------------------------------- */
+
+/** CSV indirme: panel tablolarını dışa aktarmak için ortak yardımcı. */
+export function downloadCsv(
+  filename: string,
+  rows: Array<Record<string, string | number>>,
+) {
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const escape = (value: string | number) =>
+    `"${String(value).replace(/"/g, '""')}"`;
+  const body = [
+    headers.join(","),
+    ...rows.map((row) => headers.map((h) => escape(row[h])).join(",")),
+  ].join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + body], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
