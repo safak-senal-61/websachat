@@ -20,7 +20,7 @@ const strip = ({ _created, ...rest }) => rest;
 async function bootstrap(env, email) {
   // Ekip boşsa giriş yapan yönetici sahip olarak eklenir.
   const team = await list(env, "team");
-  if (!team.some((t) => t.email === email)) {
+  if (!email.startsWith("service:") && !team.some((t) => t.email === email)) {
     await upsert(env, "team", email, {
       name: email.split("@")[0],
       email,
