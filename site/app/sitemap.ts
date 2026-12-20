@@ -10,5 +10,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 1,
     },
+    {
+      url: 'https://websachat.com/gizlilik/',
+      lastModified: new Date('2026-12-20'),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
+      url: 'https://websachat.com/kosullar/',
+      lastModified: new Date('2026-12-20'),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ];
 }

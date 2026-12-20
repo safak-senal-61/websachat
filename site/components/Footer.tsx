@@ -17,9 +17,9 @@ const APP = [
 
 const ABOUT = [
   { label: "Hakkında", href: "#hakkinda" },
-  { label: "Güvenlik", href: "#guvenlik" },
+  { label: "Gizlilik Politikası", href: "/gizlilik/" },
+  { label: "Kullanım Şartları", href: "/kosullar/" },
   { label: "Sık sorulan sorular", href: "#sss" },
-  { label: "İletişim", href: "mailto:destek@websachat.com" },
 ];
 
 export default function Footer() {
