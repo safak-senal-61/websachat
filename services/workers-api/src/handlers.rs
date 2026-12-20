@@ -420,15 +420,19 @@ pub async fn send_message(
     }
     // Gövde veritabanı fonksiyonunda şifrelenir; regex taraması şifrelemeden
     // önce düz metin üzerinde yapılır ve uyarı kaydı üretir.
-    let row = ctx.db.query_one(
-        "select id, body from chat_send_message($1::uuid, $2::uuid, $3::text, $4::text)",
-        &[
-            Param::from(conversation_id),
-            Param::from(user_id),
-            Param::from(text),
-            Param::from(ctx.message_key),
-        ],
-    ).await.map_err(db_internal)?;
+    let row = ctx
+        .db
+        .query_one(
+            "select id, body from chat_send_message($1::uuid, $2::uuid, $3::text, $4::text)",
+            &[
+                Param::from(conversation_id),
+                Param::from(user_id),
+                Param::from(text),
+                Param::from(ctx.message_key),
+            ],
+        )
+        .await
+        .map_err(db_internal)?;
     Reply::json(
         201,
         &ChatMessageDto {
