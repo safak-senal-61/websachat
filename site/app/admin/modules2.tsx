@@ -26,6 +26,7 @@ import {
   type Role,
   type TeamMember,
 } from "./data";
+import { SETTINGS, createRecord, saveRecord } from "./store";
 import {
   AreaChart,
   Badge,
@@ -240,6 +241,7 @@ export function WalletPanel() {
     setList((prev) =>
       prev.map((t) => (t.id === target.id ? { ...t, status: "refunded" } : t)),
     );
+    void saveRecord("transactions", target.id, { status: "refunded", refundReason: reason });
     setDone(`${target.id} iade edildi · ${reason}`);
     setRefundId(null);
     window.setTimeout(() => setDone(null), 4000);
@@ -433,8 +435,8 @@ export function WalletPanel() {
 
 export function Notifications() {
   const [history, setHistory] = useState(NOTIFICATIONS);
-  const [title, setTitle] = useState("Bu akşam Gece Frekansı'nda buluşuyoruz");
-  const [body, setBody] = useState("Sesli oda 21:00'de açılıyor. Parti oyunları da odada olacak.");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
   const [audience, setAudience] = useState("Tüm kullanıcılar");
   const [mode, setMode] = useState<"now" | "later">("now");
   const [sent, setSent] = useState(false);
@@ -448,18 +450,21 @@ export function Notifications() {
 
   const sendDirect = () => {
     if (!dmSubject.trim() || !dmBody.trim()) return;
+    void createRecord("notifications", { title: `[${channel}] ${dmSubject.trim()}`, body: dmBody.trim(), audience: dmUser, opened: 0, direct: true });
     setDmSent(
-      `${dmUser} · ${channel === "email" ? "e-posta" : "push"} gönderildi`,
+      `${dmUser} · ${channel === "email" ? "e-posta" : "push"} kayda alındı (gönderim sağlayıcısı bağlı değil)`,
     );
     window.setTimeout(() => setDmSent(null), 3500);
   };
 
   const send = () => {
     if (!title.trim() || !body.trim()) return;
+    const id = `n${Date.now().toString(36)}`;
     setHistory((prev) => [
-      { id: `n${prev.length + 1}`, title: title.trim(), audience, sent: "şimdi", opened: 0 },
+      { id, title: title.trim(), audience, sent: "şimdi", opened: 0 },
       ...prev,
     ]);
+    void createRecord("notifications", { id, title: title.trim(), body: body.trim(), audience, opened: 0 });
     setSent(true);
     window.setTimeout(() => setSent(false), 2500);
   };
@@ -667,17 +672,22 @@ export function Notifications() {
 
 export function Flags() {
   const [flags, setFlags] = useState<FeatureFlag[]>(FLAGS);
-  const [maintenance, setMaintenance] = useState(false);
+  const [maintenance, setMaintenance] = useState(
+    () => FLAGS.find((f) => f.key === "maintenance")?.enabled ?? false,
+  );
+  const visibleFlags = flags.filter((f) => f.key !== "maintenance");
 
-  const update = (key: string, patch: Partial<FeatureFlag>) =>
+  const update = (key: string, patch: Partial<FeatureFlag>) => {
     setFlags((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
+    void saveRecord("flags", key, patch);
+  };
 
   return (
     <div className="grid gap-6">
       <SectionHead
         title="Feature Flags"
         sub="Özellikleri kullanıcı yüzdesine göre aç. Değişiklikler anında uygulanır."
-        action={<Badge tone="cyan">{flags.filter((f) => f.enabled).length} açık</Badge>}
+        action={<Badge tone="cyan">{visibleFlags.filter((f) => f.enabled).length} açık</Badge>}
       />
 
       <Panel className="border-amber-300/20 bg-amber-300/[0.04]">
@@ -690,13 +700,26 @@ export function Flags() {
             <p className="text-[11.5px] text-mist">Açıkken yalnızca yöneticiler uygulamaya girebilir.</p>
           </div>
           <div className="ml-auto">
-            <Toggle checked={maintenance} onChange={setMaintenance} label="Bakım modu" />
+            <Toggle
+              checked={maintenance}
+              onChange={(next) => {
+                setMaintenance(next);
+                void saveRecord("flags", "maintenance", {
+                  key: "maintenance",
+                  name: "Bakım modu",
+                  description: "Açıkken yalnızca yöneticiler uygulamaya girer",
+                  enabled: next,
+                  rollout: next ? 100 : 0,
+                });
+              }}
+              label="Bakım modu"
+            />
           </div>
         </div>
       </Panel>
 
       <div className="grid gap-3">
-        {flags.map((f) => (
+        {visibleFlags.map((f) => (
           <article key={f.key} className="rounded-2xl border border-white/8 bg-[#0a1524]/80 p-4">
             <div className="flex flex-wrap items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -934,10 +957,11 @@ export function Team() {
 
   const invite = () => {
     if (!email.includes("@")) return;
+    void createRecord("team", { id: email.trim().toLowerCase(), name: email.split("@")[0], email: email.trim().toLowerCase(), role, lastActive: "—", status: "invited" });
     setMembers((prev) => [
       ...prev,
       {
-        id: `t${prev.length + 1}`,
+        id: email.trim().toLowerCase(),
         name: email.split("@")[0],
         email,
         role,
@@ -1094,13 +1118,21 @@ export function SettingsPanel() {
   const twoFactor = true;
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("ws-admin-retention");
-    if (stored) setRetention(stored);
+    const stored = SETTINGS.retentionDays;
+    if (stored) setRetention(String(stored));
+    if (typeof SETTINGS.siteName === "string") setSiteName(SETTINGS.siteName);
+    if (typeof SETTINGS.supportEmail === "string") setEmail(SETTINGS.supportEmail);
+    for (const [key, set] of [["signup", setSignup], ["verify", setVerify], ["ageCheck", setAgeCheck], ["autoFilter", setAutoFilter]] as const) {
+      if (typeof SETTINGS[key] === "boolean") set(SETTINGS[key] as boolean);
+    }
   }, []);
   const [siteName, setSiteName] = useState("Websachat");
   const [email, setEmail] = useState("destek@websachat.com");
 
   const save = () => {
+    void saveRecord("settings", "main", {
+      siteName, supportEmail: email, signup, verify, ageCheck, autoFilter, retentionDays: Number(retention),
+    });
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2200);
   };
@@ -1260,7 +1292,7 @@ export function SettingsPanel() {
               value={retention}
               onChange={(event) => {
                 setRetention(event.target.value);
-                window.localStorage.setItem("ws-admin-retention", event.target.value);
+                void saveRecord("settings", "main", { retentionDays: Number(event.target.value) });
               }}
               aria-label="Denetim kaydı saklama süresi"
               className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0a1524] px-2 py-1.5 text-[12.5px] outline-none focus:border-cyan/40"

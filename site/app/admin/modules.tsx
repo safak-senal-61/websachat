@@ -37,6 +37,7 @@ import {
   tdCx,
   thCx,
 } from "./ui";
+import { saveRecord } from "./store";
 import { useQueueStream } from "./live";
 import {
   bandLabel,
@@ -353,13 +354,17 @@ export function UsersPanel() {
 
   const member = list.find((m) => m.id === selected) ?? null;
 
-  const update = (id: string, patch: Partial<Member>) =>
+  const update = (id: string, patch: Partial<Member>) => {
     setList((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+    void saveRecord("members", id, patch);
+  };
 
-  const bulk = (patch: Partial<Member>) =>
+  const bulk = (patch: Partial<Member>) => {
     setList((prev) =>
       prev.map((m) => (checked.includes(m.id) ? { ...m, ...patch } : m)),
     );
+    checked.forEach((id) => void saveRecord("members", id, patch));
+  };
 
   const allChecked = rows.length > 0 && rows.every((m) => checked.includes(m.id));
   const toggleAll = () =>
@@ -680,13 +685,13 @@ export function Moderation() {
     if (!candidate.reason) return;
     setItems((prev) => [
       {
-        id: `RPT-${9100 + prev.length}`,
+        id: candidate.id ?? `RPT-${9100 + prev.length}`,
         type: candidate.type ?? "Mesaj",
         target: candidate.target ?? "—",
         reason: candidate.reason ?? "",
         severity: candidate.severity ?? "low",
         reporter: candidate.reporter ?? "otomatik",
-        time: clockNow(),
+        time: candidate.time ?? clockNow(),
         excerpt: candidate.excerpt ?? "",
         status: "open",
       },
@@ -737,8 +742,10 @@ export function Moderation() {
     .filter((d) => d.decision.suspend || d.cls.band === "critical")
     .slice(0, 4);
 
-  const setStatus = (id: string, status: ReportStatus) =>
+  const setStatus = (id: string, status: ReportStatus) => {
     setItems((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    void saveRecord("reports", id, { status });
+  };
 
   return (
     <div className="grid gap-6">
@@ -1044,15 +1051,11 @@ export function Rooms() {
                   <td className={tdCx}>
                     <MiniAction
                       tone={r.status === "locked" ? "good" : "danger"}
-                      onClick={() =>
-                        setList((prev) =>
-                          prev.map((x) =>
-                            x.id === r.id
-                              ? { ...x, status: x.status === "locked" ? "live" : "locked" }
-                              : x,
-                          ),
-                        )
-                      }
+                      onClick={() => {
+                        const next = r.status === "locked" ? "live" : "locked";
+                        setList((prev) => prev.map((x) => (x.id === r.id ? { ...x, status: next } : x)));
+                        void saveRecord("rooms", r.id, { status: next });
+                      }}
                     >
                       {r.status === "locked" ? "Kilidi aç" : "Kilitle"}
                     </MiniAction>

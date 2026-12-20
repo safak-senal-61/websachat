@@ -1,59 +1,47 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ADMIN_API_BASE } from "./api";
 
 export type LiveStatus = "unconfigured" | "connecting" | "live" | "error";
 
 /**
- * Moderasyon kuyruğu için canlı akış (SSE).
- *
- * Akış adresi NEXT_PUBLIC_ADMIN_STREAM ile verilir; tanımlı değilse panel
- * bağlantı kurmaya çalışmaz ve "akış kapalı" durumunu gösterir. Sunucu
- * tarafındaki /v1/admin/queue/stream ucu text/event-stream döndürmelidir.
+ * Moderasyon kuyruğu: /v1/admin/reports/new ucu 10 saniyede bir yoklanır ve yeni
+ * raporlar geldikçe işleyiciye iletilir. Pages Functions uzun süreli SSE bağlantısı
+ * tutamadığı için akış yerine kısa aralıklı yoklama kullanılır.
  */
 export function useQueueStream(onReport: (payload: unknown) => void): LiveStatus {
-  const [status, setStatus] = useState<LiveStatus>("unconfigured");
+  const [status, setStatus] = useState<LiveStatus>("connecting");
   const handler = useRef(onReport);
   handler.current = onReport;
 
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_ADMIN_STREAM;
-    if (!url) return;
+    let cursor = new Date().toISOString();
+    let stopped = false;
 
-    let source: EventSource | null = null;
-    let retry: number | undefined;
-    let attempts = 0;
-    let closed = false;
-
-    const connect = () => {
-      if (closed) return;
-      setStatus("connecting");
-      source = new EventSource(url);
-      source.onopen = () => {
-        attempts = 0;
-        setStatus("live");
-      };
-      source.onmessage = (event) => {
-        try {
-          handler.current(JSON.parse(event.data));
-        } catch {
-          // Bozuk çerçeve yoksayılır.
+    const poll = async () => {
+      try {
+        const response = await fetch(
+          `${ADMIN_API_BASE}/reports/new?after=${encodeURIComponent(cursor)}`,
+          { cache: "no-store", credentials: "same-origin" },
+        );
+        if (!response.ok) throw new Error(String(response.status));
+        const body = (await response.json()) as { reports?: { createdAt: string }[] };
+        for (const report of body.reports ?? []) {
+          handler.current(report);
+          if (report.createdAt > cursor) cursor = report.createdAt;
         }
-      };
-      source.onerror = () => {
-        source?.close();
-        if (closed) return;
-        setStatus("error");
-        attempts += 1;
-        if (attempts <= 3) retry = window.setTimeout(connect, 3000 * attempts);
-      };
+        if (!stopped) setStatus("live");
+      } catch {
+        if (!stopped) setStatus("error");
+      }
     };
 
-    connect();
+    void poll();
+    const timer = window.setInterval(poll, 10_000);
     return () => {
-      closed = true;
-      source?.close();
-      if (retry) window.clearTimeout(retry);
+      stopped = true;
+      window.clearInterval(timer);
     };
   }, []);
 

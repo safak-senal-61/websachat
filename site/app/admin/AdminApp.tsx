@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Activity,
@@ -45,6 +45,7 @@ import { AgoraUsagePanel } from "./modules3";
 import { CloudflarePanel } from "./modules4";
 import AuthGate from "./AuthGate";
 import { logout } from "./auth";
+import { loadAdminData, onSaveState, type SaveState } from "./store";
 
 type NavItem = {
   key: ModuleKey;
@@ -247,6 +248,25 @@ const renderers: Record<ModuleKey, (go: (key: ModuleKey) => void) => ReactNode> 
 export default function AdminApp() {
   const [active, setActive] = useState<ModuleKey>("overview");
   const [open, setOpen] = useState(false);
+  const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
+  const [loadError, setLoadError] = useState("");
+  const [version, setVersion] = useState(0);
+  const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: "idle" });
+
+  useEffect(() => {
+    let alive = true;
+    setLoad("loading");
+    void loadAdminData().then((result) => {
+      if (!alive) return;
+      setLoadError(result.error ?? "");
+      setLoad(result.ok ? "ready" : "error");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [version]);
+
+  useEffect(() => onSaveState((state, message) => setSave({ state, message })), []);
 
   const go = (key: ModuleKey) => {
     setActive(key);
@@ -343,9 +363,33 @@ export default function AdminApp() {
           </header>
 
           <main className="px-4 py-6 sm:px-6 lg:px-8">
-            {renderers[active](go)}
+            {load === "loading" && (
+              <p className="py-16 text-center font-mono text-[10px] tracking-[0.2em] text-mist uppercase">
+                veriler yükleniyor
+              </p>
+            )}
+            {load === "error" && active !== "cloudflare" && (
+              <div className="mx-auto max-w-md py-12 text-center">
+                <p className="font-display text-[15px] font-semibold text-paper">Veriler yüklenemedi</p>
+                <p className="mt-1 text-[12px] leading-relaxed break-words text-mist">
+                  Yönetim API'sine ulaşılamadı ({loadError}). Cloudflare Access oturumunuz bitmiş olabilir; sayfayı yenileyin.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setVersion((v) => v + 1)}
+                  className="mt-4 rounded-xl border border-white/12 px-4 py-2 text-[12px] font-semibold text-paper"
+                >
+                  Yeniden dene
+                </button>
+              </div>
+            )}
+            {(load === "ready" || (load === "error" && active === "cloudflare")) && (
+              <div key={`${active}-${version}`}>{renderers[active](go)}</div>
+            )}
             <p className="mt-10 border-t border-white/8 pt-4 font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">
-              Websachat yönetim paneli · canlı API bekleniyor
+              Websachat yönetim paneli
+              {save.state === "saving" && " · kaydediliyor"}
+              {save.state === "error" && ` · kaydedilemedi (${save.message})`}
             </p>
           </main>
         </div>
