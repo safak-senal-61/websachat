@@ -67,7 +67,7 @@ async function supabaseUsers(env) {
 }
 
 /** Ham sorgu sonuçlarını panelin veri sözleşmesine çevirir. */
-export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers }) {
+export function mapLive({ profiles, postCounts, roomRows, reportRows, alertRows = [], giftRows, notifRows, seriesRows, callRows, authUsers }) {
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   const postsBy = new Map(postCounts.map((r) => [r.author_id, r.n]));
 
@@ -98,7 +98,20 @@ export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, 
     };
   });
 
-  const reports = reportRows.map((r) => ({
+  // Otomatik tarama uyarıları: regex eşleşmeleri kullanıcı raporlarından önce gösterilir.
+  const autoReports = alertRows.map((a) => ({
+    id: a.id,
+    type: a.source === "room_messages" ? "Yayın" : "Mesaj",
+    target: a.handle ? `@${a.handle}` : "—",
+    reason: `Otomatik tarama: ${a.category}`,
+    severity: a.severity,
+    reporter: "otomatik (regex)",
+    time: stamp(a.created_at),
+    excerpt: a.excerpt || "",
+    status: a.status === "resolved" ? "resolved" : "open",
+  }));
+
+  const reports = [...autoReports, ...reportRows.map((r) => ({
     id: r.id,
     type: REPORT_TYPES[r.kind] ?? "Yayın",
     target: r.target ? `@${r.target}` : String(r.target_user ?? "—").slice(0, 8),
@@ -108,7 +121,7 @@ export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, 
     time: stamp(r.created_at),
     excerpt: r.details || r.reason || "",
     status: "open",
-  }));
+  }))];
 
   const rooms = roomRows.map((r) => {
     const host = profileById.get(r.owner_id);
@@ -211,7 +224,7 @@ export async function liveData(env) {
   const { neon } = await import("@neondatabase/serverless");
   const sql = neon(env.NEON_DATABASE_URL);
 
-  const [profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers] =
+  const [profiles, postCounts, roomRows, reportRows, alertRows, giftRows, notifRows, seriesRows, callRows, authUsers] =
     await Promise.all([
       sql.query(
         "select id, handle, display_name, created_at, last_seen_at from profiles order by created_at desc limit 1000",
@@ -231,6 +244,13 @@ export async function liveData(env) {
            left join profiles rp on rp.id = r.reporter_id
            left join profiles tp on tp.id = r.target_user
           order by r.created_at desc limit 500`,
+      ),
+      sql.query(
+        `select a.id, a.source, a.category, a.severity, a.excerpt, a.status, a.created_at,
+                p.handle
+           from moderation_alerts a
+           left join profiles p on p.id = a.user_id
+          order by a.created_at desc limit 300`,
       ),
       sql.query(
         `select g.id, g.sender_id, g.recipient_id, g.gift, g.qty, g.cost, g.created_at,
@@ -263,7 +283,39 @@ export async function liveData(env) {
       supabaseUsers(env),
     ]);
 
-  return mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers });
+  return mapLive({ profiles, postCounts, roomRows, reportRows, alertRows, giftRows, notifRows, seriesRows, callRows, authUsers });
+}
+
+
+/** Panel akışı için verilen zamandan sonraki otomatik tarama uyarıları. */
+export async function alertsSince(env, iso) {
+  if (!env.NEON_DATABASE_URL) return [];
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(env.NEON_DATABASE_URL);
+    const rows = await sql.query(
+      `select a.id, a.source, a.category, a.severity, a.excerpt, a.status, a.created_at, p.handle
+         from moderation_alerts a
+         left join profiles p on p.id = a.user_id
+        where a.created_at > $1::timestamptz
+        order by a.created_at asc limit 50`,
+      [iso],
+    );
+    return rows.map((a) => ({
+      id: a.id,
+      type: a.source === "room_messages" ? "Yayın" : "Mesaj",
+      target: a.handle ? `@${a.handle}` : "—",
+      reason: `Otomatik tarama: ${a.category}`,
+      severity: a.severity,
+      reporter: "otomatik (regex)",
+      time: stamp(a.created_at),
+      excerpt: a.excerpt || "",
+      status: "open",
+      createdAt: a.created_at,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** Canlı veri varsa döndürür; hata durumunda panelin çalışmasını engellemez. */

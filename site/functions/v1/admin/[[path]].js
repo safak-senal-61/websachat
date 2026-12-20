@@ -1,5 +1,5 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
-import { safeLive, setUserBan } from "../../_live.js";
+import { alertsSince, safeLive, setUserBan } from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -133,7 +133,13 @@ export async function onRequest({ request, env, params, data }) {
     )
       .bind(after)
       .all();
-    return json({ reports: results.map((r) => ({ ...withTime(parse(r)), createdAt: r.created_at })) });
+    // Otomatik tarama uyarıları da akışa eklenir; panel açıkken anında görünür.
+    const autoAlerts = await alertsSince(env, after);
+    const merged = [
+      ...results.map((r) => ({ ...withTime(parse(r)), createdAt: r.created_at })),
+      ...autoAlerts,
+    ].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    return json({ reports: merged });
   }
 
   // Genel kayıt işlemleri: /records/:kind[/:id]
