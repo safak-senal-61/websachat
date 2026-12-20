@@ -69,7 +69,7 @@ export default function Hero() {
             Sosyal keşif · Sesli odalar · Oyunlar
           </span>
 
-          <h1 className="h-display mt-7 text-[clamp(3.4rem,9vw,7rem)] font-bold">
+          <h1 className="h-display mt-7 text-[clamp(2.6rem,6vw,3.75rem)] font-bold">
             <span className="sr-only">Connect. Chat. Have Fun.</span>
             <span
               aria-hidden="true"

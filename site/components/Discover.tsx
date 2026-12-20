@@ -49,7 +49,7 @@ export default function Discover() {
           {/* Large room card */}
           <article
             data-reveal
-            className="group relative overflow-hidden rounded-[28px] border border-ink/10 bg-[#fbfaf6] lg:col-span-7"
+            className="group relative overflow-hidden rounded-lg border border-ink/10 bg-[#fbfaf6] lg:col-span-7"
           >
             <div className="relative h-[280px] overflow-hidden sm:h-[340px]">
               <Image
@@ -113,7 +113,7 @@ export default function Discover() {
           {/* Profile card */}
           <article
             data-reveal
-            className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-8 lg:col-span-5"
+            className="relative overflow-hidden rounded-lg bg-ink p-6 text-paper sm:p-8 lg:col-span-5"
           >
             <span className="kicker relative text-cyan">Profiller</span>
             <h3 className="relative mt-4 font-display text-[26px] leading-[1.08] font-semibold tracking-[-0.025em] sm:text-[31px]">
@@ -124,7 +124,7 @@ export default function Discover() {
               Takip et, mesaj gönder ve profil bağlantını paylaş.
             </p>
 
-            <div className="relative mt-6 rounded-[22px] border border-paper/10 bg-paper/[0.05] p-4">
+            <div className="relative mt-6 rounded-lg border border-paper/10 bg-paper/[0.05] p-4">
               <div className="flex items-center gap-3">
                 <Avatar name="Duru" tone="cyan" size={44} ring />
                 <div className="min-w-0">
@@ -167,7 +167,7 @@ export default function Discover() {
           {/* Live stream card */}
           <article
             data-reveal
-            className="group relative min-h-[320px] overflow-hidden rounded-[28px] lg:col-span-4"
+            className="group relative min-h-[320px] overflow-hidden rounded-lg lg:col-span-4"
           >
             <Image
               src="/app/room-city.webp"
@@ -191,7 +191,7 @@ export default function Discover() {
           {/* Video match card */}
           <article
             data-reveal
-            className="relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] bg-linear-to-br from-deep via-[#0f2e52] to-[#0a1a30] p-6 text-paper sm:p-7 lg:col-span-4"
+            className="relative flex min-h-[320px] flex-col overflow-hidden rounded-lg bg-deep p-6 text-paper sm:p-7 lg:col-span-4"
           >
             <span className="relative grid h-12 w-12 place-items-center rounded-2xl border border-paper/15 bg-paper/10 text-cyan">
               <Video size={22} />
@@ -216,7 +216,7 @@ export default function Discover() {
           {/* Interests card */}
           <article
             data-reveal
-            className="relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-[#fbfaf6] p-6 sm:p-7 lg:col-span-4"
+            className="relative flex min-h-[320px] flex-col overflow-hidden rounded-lg border border-ink/10 bg-[#fbfaf6] p-6 sm:p-7 lg:col-span-4"
           >
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ink/6 text-deep">
               <Tag size={22} />

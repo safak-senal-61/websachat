@@ -186,9 +186,6 @@ export default function AllInOne() {
                   data-step
                   className={`aio-step ${i === 0 ? "is-active" : ""}`}
                 >
-                  <span className="font-mono text-[11px] tracking-[0.18em] text-cyan">
-                    {s.n}
-                  </span>
                   <h3 className="mt-2 flex items-center gap-3 font-display text-[clamp(1.7rem,3vw,2.7rem)] leading-none font-semibold tracking-[-0.03em]">
                     {s.icon}
                     {s.title}
@@ -233,9 +230,6 @@ export default function AllInOne() {
               {s.icon}
             </span>
             <div>
-              <span className="font-mono text-[10.5px] tracking-[0.18em] text-cyan">
-                {s.n}
-              </span>
               <h3 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.025em]">
                 {s.title}
               </h3>

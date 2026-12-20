@@ -71,7 +71,7 @@ export default function PartyGames() {
               </span>
             </div>
 
-            <div className="relative mt-7 h-[170px] rounded-[22px] border border-paper/10 bg-linear-to-br from-navy-2/90 to-ink p-4">
+            <div className="relative mt-7 h-[170px] rounded-[22px] border border-paper/10 bg-navy-2 p-4">
               <div className="absolute top-4 left-4 -rotate-3 rounded-2xl border border-cyan/40 bg-cyan/12 px-4 py-3">
                 <span className="block font-mono text-[9px] tracking-[0.16em] text-cyan/80 uppercase">
                   Herkes
@@ -149,7 +149,7 @@ export default function PartyGames() {
           {/* Hızlı Bilgi Yarışması */}
           <article
             data-game
-            className="group flex flex-col overflow-hidden rounded-[28px] bg-linear-to-br from-deep via-[#0f2e52] to-[#0a1a30] p-6 text-paper transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 sm:p-7"
+            className="group flex flex-col overflow-hidden rounded-[28px] bg-deep p-6 text-paper transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 sm:p-7"
           >
             <div className="flex items-center justify-between">
               <span className="grid h-11 w-11 place-items-center rounded-2xl border border-paper/15 bg-paper/10 text-lime">

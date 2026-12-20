@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Manrope } from 'next/font/google';
+import { Bricolage_Grotesque, IBM_Plex_Sans } from 'next/font/google';
 import SmoothScroll from '../components/SmoothScroll';
 import './globals.css';
 
@@ -10,10 +10,10 @@ const bricolage = Bricolage_Grotesque({
   display: 'optional',
 });
 
-const manrope = Manrope({
+const plex = IBM_Plex_Sans({
   subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-manrope',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-plex',
   display: 'optional',
 });
 
@@ -97,7 +97,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={`${bricolage.variable} ${manrope.variable}`}>
+    <html lang="tr" className={`${bricolage.variable} ${plex.variable}`}>
       <body>
         <a
           href="#kesfet"
