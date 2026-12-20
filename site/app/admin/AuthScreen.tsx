@@ -37,8 +37,8 @@ function Brand() {
 }
 
 const inputCx =
-  "w-full rounded-xl border border-white/12 bg-white/[0.03] px-3 py-2.5 text-[13px] text-paper outline-none placeholder:text-mist/40 focus:border-cyan/40";
-const labelCx = "grid gap-1.5";
+  "w-full min-w-0 rounded-xl border border-white/12 bg-white/[0.03] px-3 py-2.5 text-[16px] sm:text-[13px] text-paper outline-none placeholder:text-mist/40 focus:border-cyan/40";
+const labelCx = "grid min-w-0 gap-1.5";
 const labelTextCx = "font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase";
 const primaryCx =
   "w-full rounded-xl bg-paper px-4 py-2.5 text-[12.5px] font-bold text-ink transition-opacity disabled:opacity-40";
@@ -70,6 +70,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [savedCodes, setSavedCodes] = useState(false);
   const [copied, setCopied] = useState("");
   const [deviceKey, setDeviceKey] = useState("");
 
@@ -181,18 +182,18 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#050c15] px-4 py-10">
-      <div className="w-full max-w-[440px]">
+    <div className="grid min-h-dvh w-full place-items-center overflow-x-hidden bg-[#050c15] px-3 py-8 sm:px-4 sm:py-10">
+      <div className="w-full min-w-0 max-w-[440px]">
         <Brand />
 
-        <div className="rounded-2xl border border-white/10 bg-[#0a1524]/90 p-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan/25 bg-cyan/10 px-2.5 py-1 font-mono text-[9.5px] tracking-[0.12em] text-cyan uppercase">
+        <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0a1524]/90 p-4 sm:p-6">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-cyan/25 bg-cyan/10 px-2.5 py-1 font-mono text-[9.5px] tracking-[0.12em] text-cyan uppercase">
             <ShieldCheck size={11} />
             {step === "totp-setup" || step === "backup" ? "iki adımlı doğrulama kurulumu" : "iki adımlı doğrulama zorunlu"}
           </span>
 
           {step === "credentials" && mode === "login" && (
-            <form onSubmit={submitLogin} className="mt-4 grid gap-3.5">
+            <form onSubmit={submitLogin} className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Yönetici girişi
               </h1>
@@ -201,7 +202,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
               </p>
               <Field label="E-posta" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
               <Field label="Parola" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-              {error && <p role="alert" className="text-[11.5px] text-[#ff9a9a]">{error}</p>}
+              {error && <p role="alert" className="text-[11.5px] break-words text-[#ff9a9a]">{error}</p>}
               <button type="submit" disabled={busy || !email || !password} className={primaryCx}>
                 Devam et
               </button>
@@ -222,7 +223,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           )}
 
           {step === "second-factor" && (
-            <form onSubmit={submitSecondFactor} className="mt-4 grid gap-3.5">
+            <form onSubmit={submitSecondFactor} className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Doğrulama kodunu gir
               </h1>
@@ -238,7 +239,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                 autoFocus
                 placeholder="000000"
               />
-              {error && <p role="alert" className="text-[11.5px] text-[#ff9a9a]">{error}</p>}
+              {error && <p role="alert" className="text-[11.5px] break-words text-[#ff9a9a]">{error}</p>}
               <button type="submit" disabled={busy || code.length < 6} className={primaryCx}>
                 Doğrula ve panele gir
               </button>
@@ -249,7 +250,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           )}
 
           {step === "credentials" && mode === "register" && (
-            <form onSubmit={submitRegister} className="mt-4 grid gap-3.5">
+            <form onSubmit={submitRegister} className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Yönetici kaydı
               </h1>
@@ -282,7 +283,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                 autoComplete="off"
                 required
               />
-              {error && <p role="alert" className="text-[11.5px] text-[#ff9a9a]">{error}</p>}
+              {error && <p role="alert" className="text-[11.5px] break-words text-[#ff9a9a]">{error}</p>}
               <button type="submit" disabled={busy || existing} className={primaryCx}>
                 Hesabı oluştur
               </button>
@@ -294,7 +295,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           )}
 
           {step === "totp-setup" && (
-            <div className="mt-4 grid gap-3.5">
+            <div className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Doğrulayıcı uygulamayı bağla
               </h1>
@@ -304,8 +305,8 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
               </p>
               <div className="rounded-xl border border-white/12 bg-white/[0.03] p-3">
                 <span className={labelTextCx}>Gizli anahtar</span>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate font-mono text-[12px] tracking-[0.12em] text-paper">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <code className="min-w-0 flex-1 font-mono text-[12px] leading-relaxed tracking-[0.08em] break-all text-paper select-all">
                     {secret}
                   </code>
                   <button
@@ -324,7 +325,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                   otpauth bağlantısını aç
                 </a>
               </div>
-              <form onSubmit={submitTotpSetup} className="grid gap-3.5">
+              <form onSubmit={submitTotpSetup} className="grid min-w-0 gap-3.5">
                 <Field
                   label="Uygulamadaki 6 haneli kod"
                   value={code}
@@ -334,7 +335,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                   placeholder="000000"
                   required
                 />
-                {error && <p role="alert" className="text-[11.5px] text-[#ff9a9a]">{error}</p>}
+                {error && <p role="alert" className="text-[11.5px] break-words text-[#ff9a9a]">{error}</p>}
                 <button type="submit" disabled={busy || code.length !== 6} className={primaryCx}>
                   Kurulumu doğrula
                 </button>
@@ -343,23 +344,23 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           )}
 
           {step === "backup" && (
-            <div className="mt-4 grid gap-3.5">
+            <div className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Yedek kodlarını sakla
               </h1>
               <p className="text-[12.5px] leading-relaxed text-mist">
                 Telefonunu kaybedersen bu kodlardan biriyle giriş yapabilirsin. Her kod yalnızca bir kez geçerlidir.
               </p>
-              <ul className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/12 bg-white/[0.03] p-3 font-mono text-[12.5px] tracking-[0.08em] text-paper">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl border border-white/12 bg-white/[0.03] p-3 font-mono text-[12px] tracking-[0.04em] text-paper select-all sm:text-[12.5px] sm:tracking-[0.08em]">
                 {backupCodes.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => copy(backupCodes.join("\n"), "codes")}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-[11.5px] text-paper"
+                  className="inline-flex min-w-[8rem] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-[11.5px] text-paper"
                 >
                   {copied === "codes" ? <Check size={12} /> : <Copy size={12} />}
                   {copied === "codes" ? "Kopyalandı" : "Kopyala"}
@@ -367,19 +368,40 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                 <button
                   type="button"
                   onClick={downloadBackup}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-[11.5px] text-paper"
+                  className="inline-flex min-w-[8rem] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-[11.5px] text-paper"
                 >
                   <ArrowRight size={12} className="rotate-90" /> İndir
                 </button>
               </div>
-              <button type="button" onClick={() => router.replace("/admin/")} className={primaryCx}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center rounded-xl border border-white/12 px-3 py-2 text-[11.5px] text-paper"
+              >
+                Yazdır
+              </button>
+              <label className="flex items-start gap-2 text-[12px] leading-snug text-mist">
+                <input
+                  type="checkbox"
+                  checked={savedCodes}
+                  onChange={(e) => setSavedCodes(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span>Yedek kodları güvenli bir yere kaydettim.</span>
+              </label>
+              <button
+                type="button"
+                disabled={!savedCodes}
+                onClick={() => router.replace("/admin/")}
+                className={primaryCx}
+              >
                 Panele gir
               </button>
             </div>
           )}
 
           {step === "device" && (
-            <form onSubmit={submitDevice} className="mt-4 grid gap-3.5">
+            <form onSubmit={submitDevice} className="mt-4 grid min-w-0 gap-3.5">
               <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-paper">
                 Cihazı yetkilendir
               </h1>
@@ -398,7 +420,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
                 autoComplete="off"
                 required
               />
-              {error && <p role="alert" className="text-[11.5px] text-[#ff9a9a]">{error}</p>}
+              {error && <p role="alert" className="text-[11.5px] break-words text-[#ff9a9a]">{error}</p>}
               <button type="submit" disabled={busy || !deviceKey} className={primaryCx}>
                 Bu cihazı yetkilendir
               </button>

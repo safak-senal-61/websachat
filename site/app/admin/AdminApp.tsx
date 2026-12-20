@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Cloud,
   Flag,
   Gamepad2,
   LayoutDashboard,
@@ -41,6 +42,7 @@ import {
   WalletPanel,
 } from "./modules";
 import { AgoraUsagePanel } from "./modules3";
+import { CloudflarePanel } from "./modules4";
 import AuthGate from "./AuthGate";
 import { logout } from "./auth";
 
@@ -68,7 +70,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
         key: "moderation",
         label: "Moderasyon",
         icon: <ShieldAlert size={16} />,
-        badge: "4",
       },
       { key: "rooms", label: "Odalar & Yayın", icon: <Radio size={16} /> },
       { key: "messages", label: "Mesaj İzleme", icon: <MessageSquare size={16} /> },
@@ -89,6 +90,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { key: "flags", label: "Feature Flags", icon: <Flag size={16} /> },
       { key: "audit", label: "Denetim Kaydı", icon: <ScrollText size={16} /> },
       { key: "team", label: "Ekip & Roller", icon: <UsersRound size={16} /> },
+      { key: "cloudflare", label: "Cloudflare", icon: <Cloud size={16} /> },
       { key: "settings", label: "Ayarlar", icon: <Settings size={16} /> },
     ],
   },
@@ -109,6 +111,7 @@ const TITLES: Record<ModuleKey, string> = {
   audit: "Denetim Kaydı",
   team: "Ekip & Roller",
   settings: "Ayarlar",
+  cloudflare: "Cloudflare",
 };
 
 function Brand() {
@@ -208,17 +211,16 @@ function Sidebar({
       </nav>
 
       <div className="border-t border-white/8 p-3">
-        <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
-          <div className="flex items-center gap-1.5">
-            <i className="h-1.5 w-1.5 rounded-full bg-lime" />
-            <span className="font-mono text-[9.5px] tracking-[0.12em] text-lime uppercase">
-              Demo veri
-            </span>
-          </div>
-          <p className="mt-1.5 text-[11px] leading-snug text-mist">
-            Örnek kayıtlar. Canlıya alırken /v1/admin uçları bağlanacak.
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => go("cloudflare")}
+          className="w-full rounded-xl border border-white/8 bg-white/[0.03] p-3 text-left"
+        >
+          <span className="font-mono text-[9.5px] tracking-[0.12em] text-cyan uppercase">Cloudflare</span>
+          <span className="mt-1.5 block text-[11px] leading-snug text-mist">
+            Alan adı, Pages ve Workers bağlantısını yönetin.
+          </span>
+        </button>
       </div>
     </div>
   );
@@ -239,6 +241,7 @@ const renderers: Record<ModuleKey, (go: (key: ModuleKey) => void) => ReactNode> 
   audit: () => <AuditLog />,
   team: () => <Team />,
   settings: () => <SettingsPanel />,
+  cloudflare: () => <CloudflarePanel />,
 };
 
 export default function AdminApp() {
@@ -312,7 +315,7 @@ export default function AdminApp() {
 
                 <span className="hidden items-center gap-1.5 rounded-full border border-lime/20 bg-lime/8 px-2.5 py-1.5 font-mono text-[9.5px] tracking-[0.1em] text-lime uppercase sm:flex">
                   <Activity size={11} />
-                  API çalışıyor
+                  Oturum açık
                 </span>
 
                 <button
