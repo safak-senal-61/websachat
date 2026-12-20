@@ -6,9 +6,23 @@ export async function onRequestGet({ env, request }) {
   // Teşhis: /v1/flags?diag=1 yalnızca bağlantı durumunu (veri içermeden) döndürür.
   if (new URL(request.url).searchParams.get("diag") === "1") {
     const live = await safeLive(env);
-    return json({ diag: true, live: { connected: Boolean(live.data), error: live.error } }, 200, {
-      "cache-control": "no-store",
-    });
+    const members = live.data?.members ?? [];
+    return json(
+      {
+        diag: true,
+        live: {
+          connected: Boolean(live.data),
+          error: live.error,
+          members: members.length,
+          withEmail: members.filter((m) => m.email).length,
+          rooms: live.data?.rooms?.length ?? 0,
+        },
+      },
+      200,
+      {
+        "cache-control": "no-store",
+      },
+    );
   }
   if (!env.DB) return json({ flags: [] });
   const { results } = await env.DB.prepare("SELECT data FROM records WHERE kind='flags'").all();
