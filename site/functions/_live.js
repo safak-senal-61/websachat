@@ -65,65 +65,8 @@ async function supabaseUsers(env) {
   }
 }
 
-/** Neon + Supabase verisini panel modeline çevirir. Bağlantı yoksa null. */
-export async function liveData(env) {
-  if (!env.NEON_DATABASE_URL) return null;
-  // Dinamik içe aktarma: sürücü yüklenemezse panel D1 ile çalışmaya devam eder.
-  const { neon } = await import("@neondatabase/serverless");
-  const sql = neon(env.NEON_DATABASE_URL);
-
-  const [profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers] =
-    await Promise.all([
-      sql.query(
-        "select id, handle, display_name, created_at, last_seen_at from profiles order by created_at desc limit 1000",
-      ),
-      sql.query("select author_id, count(*)::int as n from posts group by 1"),
-      sql.query(
-        `select r.id, r.owner_id, r.title, r.category, r.kind, r.status, r.created_at, r.closed_at,
-                coalesce(m.c, 0)::int as members
-           from rooms r
-           left join (select room_id, count(*) as c from room_members group by 1) m on m.room_id = r.id
-          order by r.created_at desc limit 500`,
-      ),
-      sql.query(
-        `select r.id, r.reporter_id, r.target_user, r.kind, r.reason, r.details, r.created_at,
-                rp.handle as reporter, tp.handle as target
-           from reports r
-           left join profiles rp on rp.id = r.reporter_id
-           left join profiles tp on tp.id = r.target_user
-          order by r.created_at desc limit 500`,
-      ),
-      sql.query(
-        `select g.id, g.sender_id, g.recipient_id, g.gift, g.qty, g.cost, g.created_at,
-                sp.handle as sender, rp.handle as recipient
-           from gift_sends g
-           left join profiles sp on sp.id = g.sender_id
-           left join profiles rp on rp.id = g.recipient_id
-          order by g.created_at desc limit 200`,
-      ),
-      sql.query(
-        `select n.id, n.user_id, n.kind, n.body, n.created_at, n.read_at, p.handle
-           from notifications n
-           left join profiles p on p.id = n.user_id
-          order by n.created_at desc limit 200`,
-      ),
-      sql.query(
-        `select to_char(d, 'YYYY-MM-DD') as day,
-                (select count(*) from profiles p where p.created_at::date = d::date)::int as signups,
-                (select count(*) from messages m where m.created_at::date = d::date)::int as messages,
-                (select count(distinct m.sender_id) from messages m where m.created_at::date = d::date)::int as dau,
-                (select coalesce(sum(g.cost), 0) from gift_sends g where g.created_at::date = d::date)::int as revenue
-           from generate_series(current_date - interval '29 days', current_date, interval '1 day') d
-          order by 1`,
-      ),
-      sql.query(
-        `select user_id, count(*)::int as sessions, coalesce(sum(minutes), 0)::int as minutes,
-                coalesce(max(minutes), 0)::int as longest, max(started_at) as last_at
-           from call_sessions group by 1`,
-      ),
-      supabaseUsers(env),
-    ]);
-
+/** Ham sorgu sonuçlarını panelin veri sözleşmesine çevirir. */
+export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers }) {
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   const postsBy = new Map(postCounts.map((r) => [r.author_id, r.n]));
 
@@ -223,6 +166,68 @@ export async function liveData(env) {
   });
 
   return { members, reports, rooms, transactions, notifications, series, agora };
+}
+
+/** Neon + Supabase verisini okur; bağlantı yoksa null. */
+export async function liveData(env) {
+  if (!env.NEON_DATABASE_URL) return null;
+  // Dinamik içe aktarma: sürücü yüklenemezse panel D1 ile çalışmaya devam eder.
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(env.NEON_DATABASE_URL);
+
+  const [profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers] =
+    await Promise.all([
+      sql.query(
+        "select id, handle, display_name, created_at, last_seen_at from profiles order by created_at desc limit 1000",
+      ),
+      sql.query("select author_id, count(*)::int as n from posts group by 1"),
+      sql.query(
+        `select r.id, r.owner_id, r.title, r.category, r.kind, r.status, r.created_at, r.closed_at,
+                coalesce(m.c, 0)::int as members
+           from rooms r
+           left join (select room_id, count(*) as c from room_members group by 1) m on m.room_id = r.id
+          order by r.created_at desc limit 500`,
+      ),
+      sql.query(
+        `select r.id, r.reporter_id, r.target_user, r.kind, r.reason, r.details, r.created_at,
+                rp.handle as reporter, tp.handle as target
+           from reports r
+           left join profiles rp on rp.id = r.reporter_id
+           left join profiles tp on tp.id = r.target_user
+          order by r.created_at desc limit 500`,
+      ),
+      sql.query(
+        `select g.id, g.sender_id, g.recipient_id, g.gift, g.qty, g.cost, g.created_at,
+                sp.handle as sender, rp.handle as recipient
+           from gift_sends g
+           left join profiles sp on sp.id = g.sender_id
+           left join profiles rp on rp.id = g.recipient_id
+          order by g.created_at desc limit 200`,
+      ),
+      sql.query(
+        `select n.id, n.user_id, n.kind, n.body, n.created_at, n.read_at, p.handle
+           from notifications n
+           left join profiles p on p.id = n.user_id
+          order by n.created_at desc limit 200`,
+      ),
+      sql.query(
+        `select to_char(d, 'YYYY-MM-DD') as day,
+                (select count(*) from profiles p where p.created_at::date = d::date)::int as signups,
+                (select count(*) from messages m where m.created_at::date = d::date)::int as messages,
+                (select count(distinct m.sender_id) from messages m where m.created_at::date = d::date)::int as dau,
+                (select coalesce(sum(g.cost), 0) from gift_sends g where g.created_at::date = d::date)::int as revenue
+           from generate_series(current_date - interval '29 days', current_date, interval '1 day') d
+          order by 1`,
+      ),
+      sql.query(
+        `select user_id, count(*)::int as sessions, coalesce(sum(minutes), 0)::int as minutes,
+                coalesce(max(minutes), 0)::int as longest, max(started_at) as last_at
+           from call_sessions group by 1`,
+      ),
+      supabaseUsers(env),
+    ]);
+
+  return mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers });
 }
 
 /** Canlı veri varsa döndürür; hata durumunda panelin çalışmasını engellemez. */
