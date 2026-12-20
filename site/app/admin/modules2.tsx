@@ -174,7 +174,7 @@ export function Games() {
   return (
     <div className="grid gap-6">
       <SectionHead title="Parti Oyunları" sub="Oyun oturumları, tamamlanma oranı ve ortalama süre." />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="Günlük oturum" value={nf(3840)} delta={12.4} icon={<Gamepad2 size={15} />} />
         <Kpi label="Ortalama süre" value="5 dk 21 sn" delta={3.2} />
         <Kpi label="Tamamlanma" value="82%" delta={1.6} />
@@ -183,7 +183,7 @@ export function Games() {
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Panel title="Oyun bazında oturum" sub="Son 30 gün">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tableCx}>
               <thead>
                 <tr>
@@ -313,7 +313,7 @@ export function WalletPanel() {
           </div>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} icon={<Wallet size={15} />} />
         <Kpi label="Aylık gelir" value="₺284.900" delta={8.2} />
         <Kpi label="Bekleyen ödeme" value="₺79" hint={`${pending} işlem`} />
@@ -357,7 +357,7 @@ export function WalletPanel() {
       </div>
 
       <Panel flush>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>
@@ -679,7 +679,7 @@ export function Notifications() {
       </Panel>
 
       <Panel title="Gönderim geçmişi" flush>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>
@@ -887,7 +887,7 @@ export function AuditLog() {
       </div>
 
       <Panel flush>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>
@@ -996,7 +996,7 @@ export function Team() {
       <SectionHead title="Ekip & Roller" sub="Panel erişimi olan kişiler ve yetki matrisi." />
       <div className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
         <Panel title="Ekip üyeleri" flush>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tableCx}>
               <thead>
                 <tr>
@@ -1077,7 +1077,7 @@ export function Team() {
           </div>
         }
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>
@@ -1133,7 +1133,7 @@ export function SettingsPanel() {
   const [verify, setVerify] = useState(true);
   const [ageCheck, setAgeCheck] = useState(true);
   const [autoFilter, setAutoFilter] = useState(true);
-  const [twoFactor, setTwoFactor] = useState(false);
+  const twoFactor = true;
   const [siteName, setSiteName] = useState("Websachat");
   const [email, setEmail] = useState("destek@websachat.com");
 
@@ -1195,10 +1195,16 @@ export function SettingsPanel() {
         <Panel title="Kayıt ve güvenlik">
           <ul className="grid gap-3">
             {[
-              { label: "Yeni kayıtlar açık", hint: "Kapalıyken yalnızca davetle kayıt", value: signup, set: setSignup },
-              { label: "E-posta doğrulama zorunlu", hint: "Doğrulanmamış hesaplar kısıtlı", value: verify, set: setVerify },
-              { label: "18+ yaş kontrolü", hint: "Belirli odalar için yaş doğrulaması", value: ageCheck, set: setAgeCheck },
-              { label: "Yönetici iki adımlı giriş", hint: "Panel erişiminde ek doğrulama", value: twoFactor, set: setTwoFactor },
+              { label: "Yeni kayıtlar açık", hint: "Kapalıyken yalnızca davetle kayıt", value: signup, set: setSignup, locked: false },
+              { label: "E-posta doğrulama zorunlu", hint: "Doğrulanmamış hesaplar kısıtlı", value: verify, set: setVerify, locked: false },
+              { label: "18+ yaş kontrolü", hint: "Belirli odalar için yaş doğrulaması", value: ageCheck, set: setAgeCheck, locked: false },
+              {
+                label: "Yönetici iki adımlı giriş",
+                hint: "Panel erişiminde 6 haneli kod · tüm roller için zorunlu",
+                value: twoFactor,
+                set: () => {},
+                locked: true,
+              },
             ].map((row) => (
               <li key={row.label} className="flex items-start gap-3">
                 <div className="min-w-0">
@@ -1206,7 +1212,13 @@ export function SettingsPanel() {
                   <p className="text-[11px] text-mist">{row.hint}</p>
                 </div>
                 <div className="ml-auto">
-                  <Toggle checked={row.value} onChange={row.set} label={row.label} />
+                  {row.locked ? (
+                    <Badge tone="green" dot>
+                      zorunlu
+                    </Badge>
+                  ) : (
+                    <Toggle checked={row.value} onChange={row.set} label={row.label} />
+                  )}
                 </div>
               </li>
             ))}

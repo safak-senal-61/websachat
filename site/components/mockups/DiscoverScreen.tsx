@@ -51,7 +51,7 @@ export default function DiscoverScreen() {
         </div>
 
         <div className="scr-room-card h-[170px]">
-          <img src="/app/room-night.webp" alt="" loading="lazy" />
+          <img src="/app/room-night.avif" alt="" loading="lazy" />
           <div className="absolute inset-0 bg-linear-to-t from-[#050b14] via-[#050b14]/25 to-transparent" />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
             <span className="pill-live">
@@ -77,7 +77,7 @@ export default function DiscoverScreen() {
 
         <div className="grid grid-cols-2 gap-2">
           <div className="scr-room-card h-[114px]">
-            <img src="/app/room-city.webp" alt="" loading="lazy" />
+            <img src="/app/room-city.avif" alt="" loading="lazy" />
             <div className="absolute inset-0 bg-linear-to-t from-[#050b14] via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-2">
               <b className="block text-[10.5px] font-bold">Şehrin Sesi</b>
@@ -85,7 +85,7 @@ export default function DiscoverScreen() {
             </div>
           </div>
           <div className="scr-room-card h-[114px]">
-            <img src="/app/room-studio.webp" alt="" loading="lazy" />
+            <img src="/app/room-studio.avif" alt="" loading="lazy" />
             <div className="absolute inset-0 bg-linear-to-t from-[#050b14] via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-2">
               <b className="block text-[10.5px] font-bold">Stüdyo Gecesi</b>
@@ -103,7 +103,7 @@ export default function DiscoverScreen() {
             </div>
           </div>
           <div className="scr-room-card h-[114px]">
-            <img src="/app/post-paper.webp" alt="" loading="lazy" />
+            <img src="/app/post-paper.avif" alt="" loading="lazy" />
             <div className="absolute inset-0 bg-linear-to-t from-[#050b14] via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-2">
               <b className="block text-[10.5px] font-bold">Sabah Kahvesi</b>

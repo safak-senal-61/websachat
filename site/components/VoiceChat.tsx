@@ -107,7 +107,7 @@ export default function VoiceChat() {
               {/* Room cover */}
               <div className="relative h-[210px] sm:h-[250px]">
                 <Image
-                  src="/app/room-night.webp"
+                  src="/app/room-night.avif"
                   alt="Gece Frekansı odasının neon dalga kapak görseli"
                   fill
                   sizes="(min-width: 1240px) 1150px, 100vw"

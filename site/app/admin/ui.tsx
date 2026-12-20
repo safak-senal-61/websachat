@@ -24,7 +24,7 @@ export function Panel({
   return (
     <section
       className={cx(
-        "rounded-2xl border border-white/8 bg-[#0a1524]/80",
+        "min-w-0 rounded-2xl border border-white/8 bg-[#0a1524]/80",
         flush ? "overflow-hidden" : "p-4 sm:p-5",
         className,
       )}
@@ -119,15 +119,15 @@ export function Kpi({
 }) {
   const up = (delta ?? 0) >= 0;
   return (
-    <div className="rounded-2xl border border-white/8 bg-[#0a1524]/80 p-4">
+    <div className="min-w-0 rounded-2xl border border-white/8 bg-[#0a1524]/80 p-3.5 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] tracking-[0.14em] text-mist uppercase">
+        <span className="font-mono text-[9px] tracking-[0.12em] text-mist uppercase sm:text-[10px] sm:tracking-[0.14em]">
           {label}
         </span>
         {icon && <span className="text-cyan/80">{icon}</span>}
       </div>
       <div className="mt-3 flex items-end gap-2">
-        <b className="font-display text-[26px] leading-none font-semibold tracking-[-0.03em] text-paper">
+        <b className="truncate font-display text-[20px] leading-none font-semibold tracking-[-0.03em] text-paper sm:text-[26px]">
           {value}
         </b>
         {delta !== undefined && (

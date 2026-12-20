@@ -3,22 +3,36 @@
 import { useEffect, useState } from "react";
 
 const KEY = "ws-cookie-consent";
+/** Seçim değiştiğinde ölçüm yükleyicisini uyandıran olay adı. */
+const CHANGE_EVENT = "ws-consent-change";
+/** Alt bilgideki bağlantı bu olayla bandı yeniden açar. */
+const OPEN_EVENT = "ws-consent-open";
 
 export default function CookieConsent() {
   const [show, setShow] = useState(false);
   const [en, setEn] = useState(false);
 
   useEffect(() => {
+    const open = () => setShow(true);
+    window.addEventListener(OPEN_EVENT, open);
+
+    let timer: number | undefined;
     try {
-      if (window.location.pathname.startsWith("/admin")) return;
-      setEn(window.location.pathname.startsWith("/en"));
-      if (!window.localStorage.getItem(KEY)) {
-        const t = window.setTimeout(() => setShow(true), 900);
-        return () => window.clearTimeout(t);
+      // Yönetim panelinde çerez bandı gösterilmez.
+      if (!window.location.pathname.startsWith("/admin")) {
+        setEn(window.location.pathname.startsWith("/en"));
+        if (!window.localStorage.getItem(KEY)) {
+          timer = window.setTimeout(() => setShow(true), 900);
+        }
       }
     } catch {
-      // Storage blocked: stay silent rather than nagging.
+      // Depo kapalıysa sessiz kal; kullanıcıyı sürekli uyarma.
     }
+
+    return () => {
+      window.removeEventListener(OPEN_EVENT, open);
+      if (timer) window.clearTimeout(timer);
+    };
   }, []);
 
   const choose = (value: "all" | "essential") => {
@@ -28,6 +42,7 @@ export default function CookieConsent() {
       // Ignore storage failures; the banner still closes for this session.
     }
     setShow(false);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
   if (!show) return null;

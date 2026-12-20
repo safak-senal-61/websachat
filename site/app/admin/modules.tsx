@@ -35,8 +35,21 @@ import {
   tdCx,
   thCx,
 } from "./ui";
+import {
+  bandLabel,
+  classify,
+  repeatDecision,
+  type RiskBand,
+} from "../../lib/moderation";
 
 const nf = (n: number) => n.toLocaleString("tr-TR");
+
+const bandTone: Record<RiskBand, "red" | "amber" | "neutral" | "green"> = {
+  critical: "red",
+  high: "amber",
+  review: "neutral",
+  low: "green",
+};
 
 const severityTone: Record<Severity, "red" | "amber" | "neutral"> = {
   high: "red",
@@ -87,7 +100,7 @@ export function Overview({ go }: { go: (key: ModuleKey) => void }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
         <Kpi label="Günlük aktif" value={nf(11240)} delta={4.2} hint="Dün: 10.789" icon={<Users size={15} />} />
         <Kpi label="Yeni kayıt" value={nf(574)} delta={3.1} hint="Son 24 saat" icon={<UserPlus size={15} />} />
         <Kpi label="Aktif oda" value="5" delta={0} hint="645 dinleyici" icon={<Radio size={15} />} />
@@ -173,7 +186,7 @@ export function Overview({ go }: { go: (key: ModuleKey) => void }) {
         </Panel>
 
         <Panel title="En kalabalık odalar" action={<MiniAction onClick={() => go("rooms")}>Tümü</MiniAction>}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tableCx}>
               <thead>
                 <tr>
@@ -210,7 +223,7 @@ export function Analytics() {
   return (
     <div className="grid gap-6">
       <SectionHead title="Analitik" sub="Büyüme, elde tutma ve ülke dağılımı." />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <Kpi label="Aylık aktif" value={nf(48210)} delta={6.7} />
         <Kpi label="Ortalama oturum" value="14:20" delta={2.4} />
         <Kpi label="1. gün elde tutma" value="64%" delta={1.8} />
@@ -261,7 +274,7 @@ export function Analytics() {
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Elde tutma kohortları" sub="Kayıt gününe göre, sonraki günlerde geri dönen kullanıcı yüzdesi">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full border-collapse text-center">
               <thead>
                 <tr>
@@ -444,7 +457,7 @@ export function UsersPanel() {
       )}
 
       <Panel flush>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>
@@ -459,10 +472,10 @@ export function UsersPanel() {
                 </th>
                 <th className={thCx}>Kullanıcı</th>
                 <th className={thCx}>Durum</th>
-                <th className={thCx}>Rol</th>
-                <th className={thCx}>Cihaz</th>
-                <th className={thCx}>Ülke</th>
-                <th className={thCx}>Kayıt</th>
+                <th className={cx(thCx, "hidden md:table-cell")}>Rol</th>
+                <th className={cx(thCx, "hidden md:table-cell")}>Cihaz</th>
+                <th className={cx(thCx, "hidden md:table-cell")}>Ülke</th>
+                <th className={cx(thCx, "hidden md:table-cell")}>Kayıt</th>
                 <th className={thCx}>Son görülme</th>
                 <th className={thCx}>Rapor</th>
                 <th className={thCx} />
@@ -496,10 +509,10 @@ export function UsersPanel() {
                       {statusMeta[m.status].label}
                     </Badge>
                   </td>
-                  <td className={cx(tdCx, "capitalize text-mist")}>{m.role}</td>
-                  <td className={cx(tdCx, "text-mist")}>{m.device}</td>
-                  <td className={cx(tdCx, "font-mono text-mist")}>{m.country}</td>
-                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{m.joined}</td>
+                  <td className={cx(tdCx, "hidden capitalize text-mist md:table-cell")}>{m.role}</td>
+                  <td className={cx(tdCx, "hidden text-mist md:table-cell")}>{m.device}</td>
+                  <td className={cx(tdCx, "hidden font-mono text-mist md:table-cell")}>{m.country}</td>
+                  <td className={cx(tdCx, "hidden font-mono text-[11px] text-mist md:table-cell")}>{m.joined}</td>
                   <td className={cx(tdCx, "text-[11.5px] text-mist")}>{m.lastSeen}</td>
                   <td className={tdCx}>
                     <span
@@ -711,6 +724,7 @@ export function Moderation() {
   const [live, setLive] = useState(true);
   const [incoming, setIncoming] = useState(0);
   const [aged, setAged] = useState<number[]>(REPORTS.map(() => 0));
+  const [auto, setAuto] = useState(true);
 
   // Gerçek zamanlı kuyruk: panel açıkken yeni raporlar akar, yaş sayacı artar.
   useEffect(() => {
@@ -741,6 +755,35 @@ export function Moderation() {
 
   const rows = items.filter((r) => sev === "all" || r.severity === sev);
   const open = items.filter((r) => r.status !== "resolved").length;
+
+  const riskOf = (r: Report) => classify(`${r.reason} ${r.excerpt}`, r.severity);
+
+  const bands = rows.reduce(
+    (acc, r) => {
+      acc[riskOf(r).band] += 1;
+      return acc;
+    },
+    { critical: 0, high: 0, review: 0, low: 0 } as Record<RiskBand, number>,
+  );
+
+  // Tekrarlayan ihlal: kullanıcının geçmiş rapor sayısı + mevcut raporun risk bandı.
+  const decisions = rows
+    .filter((r) => r.status !== "resolved")
+    .map((r) => {
+      const cls = riskOf(r);
+      const handle = r.target.startsWith("@") ? r.target.slice(1) : null;
+      const member = handle ? MEMBERS.find((m) => m.handle === handle) : null;
+      const criticalCount = cls.band === "critical" ? 1 : 0;
+      const highCount = (member?.reports ?? 0) + (cls.band === "high" ? 1 : 0);
+      return {
+        id: r.id,
+        target: r.target,
+        cls,
+        decision: repeatDecision(criticalCount, highCount),
+      };
+    })
+    .filter((d) => d.decision.suspend || d.cls.band === "critical")
+    .slice(0, 4);
 
   const setStatus = (id: string, status: ReportStatus) =>
     setItems((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
@@ -816,7 +859,18 @@ export function Moderation() {
                 </Badge>
                 <Badge tone="neutral">{r.type}</Badge>
                 <span className="font-mono text-[10.5px] text-mist">{r.id}</span>
-                <span className="ml-auto font-mono text-[10px] text-mist">{r.time}</span>
+                <span
+                  className="ml-auto flex items-center gap-1.5"
+                  title={riskOf(r)
+                    .signals.slice(0, 3)
+                    .map((s) => `${s.label} +${s.weight}`)
+                    .join(" · ")}
+                >
+                  <Badge tone={bandTone[riskOf(r).band]}>
+                    risk {riskOf(r).score}
+                  </Badge>
+                  <span className="font-mono text-[10px] text-mist">{r.time}</span>
+                </span>
               </div>
 
               <h3 className="mt-3 text-[13.5px] font-semibold text-paper">
@@ -873,6 +927,83 @@ export function Moderation() {
               <div className="flex justify-between"><span className="text-mist">Otomatik gizlenen</span><span>3</span></div>
             </div>
           </Panel>
+
+          <Panel
+            title="Otomatik sınıflandırma"
+            sub="Rapor metni puana çevrilir; eşik üstü içerik otomatik işlenir."
+            action={
+              <button
+                type="button"
+                onClick={() => setAuto((v) => !v)}
+                aria-pressed={auto}
+                className={cx(
+                  "rounded-full border px-2.5 py-1 font-mono text-[9.5px] tracking-[0.08em] uppercase transition-colors",
+                  auto
+                    ? "border-lime/35 bg-lime/10 text-lime"
+                    : "border-white/12 text-mist",
+                )}
+              >
+                {auto ? "açık" : "kapalı"}
+              </button>
+            }
+          >
+            <div className="grid gap-3">
+              <Bars
+                items={[
+                  { label: "Kritik", value: bands.critical, color: "linear-gradient(90deg,#ff6b6b,#ff9a9a)" },
+                  { label: "Yüksek", value: bands.high, color: "linear-gradient(90deg,#f5b544,#ffd28a)" },
+                  { label: "İnceleme", value: bands.review, color: "linear-gradient(90deg,#1fd3f2,#2a8cff)" },
+                  { label: "Düşük", value: bands.low, color: "linear-gradient(90deg,#6ee7a8,#a7f3c9)" },
+                ]}
+              />
+
+              <div className="grid gap-2 border-t border-white/8 pt-3">
+                <p className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">
+                  politika
+                </p>
+                <p className="text-[11.5px] leading-relaxed text-mist">
+                  7 günde 3 kritik ihlalde 24 saat, 30 günde 5 yüksek riskli ihlalde 7 gün
+                  otomatik askı uygulanır. Eşik altında yalnızca içerik gizlenir.
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                {decisions.length === 0 && (
+                  <p className="text-[11.5px] text-mist">
+                    Şu an eşiği aşan tekrarlayan ihlal yok.
+                  </p>
+                )}
+                {decisions.map((d) => (
+                  <div
+                    key={d.id}
+                    className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[12px] font-semibold text-paper">
+                        {d.target}
+                      </span>
+                      <Badge tone={bandTone[d.cls.band]}>{bandLabel(d.cls.band)}</Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-mist">
+                      {d.decision.suspend
+                        ? `${d.decision.reason} → ${d.decision.hours} saat askı`
+                        : d.decision.reason}
+                    </p>
+                    {d.decision.suspend && (
+                      <span
+                        className={cx(
+                          "mt-1.5 inline-block font-mono text-[9.5px] tracking-[0.08em] uppercase",
+                          auto ? "text-lime" : "text-mist",
+                        )}
+                      >
+                        {auto ? "otomatik uygulandı" : "beklemede · otomasyon kapalı"}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Panel>
         </div>
       </div>
     </div>
@@ -898,7 +1029,7 @@ export function Rooms() {
       </div>
 
       <Panel flush>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tableCx}>
             <thead>
               <tr>

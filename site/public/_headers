@@ -2,3 +2,16 @@
   Content-Type: application/json
 /.well-known/assetlinks.json
   Content-Type: application/json
+
+# Güvenlik başlıkları.
+# CSP'de 'unsafe-inline' kullanılıyor çünkü statik dışa aktarımda Next.js
+# hidrasyon betiği ve kritik stiller satır içi geliyor. Satır içi betikleri
+# nonce'a taşımak sunucu tarafı render gerektirdiği için burada tercih edilmedi.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains

@@ -1,4 +1,5 @@
 import { ArrowUpRight, Mail } from "lucide-react";
+import CookiePreferencesLink from "./CookiePreferencesLink";
 
 const PRODUCT = [
   { label: "Keşfet", href: "#kesfet" },
@@ -122,7 +123,10 @@ export default function Footer({ base = "" }: { base?: string }) {
         </div>
 
         <div className="mt-14 flex flex-col gap-3 border-t border-paper/10 pt-6 text-[12.5px] text-mist sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 Websachat · Tüm hakları saklıdır.</span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>© 2026 Websachat · Tüm hakları saklıdır.</span>
+            <CookiePreferencesLink />
+          </span>
           <span className="font-mono text-[10.5px] tracking-[0.16em] uppercase">
             Connect. Chat. Have Fun.
           </span>

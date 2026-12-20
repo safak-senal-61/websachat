@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquare,
+  Mic,
   Radio,
   ScrollText,
   Search,
@@ -38,6 +39,8 @@ import {
   UsersPanel,
   WalletPanel,
 } from "./modules";
+import { AgoraUsagePanel } from "./modules3";
+import TwoFactorGate from "./TwoFactorGate";
 
 type NavItem = {
   key: ModuleKey;
@@ -58,6 +61,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Topluluk",
     items: [
       { key: "users", label: "Kullanıcılar", icon: <Users size={16} /> },
+      { key: "agora", label: "Agora Kullanımı", icon: <Mic size={16} /> },
       {
         key: "moderation",
         label: "Moderasyon",
@@ -92,6 +96,7 @@ const TITLES: Record<ModuleKey, string> = {
   overview: "Genel Bakış",
   analytics: "Analitik",
   users: "Kullanıcılar",
+  agora: "Agora Kullanımı",
   moderation: "Moderasyon",
   rooms: "Odalar & Yayın",
   messages: "Mesaj İzleme",
@@ -221,6 +226,7 @@ const renderers: Record<ModuleKey, (go: (key: ModuleKey) => void) => ReactNode> 
   overview: (go) => <Overview go={go} />,
   analytics: () => <Analytics />,
   users: () => <UsersPanel />,
+  agora: () => <AgoraUsagePanel />,
   moderation: () => <Moderation />,
   rooms: () => <Rooms />,
   messages: () => <Messages />,
@@ -244,6 +250,7 @@ export default function AdminApp() {
   };
 
   return (
+    <TwoFactorGate>
     <div className="min-h-screen bg-[#050c15] text-paper">
       <div className="flex">
         {/* Desktop sidebar */}
@@ -279,7 +286,7 @@ export default function AdminApp() {
               </button>
 
               <div className="min-w-0">
-                <p className="font-mono text-[9px] tracking-[0.16em] text-mist/70 uppercase">
+                <p className="hidden font-mono text-[9px] tracking-[0.16em] text-mist/70 uppercase sm:block">
                   Yönetim / {TITLES[active]}
                 </p>
                 <h1 className="truncate font-display text-[15px] font-semibold tracking-[-0.01em]">
@@ -324,12 +331,13 @@ export default function AdminApp() {
 
           <main className="px-4 py-6 sm:px-6 lg:px-8">
             {renderers[active](go)}
-            <p className="mt-10 border-t border-white/8 pt-4 font-mono text-[9.5px] tracking-[0.1em] text-mist/60 uppercase">
+            <p className="mt-10 border-t border-white/8 pt-4 font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">
               Websachat yönetim paneli · demo veri · 20 Aralık 2026
             </p>
           </main>
         </div>
       </div>
     </div>
+    </TwoFactorGate>
   );
 }

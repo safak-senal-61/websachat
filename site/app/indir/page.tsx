@@ -12,12 +12,12 @@ export const metadata: Metadata = pageMeta({
 });
 
 const SHOTS = [
-  { src: "/app/room-night.webp", alt: "Gece Frekansı sesli oda ekranı", label: "Sesli odalar" },
-  { src: "/app/room-studio.webp", alt: "Stüdyo sohbeti ekranı", label: "Canlı sohbet" },
-  { src: "/app/post-coast.webp", alt: "Kıyı temalı gönderi ekranı", label: "Keşfet akışı" },
-  { src: "/app/post-paper.webp", alt: "Kağıt temalı gönderi ekranı", label: "Profil" },
-  { src: "/app/post-studio.webp", alt: "Stüdyo temalı gönderi ekranı", label: "Gönderiler" },
-  { src: "/app/room-city.webp", alt: "Şehrin Sesi oda ekranı", label: "Odalar" },
+  { src: "/app/room-night.avif", alt: "Gece Frekansı sesli oda ekranı", label: "Sesli odalar" },
+  { src: "/app/room-studio.avif", alt: "Stüdyo sohbeti ekranı", label: "Canlı sohbet" },
+  { src: "/app/post-coast.avif", alt: "Kıyı temalı gönderi ekranı", label: "Keşfet akışı" },
+  { src: "/app/post-paper.avif", alt: "Kağıt temalı gönderi ekranı", label: "Profil" },
+  { src: "/app/post-studio.avif", alt: "Stüdyo temalı gönderi ekranı", label: "Gönderiler" },
+  { src: "/app/room-city.avif", alt: "Şehrin Sesi oda ekranı", label: "Odalar" },
 ];
 
 const FEATURES = [

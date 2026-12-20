@@ -63,7 +63,7 @@ export default function ChatScreen() {
 
         <div className="bubble out overflow-hidden !p-1.5" data-bubble>
           <img
-            src="/app/post-coast.webp"
+            src="/app/post-coast.avif"
             alt=""
             width={150}
             height={112}

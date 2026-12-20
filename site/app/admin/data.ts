@@ -229,6 +229,7 @@ export const GAMES = [
 export type ModuleKey =
   | "overview"
   | "analytics"
+  | "agora"
   | "users"
   | "moderation"
   | "rooms"
@@ -240,3 +241,32 @@ export type ModuleKey =
   | "audit"
   | "team"
   | "settings";
+
+/**
+ * Agora sesli oda kullanımı.
+ * `seconds` bu haftanın toplam konuşma süresidir (saniye). Canlıda her oturum
+ * Agora webhook'undan gelen süreyle toplanıp bu tabloya yazılmalı.
+ */
+export type AgoraUsage = {
+  memberId: string;
+  seconds: number;
+  sessions: number;
+  longest: number;
+  lastAt: string;
+  quality: "iyi" | "orta" | "zayıf";
+};
+
+export const AGORA_USAGE: AgoraUsage[] = [
+  { memberId: "u_1044", seconds: 12480, sessions: 21, longest: 1860, lastAt: "bugün 18:20", quality: "iyi" },
+  { memberId: "u_1042", seconds: 9845, sessions: 17, longest: 1425, lastAt: "bugün 17:05", quality: "iyi" },
+  { memberId: "u_1049", seconds: 7620, sessions: 14, longest: 980, lastAt: "bugün 16:44", quality: "orta" },
+  { memberId: "u_1043", seconds: 5410, sessions: 11, longest: 720, lastAt: "bugün 15:12", quality: "iyi" },
+  { memberId: "u_1051", seconds: 4320, sessions: 9, longest: 610, lastAt: "dün 21:38", quality: "orta" },
+  { memberId: "u_1046", seconds: 3195, sessions: 8, longest: 480, lastAt: "dün 20:11", quality: "iyi" },
+  { memberId: "u_1052", seconds: 2480, sessions: 6, longest: 395, lastAt: "dün 19:02", quality: "zayıf" },
+  { memberId: "u_1048", seconds: 1620, sessions: 4, longest: 280, lastAt: "2 gün önce", quality: "iyi" },
+  { memberId: "u_1045", seconds: 900, sessions: 3, longest: 240, lastAt: "5 gün önce", quality: "orta" },
+  { memberId: "u_1050", seconds: 640, sessions: 2, longest: 180, lastAt: "6 gün önce", quality: "zayıf" },
+  { memberId: "u_1047", seconds: 0, sessions: 0, longest: 0, lastAt: "hiç", quality: "iyi" },
+  { memberId: "u_1053", seconds: 0, sessions: 0, longest: 0, lastAt: "hiç", quality: "iyi" },
+];

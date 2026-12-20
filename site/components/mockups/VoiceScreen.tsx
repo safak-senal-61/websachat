@@ -37,7 +37,7 @@ export default function VoiceScreen() {
 
       <div className="relative mx-3 overflow-hidden rounded-[18px] border border-white/10">
         <img
-          src="/app/room-night.webp"
+          src="/app/room-night.avif"
           alt=""
           loading="lazy"
           className="h-[128px] w-full object-cover"

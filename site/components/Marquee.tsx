@@ -22,7 +22,7 @@ function Track({ ariaHidden }: { ariaHidden?: boolean }) {
             className={
               i % 2 === 0
                 ? "text-paper"
-                : "text-transparent [-webkit-text-stroke:1px_rgba(243,241,234,0.34)]"
+                : "text-transparent [-webkit-text-stroke:1px_rgba(243,241,234,0.46)]"
             }
           >
             {word}

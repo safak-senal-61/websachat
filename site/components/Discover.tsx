@@ -53,7 +53,7 @@ export default function Discover() {
           >
             <div className="relative h-[280px] overflow-hidden sm:h-[340px]">
               <Image
-                src="/app/room-night.webp"
+                src="/app/room-night.avif"
                 alt="Gece Frekansı odasının neon dalga kapak görseli"
                 width={900}
                 height={675}
@@ -145,9 +145,9 @@ export default function Discover() {
               </div>
               <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {[
-                  "/app/post-coast.webp",
-                  "/app/post-paper.webp",
-                  "/app/post-studio.webp",
+                  "/app/post-coast.avif",
+                  "/app/post-paper.avif",
+                  "/app/post-studio.avif",
                 ].map((src) => (
                   <span key={src} className="overflow-hidden rounded-xl">
                     <Image
@@ -170,7 +170,7 @@ export default function Discover() {
             className="group relative min-h-[320px] overflow-hidden rounded-lg lg:col-span-4"
           >
             <Image
-              src="/app/room-city.webp"
+              src="/app/room-city.avif"
               alt="Şehrin Sesi odası: yağmurlu akşamda tarihi tramvay"
               fill
               sizes="(min-width: 1024px) 32vw, 100vw"

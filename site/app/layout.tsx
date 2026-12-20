@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Sans } from 'next/font/google';
 import SmoothScroll from '../components/SmoothScroll';
 import ScrollProgress from '../components/ScrollProgress';
 import CookieConsent from '../components/CookieConsent';
+import Analytics from '../components/Analytics';
 import ErrorReporter from '../components/ErrorReporter';
 import './globals.css';
 
@@ -141,6 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ErrorReporter />
         {children}
         <CookieConsent />
+        <Analytics />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
