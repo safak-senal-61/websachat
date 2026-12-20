@@ -44,7 +44,7 @@ export default function VoiceScreen() {
         />
         <div className="absolute inset-0 bg-linear-to-t from-[#060d18] via-[#060d18]/20 to-[#060d18]/30" />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
-          <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white/85 backdrop-blur">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white/85">
             <ChevronLeft size={13} />
           </span>
           <span className="pill-live">

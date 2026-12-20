@@ -67,9 +67,9 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ${
           scrolled || open
-            ? "border-b border-paper/10 bg-ink/80 backdrop-blur-xl"
+            ? "border-b border-paper/10 bg-ink"
             : "border-b border-transparent bg-transparent"
         }`}
       >
@@ -159,7 +159,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? undefined : { opacity: 0, y: -12 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 top-[68px] bottom-0 z-40 overflow-y-auto border-t border-paper/10 bg-ink/96 px-5 pt-6 pb-10 backdrop-blur-2xl lg:hidden"
+            className="fixed inset-x-0 top-[68px] bottom-0 z-40 overflow-y-auto border-t border-paper/10 bg-ink px-5 pt-6 pb-10 lg:hidden"
           >
             <nav className="flex flex-col" aria-label="Mobil menü">
               {LINKS.map((l, i) => (

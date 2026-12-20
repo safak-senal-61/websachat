@@ -52,10 +52,6 @@ export default function BrandIntro() {
       className="relative overflow-hidden bg-ink py-24 lg:py-36"
       aria-labelledby="hakkinda-title"
     >
-      <div
-        className="beam top-[10%] right-[-140px] h-[420px] w-[420px] bg-sky/15"
-        aria-hidden="true"
-      />
 
       <div className="wrap-x relative">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">

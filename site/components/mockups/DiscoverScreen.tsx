@@ -58,7 +58,7 @@ export default function DiscoverScreen() {
               <i />
               CANLI
             </span>
-            <span className="rounded-full bg-black/45 px-2 py-0.5 text-[8.5px] font-semibold backdrop-blur">
+            <span className="rounded-full bg-black/45 px-2 py-0.5 text-[8.5px] font-semibold">
               Müzik
             </span>
           </div>

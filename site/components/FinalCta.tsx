@@ -10,7 +10,7 @@ export default function FinalCta() {
       <div className="grid-lines absolute inset-0" aria-hidden="true" />
 
       <div className="wrap-x relative">
-        <div className="relative overflow-hidden rounded-[34px] border border-paper/12 bg-[radial-gradient(120%_120%_at_12%_0%,rgba(31,211,242,0.24),transparent_55%),radial-gradient(90%_90%_at_100%_100%,rgba(42,140,255,0.3),transparent_55%),linear-gradient(160deg,#0d2440,#071120)] p-7 sm:p-12 lg:p-16">
+        <div className="relative overflow-hidden rounded-[34px] border border-paper/12 bg-ink-2 p-7 sm:p-12 lg:p-16">
           <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <span className="kicker text-cyan">11 — Katıl</span>

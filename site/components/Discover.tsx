@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useGsapScope } from "../hooks/useGsapScope";
 import { Avatar } from "./mockups/PhoneFrame";
-import { ChevronRight, Sparkles, Video } from "lucide-react";
+import { ChevronRight, Tag, Video } from "lucide-react";
 
 const INTERESTS = ["Müzik", "Sohbet", "Oyun"];
 
@@ -115,10 +115,6 @@ export default function Discover() {
             data-reveal
             className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-paper sm:p-8 lg:col-span-5"
           >
-            <div
-              className="beam top-[-120px] right-[-100px] h-[300px] w-[300px] bg-sky/30"
-              aria-hidden="true"
-            />
             <span className="kicker relative text-cyan">Profiller</span>
             <h3 className="relative mt-4 font-display text-[26px] leading-[1.08] font-semibold tracking-[-0.025em] sm:text-[31px]">
               Profilleri incele
@@ -197,10 +193,6 @@ export default function Discover() {
             data-reveal
             className="relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] bg-linear-to-br from-deep via-[#0f2e52] to-[#0a1a30] p-6 text-paper sm:p-7 lg:col-span-4"
           >
-            <div
-              className="absolute -top-16 -right-16 h-[220px] w-[220px] rounded-full bg-cyan/25 blur-3xl"
-              aria-hidden="true"
-            />
             <span className="relative grid h-12 w-12 place-items-center rounded-2xl border border-paper/15 bg-paper/10 text-cyan">
               <Video size={22} />
             </span>
@@ -227,7 +219,7 @@ export default function Discover() {
             className="relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-[#fbfaf6] p-6 sm:p-7 lg:col-span-4"
           >
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ink/6 text-deep">
-              <Sparkles size={22} />
+              <Tag size={22} />
             </span>
             <h3 className="mt-6 font-display text-[25px] leading-tight font-semibold tracking-[-0.02em]">
               İlgi alanlarınla başla

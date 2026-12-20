@@ -58,19 +58,11 @@ export default function Hero() {
       className="mesh-ink relative overflow-hidden pt-[118px] pb-14 lg:pt-[150px] lg:pb-24"
     >
       <div className="grid-lines absolute inset-0" aria-hidden="true" />
-      <div
-        className="beam top-[-180px] right-[4%] h-[520px] w-[520px] bg-sky/25"
-        aria-hidden="true"
-      />
-      <div
-        className="beam bottom-[-220px] left-[-120px] h-[460px] w-[460px] bg-cyan/12"
-        aria-hidden="true"
-      />
 
       <div className="wrap-x relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
         <div data-hero-copy className="relative z-10">
           <span
-            className="hero-rise inline-flex items-center gap-2.5 rounded-full border border-paper/15 bg-paper/5 px-4 py-2 font-mono text-[10.5px] tracking-[0.15em] text-paper/75 uppercase backdrop-blur"
+            className="hero-rise inline-flex items-center gap-2.5 rounded-full border border-paper/15 bg-paper/8 px-4 py-2 font-mono text-[10.5px] tracking-[0.15em] text-paper/75 uppercase"
             style={{ animationDelay: "0.25s" }}
           >
             <i className="h-1.5 w-1.5 rounded-full bg-cyan shadow-[0_0_0_4px_rgba(31,211,242,0.2)]" />
@@ -87,7 +79,7 @@ export default function Hero() {
                 Connect.
               </span>{" "}
               <span
-                className="hero-word bg-linear-to-r from-cyan via-[#5cd9f6] to-sky bg-clip-text text-transparent"
+                className="hero-word text-cyan"
                 style={{ animationDelay: "0.13s" }}
               >
                 Chat.
@@ -154,10 +146,6 @@ export default function Hero() {
         </div>
 
         <div className="hero-stage relative flex justify-center lg:justify-end">
-          <div
-            className="absolute top-1/2 left-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(42,140,255,0.34),rgba(31,211,242,0.1)_45%,transparent_70%)] blur-2xl"
-            aria-hidden="true"
-          />
 
           <div
             data-hero-parallax
@@ -168,7 +156,7 @@ export default function Hero() {
             </PhoneFrame>
 
             <div
-              className="hero-pop floaty absolute top-[17%] -left-3 z-10 hidden items-center gap-2.5 rounded-2xl border border-paper/12 bg-ink-2/85 px-3.5 py-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex lg:-left-16"
+              className="hero-pop floaty absolute top-[17%] -left-3 z-10 hidden items-center gap-2.5 rounded-2xl border border-paper/12 bg-ink-2 px-3.5 py-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:flex lg:-left-16"
               style={{ animationDelay: "0.95s" }}
             >
               <Avatar name="Duru" tone="cyan" size={30} />
@@ -181,7 +169,7 @@ export default function Hero() {
             </div>
 
             <div
-              className="hero-pop floaty-slow absolute -top-3 -right-2 z-10 flex items-center gap-2 rounded-full border border-paper/12 bg-ink-2/85 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:-right-6 lg:-right-8"
+              className="hero-pop floaty-slow absolute -top-3 -right-2 z-10 flex items-center gap-2 rounded-full border border-paper/12 bg-ink-2 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:-right-6 lg:-right-8"
               style={{ animationDelay: "1.08s" }}
             >
               <span className="pill-live">
@@ -192,7 +180,7 @@ export default function Hero() {
             </div>
 
             <div
-              className="hero-pop floaty absolute bottom-[20%] -right-2 z-10 flex items-center gap-2 rounded-full border border-paper/12 bg-ink-2/85 px-3.5 py-2 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:-right-8 lg:-right-12"
+              className="hero-pop floaty absolute bottom-[20%] -right-2 z-10 flex items-center gap-2 rounded-full border border-paper/12 bg-ink-2 px-3.5 py-2 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:-right-8 lg:-right-12"
               style={{ animationDelay: "1.2s" }}
             >
               <Heart size={13} className="text-[#ff8fb3]" fill="currentColor" />
@@ -200,7 +188,7 @@ export default function Hero() {
             </div>
 
             <div
-              className="hero-pop floaty-slow absolute bottom-[6%] -left-3 z-10 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink-2/85 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex lg:-left-14"
+              className="hero-pop floaty-slow absolute bottom-[6%] -left-3 z-10 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink-2 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:flex lg:-left-14"
               style={{ animationDelay: "1.32s" }}
             >
               <span className="grid h-6 w-6 place-items-center rounded-full bg-lime text-ink">

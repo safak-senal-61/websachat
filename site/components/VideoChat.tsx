@@ -115,10 +115,6 @@ export default function VideoChat() {
       className="relative overflow-hidden bg-ink pt-24 pb-24 lg:pt-32 lg:pb-28"
       aria-labelledby="goruntulu-title"
     >
-      <div
-        className="beam top-[10%] left-[4%] h-[460px] w-[460px] bg-sky/16"
-        aria-hidden="true"
-      />
 
       <div className="wrap-x relative">
         <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -140,7 +136,7 @@ export default function VideoChat() {
         <div data-vc-stage className="relative mt-12 lg:mt-14">
           <div
             data-vc-frame
-            className="relative mx-auto w-full max-w-[1060px] rounded-[32px] border border-paper/12 bg-[#081221]/90 p-2 shadow-[0_60px_130px_-50px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-2.5"
+            className="relative mx-auto w-full max-w-[1060px] rounded-[32px] border border-paper/12 bg-[#081221] p-2 shadow-[0_60px_130px_-50px_rgba(0,0,0,0.85)] sm:p-2.5"
           >
             <div className="grid gap-2.5 lg:grid-cols-[1fr_290px]">
               {/* Main call view */}
@@ -150,7 +146,7 @@ export default function VideoChat() {
                     <Avatar name="Duru" tone="cyan" size={92} ring />
                     <div className="text-center">
                       <b className="block text-[18px] font-semibold">Duru</b>
-                      <span className="rounded-full border border-paper/12 bg-black/30 px-3 py-1 text-[11.5px] text-paper/75 backdrop-blur">
+                      <span className="rounded-full border border-paper/12 bg-black/40 px-3 py-1 text-[11.5px] text-paper/75">
                         Görüntülü görüşme
                       </span>
                     </div>
@@ -173,7 +169,7 @@ export default function VideoChat() {
                     <div
                       key={p.name}
                       data-vc-tile
-                      className="flex items-center gap-2 rounded-2xl border border-paper/15 bg-[#122a47]/90 px-2.5 py-2 backdrop-blur sm:pr-3.5"
+                      className="flex items-center gap-2 rounded-2xl border border-paper/15 bg-[#122a47] px-2.5 py-2 sm:pr-3.5"
                     >
                       <Avatar name={p.name} tone={p.tone} size={30} />
                       <div className="hidden leading-tight sm:block">
@@ -194,7 +190,7 @@ export default function VideoChat() {
                 {/* Self preview */}
                 <div
                   data-vc-tile
-                  className="absolute bottom-24 left-4 flex items-center gap-2 rounded-2xl border border-paper/15 bg-black/45 py-1.5 pr-3.5 pl-1.5 backdrop-blur sm:bottom-5"
+                  className="absolute bottom-24 left-4 flex items-center gap-2 rounded-2xl border border-paper/15 bg-black/55 py-1.5 pr-3.5 pl-1.5 sm:bottom-5"
                 >
                   <Avatar name="Sen" tone="lime" size={28} />
                   <span className="text-[12px] font-semibold">Sen</span>
@@ -205,7 +201,7 @@ export default function VideoChat() {
                   data-vc-controls
                   className="absolute inset-x-0 bottom-5 hidden justify-center sm:flex"
                 >
-                  <div className="flex items-center gap-2.5 rounded-full border border-paper/12 bg-black/45 px-3 py-2 backdrop-blur-md">
+                  <div className="flex items-center gap-2.5 rounded-full border border-paper/12 bg-black/55 px-3 py-2">
                     {[
                       <Mic key="m" size={17} />,
                       <Video key="v" size={17} />,

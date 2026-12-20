@@ -84,7 +84,7 @@ export default function PartyGames() {
                 </span>
                 <b className="font-display text-[21px] font-semibold">Çay</b>
               </div>
-              <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-paper/12 bg-ink/70 px-3 py-1 font-mono text-[9.5px] tracking-[0.14em] text-paper/60 uppercase backdrop-blur">
+              <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-paper/12 bg-ink/85 px-3 py-1 font-mono text-[9.5px] tracking-[0.14em] text-paper/60 uppercase">
                 Kim farklı?
               </span>
             </div>

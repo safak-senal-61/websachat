@@ -19,7 +19,7 @@ export default function VideoScreen() {
           <div className="flex flex-col items-center gap-2">
             <Avatar name="Duru" tone="cyan" size={72} ring />
             <b className="text-[12.5px]">Duru</b>
-            <span className="rounded-full bg-black/40 px-2 py-0.5 text-[8.5px] text-white/70 backdrop-blur">
+            <span className="rounded-full bg-black/40 px-2 py-0.5 text-[8.5px] text-white/70">
               Görüntülü görüşme
             </span>
           </div>
@@ -34,7 +34,7 @@ export default function VideoScreen() {
           </div>
         </div>
 
-        <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/45 py-1 pr-2.5 pl-1 backdrop-blur">
+        <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/45 py-1 pr-2.5 pl-1">
           <Avatar name="Sen" tone="lime" size={22} />
           <span className="text-[9px] font-semibold">Sen</span>
         </div>

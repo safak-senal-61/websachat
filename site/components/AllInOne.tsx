@@ -147,10 +147,6 @@ export default function AllInOne() {
       className="relative overflow-hidden bg-ink"
       aria-labelledby="ozellikler-title"
     >
-      <div
-        className="beam top-[6%] right-[-160px] h-[520px] w-[520px] bg-sky/18"
-        aria-hidden="true"
-      />
 
       <div className="wrap-x relative pt-24 lg:pt-32">
         <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
@@ -180,7 +176,7 @@ export default function AllInOne() {
             <div className="absolute top-0 bottom-0 left-0 w-px bg-paper/12">
               <span
                 data-aio-bar
-                className="block h-full w-full origin-top scale-y-[0.04] bg-linear-to-b from-cyan to-sky"
+                className="block h-full w-full origin-top scale-y-[0.04] bg-cyan"
               />
             </div>
             <ol className="grid gap-8">
@@ -206,10 +202,6 @@ export default function AllInOne() {
           </div>
 
           <div className="relative mr-8">
-            <div
-              className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(31,211,242,0.22),transparent_68%)] blur-2xl"
-              aria-hidden="true"
-            />
             <PhoneFrame className="relative mx-auto">
               {SCENES.map((s, i) => (
                 <div

@@ -95,10 +95,6 @@ export default function Messaging() {
         className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-paper/15 to-transparent"
         aria-hidden="true"
       />
-      <div
-        className="beam top-[20%] left-[-160px] h-[420px] w-[420px] bg-cyan/12"
-        aria-hidden="true"
-      />
 
       <div className="wrap-x relative grid items-center gap-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-10">
         <div>
@@ -138,10 +134,6 @@ export default function Messaging() {
         </div>
 
         <div className="relative flex justify-center lg:justify-end">
-          <div
-            className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(42,140,255,0.28),transparent_68%)] blur-2xl"
-            aria-hidden="true"
-          />
           <div data-msg-phone className="relative lg:mr-10">
             <PhoneFrame>
               <ChatScreen />
@@ -149,7 +141,7 @@ export default function Messaging() {
           </div>
 
           <div
-            className="floaty absolute top-[24%] -right-2 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink/85 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex lg:right-2"
+            className="floaty absolute top-[24%] -right-2 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink-2 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:flex lg:right-2"
             aria-hidden="true"
           >
             <span className="grid h-6 w-6 place-items-center rounded-full bg-cyan text-ink">

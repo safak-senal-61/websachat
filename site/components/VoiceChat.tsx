@@ -4,13 +4,13 @@ import Image from "next/image";
 import { useGsapScope } from "../hooks/useGsapScope";
 import { Avatar } from "./mockups/PhoneFrame";
 import {
+  Check,
   Gamepad2,
   Heart,
   Mic,
   MicOff,
   PhoneOff,
   Smile,
-  Sparkles,
   Volume2,
 } from "lucide-react";
 
@@ -66,13 +66,9 @@ export default function VoiceChat() {
     <section
       ref={root}
       id="sesli"
-      className="sec relative overflow-hidden bg-[linear-gradient(180deg,#060e18_0%,#0a213d_46%,#071425_100%)]"
+      className="sec relative overflow-hidden bg-ink"
       aria-labelledby="sesli-title"
     >
-      <div
-        className="beam top-[8%] right-[6%] h-[440px] w-[440px] bg-cyan/16"
-        aria-hidden="true"
-      />
       <div
         className="grid-lines absolute inset-0 opacity-60"
         aria-hidden="true"
@@ -97,7 +93,7 @@ export default function VoiceChat() {
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-paper/75">
               {FACTS.map((f) => (
                 <li key={f} className="flex items-center gap-2">
-                  <Sparkles size={13} className="text-cyan" />
+                  <Check size={13} className="text-cyan" />
                   {f}
                 </li>
               ))}
@@ -106,7 +102,7 @@ export default function VoiceChat() {
         </header>
 
         <div data-room className="relative mt-12 lg:mt-16">
-          <div className="overflow-hidden rounded-[32px] border border-paper/12 bg-[#081221]/85 p-2 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:p-2.5">
+          <div className="overflow-hidden rounded-[32px] border border-paper/12 bg-[#081221] p-2 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.8)] sm:p-2.5">
             <div className="overflow-hidden rounded-[25px] bg-[#0a1526]">
               {/* Room cover */}
               <div className="relative h-[210px] sm:h-[250px]">
@@ -123,7 +119,7 @@ export default function VoiceChat() {
                     <i />
                     SESLİ ODA
                   </span>
-                  <span className="rounded-full border border-paper/15 bg-black/35 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-paper/80 uppercase backdrop-blur">
+                  <span className="rounded-full border border-paper/15 bg-black/50 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-paper/80 uppercase">
                     Oda Seviyesi 07
                   </span>
                 </div>
@@ -136,7 +132,7 @@ export default function VoiceChat() {
                       Müzik · Oda
                     </span>
                   </div>
-                  <span className="hidden items-center gap-2 rounded-full border border-paper/15 bg-black/30 px-3.5 py-2 text-[12px] font-semibold text-paper/85 backdrop-blur sm:inline-flex">
+                  <span className="hidden items-center gap-2 rounded-full border border-paper/15 bg-black/40 px-3.5 py-2 text-[12px] font-semibold text-paper/85 sm:inline-flex">
                     <Mic size={14} className="text-cyan" />
                     Sahne açık
                   </span>
@@ -270,7 +266,7 @@ export default function VoiceChat() {
           {/* Floating reactions */}
           <div
             data-pop
-            className="floaty absolute top-[34%] -left-3 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink/85 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex lg:-left-6"
+            className="floaty absolute top-[34%] -left-3 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink-2 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:flex lg:-left-6"
             aria-hidden="true"
           >
             <Heart size={13} className="text-[#ff8fb3]" fill="currentColor" />
@@ -278,7 +274,7 @@ export default function VoiceChat() {
           </div>
           <div
             data-pop
-            className="floaty-slow absolute top-[58%] -right-3 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink/85 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex lg:-right-6"
+            className="floaty-slow absolute top-[58%] -right-3 hidden items-center gap-2 rounded-full border border-paper/12 bg-ink-2 py-2 pr-3.5 pl-2.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] sm:flex lg:-right-6"
             style={{ animationDelay: "-2.4s" }}
             aria-hidden="true"
           >

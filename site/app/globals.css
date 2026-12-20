@@ -173,11 +173,11 @@ h4 {
 .btn-primary {
   background: linear-gradient(115deg, var(--color-cyan), var(--color-sky));
   color: #03101c;
-  box-shadow: 0 14px 38px -12px rgba(31, 211, 242, 0.65);
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.45);
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 20px 46px -12px rgba(31, 211, 242, 0.8);
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.5);
 }
 .btn-ghost {
   color: var(--color-paper);
@@ -275,10 +275,7 @@ h4 {
 
 /* ------------------------------ Backgrounds ----------------------------- */
 .mesh-ink {
-  background:
-    radial-gradient(900px 620px at 84% 4%, rgba(31, 211, 242, 0.2), transparent 62%),
-    radial-gradient(820px 640px at 6% 22%, rgba(42, 140, 255, 0.18), transparent 64%),
-    linear-gradient(180deg, #071322 0%, var(--color-ink) 62%);
+  background: var(--color-ink);
 }
 
 .grid-lines {
@@ -535,9 +532,8 @@ h4 {
   gap: 18px;
   padding: 13px 14px 13px 20px;
   border-radius: 18px;
-  background: rgba(8, 18, 32, 0.94);
+  background: rgba(8, 18, 32, 0.98);
   border: 1px solid rgba(243, 241, 234, 0.16);
-  backdrop-filter: blur(18px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   opacity: 0;
   transform: translate(-50%, 140%);
@@ -577,8 +573,6 @@ h4 {
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(900px 520px at 12% -8%, rgba(42, 140, 255, 0.4), transparent 64%),
-    radial-gradient(820px 520px at 100% 108%, rgba(31, 211, 242, 0.28), transparent 64%),
     #071322;
 }
 .verify-card {
@@ -587,9 +581,8 @@ h4 {
   padding: 44px 30px;
   text-align: center;
   border-radius: 28px;
-  background: rgba(243, 241, 234, 0.055);
+  background: rgba(12, 24, 42, 0.96);
   border: 1px solid rgba(243, 241, 234, 0.13);
-  backdrop-filter: blur(18px);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   animation: verify-rise 0.6s var(--ease-out-expo) both;
 }
@@ -700,7 +693,7 @@ h4 {
   font-size: 16px;
   color: #03101c;
   background: linear-gradient(115deg, var(--color-cyan), var(--color-sky));
-  box-shadow: 0 10px 28px rgba(31, 211, 242, 0.28);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   transition: transform 0.15s;
 }
 .verify-btn:active {
