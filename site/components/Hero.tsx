@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useGsapScope } from "../hooks/useGsapScope";
 import Magnetic from "./ui/Magnetic";
 import PhoneFrame, { Avatar } from "./mockups/PhoneFrame";
@@ -26,6 +27,34 @@ const WORDS = [
  * phone paint before hydration. GSAP only drives the scroll-linked parallax.
  */
 export default function Hero() {
+  const glow = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = glow.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    let frame = 0;
+    const move = (event: PointerEvent) => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const box = el.parentElement?.getBoundingClientRect();
+        if (!box) return;
+        el.style.transform = `translate3d(${event.clientX - box.left}px, ${
+          event.clientY - box.top
+        }px, 0)`;
+      });
+    };
+
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", move);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   const root = useGsapScope<HTMLElement>(({ gsap, mm, root }) => {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.to("[data-hero-parallax]", {
@@ -58,6 +87,14 @@ export default function Hero() {
       className="mesh-ink relative overflow-hidden pt-[118px] pb-14 lg:pt-[150px] lg:pb-24"
     >
       <div className="grid-lines absolute inset-0" aria-hidden="true" />
+
+      <div
+        ref={glow}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 z-0 hidden lg:block"
+      >
+        <div className="h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(31,211,242,0.14),rgba(42,140,255,0.06)_45%,transparent_70%)]" />
+      </div>
 
       <div className="wrap-x relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
         <div data-hero-copy className="relative z-10">
@@ -99,8 +136,8 @@ export default function Hero() {
           </h1>
 
           <p className="lead mt-7 max-w-[29rem] text-mist">
-            Yeni insanlarla tanış, arkadaşlarınla bağ kur ve yeni bir sosyal
-            deneyim dünyasını keşfet.
+            Yeni insanlarla tanış, arkadaşlarınla konuş. Sesli odalar,
+            görüntülü sohbet ve parti oyunları aynı uygulamada.
           </p>
 
           <div

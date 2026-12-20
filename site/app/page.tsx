@@ -10,6 +10,7 @@ import PartyGames from "../components/PartyGames";
 import AllInOne from "../components/AllInOne";
 import Privacy from "../components/Privacy";
 import Faq from "../components/Faq";
+import Marquee from "../components/Marquee";
 import FinalCta from "../components/FinalCta";
 import Footer from "../components/Footer";
 
@@ -28,6 +29,7 @@ export default function Home() {
         <AllInOne />
         <Privacy />
         <Faq />
+        <Marquee />
         <FinalCta />
       </main>
       <Footer />

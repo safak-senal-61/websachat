@@ -153,10 +153,10 @@ export default function AllInOne() {
           <div>
             <span className="kicker text-cyan">08 — Hepsi bir arada</span>
             <span className="mt-3 block font-mono text-[10.5px] tracking-[0.18em] text-mist uppercase">
-              Everything You Need. One Social Experience.
+              Five Ways to Hang Out. One App.
             </span>
             <h2 id="ozellikler-title" className="h2 mt-4 max-w-[16ch]">
-              İhtiyacın olan her şey. Tek sosyal deneyim.
+              Beş özellik, tek uygulama.
             </h2>
           </div>
           <p className="lead max-w-[27rem] text-mist lg:pb-1">

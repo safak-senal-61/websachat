@@ -3,93 +3,201 @@ import LegalPage from '../../components/LegalPage';
 
 export const metadata: Metadata = {
   title: 'Kullanım Şartları · Websachat',
-  description: 'Websachat kullanım şartları ve kuralları.',
+  description:
+    'Websachat kullanım şartları: hesap kuralları, kabul edilebilir kullanım, içerik hakları ve hizmet koşulları.',
 };
 
 const sections = [
   {
-    title: '1. Kabul',
-    body: (
-      <p>
-        Websachat uygulamasını veya web sitesini kullanarak bu kullanım şartlarını
-        kabul etmiş olursun. Kabul etmiyorsan, hizmeti kullanma.
-      </p>
-    ),
-  },
-  {
-    title: '2. Hesap',
+    title: '1. Kabul ve kapsam',
     body: (
       <>
         <p>
-          Hesabını oluştururken doğru ve güncel bilgi ver. Hesabının güvenliğinden
-          sen sorumlusun. Şifreni kimseyle paylaşma.
+          Websachat web sitesini veya Android uygulamasını kullanarak bu kullanım
+          şartlarını kabul etmiş olursun. Şartları kabul etmiyorsan hizmeti
+          kullanma.
         </p>
         <p>
-          13 yaşından küçükler Websachat kullanamaz. 13-18 yaş arası kullanıcılar
-          ebeveyn veya vasi onayıyla kullanmalıdır.
+          Bu şartlar; hesap oluşturma, mesajlaşma, sesli odalar, görüntülü sohbet,
+          canlı yayın ve parti oyunları dahil hizmetin tüm bölümleri için
+          geçerlidir. Gizlilik Politikası bu şartların ayrılmaz parçasıdır.
         </p>
       </>
     ),
   },
   {
-    title: '3. Kabul edilebilir kullanım',
+    title: '2. Hesap oluşturma ve güvenlik',
     body: (
       <>
-        <p>Websachat'ı kullanırken şunları yapmamalısın:</p>
+        <p>
+          Hesabını oluştururken doğru ve güncel bilgi ver. Hesabının ve şifrenin
+          güvenliğinden sen sorumlusun; şifreni kimseyle paylaşma ve şüpheli bir
+          giriş fark ettiğinde şifreni değiştir.
+        </p>
+        <p>
+          Hesabın altında yapılan işlemlerden, aksi ispatlanana kadar sen
+          sorumlusun. Hesabının izinsiz kullanıldığını düşünüyorsan derhal
+          destek@websachat.com adresine bildir.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: '3. Yaş sınırı',
+    body: (
+      <p>
+        Websachat 13 yaşından küçük çocuklar tarafından kullanılamaz. 13-18 yaş
+        arasındaki kullanıcılar hizmeti ebeveyn veya vasi onayıyla kullanmalıdır.
+        Yaş sınırını karşılamadığı tespit edilen hesaplar kapatılır.
+      </p>
+    ),
+  },
+  {
+    title: '4. Kabul edilebilir kullanım',
+    body: (
+      <>
+        <p>Websachat&apos;ı kullanırken şunları yapmamalısın:</p>
         <ul className="ml-5 list-disc space-y-1">
-          <li>Başkalarını rahatsız etmek, tehdit etmek veya taciz etmek.</li>
-          <li>Nefret söylemi, ayrımcılık veya şiddet içeren içerik paylaşmak.</li>
-          <li>Başkalarının kişisel bilgilerini izinsiz paylaşmak.</li>
-          <li>Spam, sahte hesap veya otomatik bot kullanımı.</li>
-          <li>Uygulamayı kırma, tersine mühendislik veya yetkisiz erişim denemesi.</li>
+          <li>Başkalarını rahatsız etmek, tehdit etmek, taciz etmek veya takip etmek.</li>
+          <li>Nefret söylemi, ayrımcılık, şiddet veya cinsel istismar içeren içerik paylaşmak.</li>
+          <li>Başkalarının kişisel bilgilerini veya özel görüntülerini izinsiz paylaşmak.</li>
+          <li>Spam göndermek, sahte hesap açmak veya otomatik bot kullanmak.</li>
+          <li>Uygulamayı kırmak, tersine mühendislik yapmak veya yetkisiz erişim denemek.</li>
+          <li>Hizmeti yavaşlatacak veya altyapıya zarar verecek şekilde kullanmak.</li>
+          <li>Yasa dışı faaliyet yürütmek veya yasa dışı içerik paylaşmak.</li>
         </ul>
       </>
     ),
   },
   {
-    title: '4. İçerik',
+    title: '5. Kullanıcı içeriği ve lisans',
+    body: (
+      <>
+        <p>
+          Paylaştığın gönderi, mesaj, fotoğraf, ses kaydı ve diğer içeriklerin
+          sorumluluğu sana aittir. İçeriği paylaşmak için gerekli haklara sahip
+          olduğunu kabul edersin.
+        </p>
+        <p>
+          Websachat&apos;a, içeriğini yalnızca hizmeti sunmak ve geliştirmek için
+          (barındırma, iletme, yeniden boyutlandırma ve önizleme gibi) kullanma
+          izni verirsin. Bu izin dünya çapında, telifsiz ve alt lisans verilebilir
+          niteliktedir; içeriği sildiğinde veya hesabını kapattığında makul süre
+          içinde sona erer. Yasal saklama yükümlülükleri ve başkalarına
+          iletilmiş mesajların kopyaları bu kapsamın dışında kalabilir.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: '6. Sesli odalar, görüntülü sohbet ve canlı yayın',
+    body: (
+      <>
+        <p>
+          Sesli odalarda ve görüntülü sohbetlerde diğer katılımcıların
+          rızası olmadan kayıt alamazsın. Oda sahibi ve moderatörler, kurallara
+          uymayan katılımcıları susturabilir veya odadan çıkarabilir.
+        </p>
+        <p>
+          Canlı yayınlarda müzik, film veya başka telifli içeriği izinsiz
+          yayınlamak yasaktır. Yayın sırasında paylaşılan görüntülerin ve
+          bilgilerin herkese açık olacağını unutma.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: '7. Parti oyunları',
     body: (
       <p>
-        Paylaştığın içeriklerin sorumluluğu sana aittir. Websachat, kuralları
-        ihlal eden içerikleri kaldırma ve ilgili hesapları askıya alma veya
-        kapatma hakkını saklı tutar.
+        Parti oyunları oda içinde eğlence amacıyla sunulur. Oyun sırasında
+        küçük düşürücü, tehdit edici veya ayrımcı davranışlar da bu şartların
+        ihlali sayılır. Hile, bot veya oyun akışını bozacak müdahaleler
+        yasaktır; bu tür hesaplar oyunlardan geçici olarak men edilebilir.
       </p>
     ),
   },
   {
-    title: '5. Güvenlik ve şikayet',
+    title: '8. Ücretli özellikler ve iadeler',
     body: (
       <p>
-        Rahatsız edici kullanıcıları engelleyebilir ve gönderi, kullanıcı, oda veya
-        canlı yayını şikayet edebilirsin. Şikayetler incelenir ve gerekli işlem
-        yapılır. Acil güvenlik durumlarında yerel yetkililere başvur.
+        İleride ücretli özellik, sanal hediye veya abonelik sunulursa, fiyatlar
+        ve koşullar satın alma öncesinde açıkça gösterilir. Dijital içeriklerin
+        tesliminden sonra cayma hakkı, tüketici mevzuatının izin verdiği ölçüde
+        sınırlanabilir. Hatalı veya çift çekim durumunda destek@websachat.com
+        adresine başvurduğunda inceleme yapılır ve uygun iade sağlanır.
       </p>
     ),
   },
   {
-    title: '6. Hizmet değişiklikleri',
+    title: '9. Fikri mülkiyet',
     body: (
       <p>
-        Websachat hizmetini önceden haber vermeden değiştirme, askıya alma veya
-        sonlandırma hakkını saklı tutar. Hizmet kesintilerinden sorumlu tutulamayız.
+        Websachat adı, logosu, arayüzü, yazılımı ve içerikleri Websachat&apos;a
+        veya lisans verenlerine aittir. Bu şartlar kapsamında sana yalnızca
+        hizmeti kişisel ve devredilemez biçimde kullanma hakkı verilir. İzinsiz
+        kopyalama, dağıtma veya ticari kullanım yasaktır.
       </p>
     ),
   },
   {
-    title: '7. Sorumluluk sınırlaması',
+    title: '10. Hizmetin askıya alınması ve fesih',
+    body: (
+      <>
+        <p>
+          Bu şartları veya topluluk kurallarını ihlal eden hesapları uyarabilir,
+          geçici olarak kısıtlayabilir veya kalıcı olarak kapatabiliriz. Ciddi
+          ihlallerde içerik, bildirim yapılmadan kaldırılabilir.
+        </p>
+        <p>
+          Hesabını istediğin zaman uygulama içinden kapatabilirsin. Kapatma
+          sonrasında verilerinin saklanması Gizlilik Politikası&apos;ndaki sürelere
+          göre yürütülür.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: '11. Sorumluluk sınırı',
     body: (
       <p>
-        Websachat "olduğu gibi" sunulur. Dolaylı, özel veya sonuç olarak ortaya
-        çıkan zararlardan sorumlu tutulamayız. Hizmet kullanımından doğan
-        sorumluluk, yasal olarak izin verilen ölçüyle sınırlıdır.
+        Websachat &quot;olduğu gibi&quot; sunulur. Kesintisiz veya hatasız çalışacağına
+        dair bir garanti vermeyiz. Kullanıcılar arasındaki iletişimin içeriğinden
+        kullanıcılar sorumludur. Yasaların izin verdiği ölçüde, dolaylı veya
+        sonuç olarak doğan zararlardan sorumlu tutulamayız. Bu sınırlama,
+        tüketici mevzuatından doğan ve sözleşmeyle kaldırılamayacak haklarını
+        etkilemez.
       </p>
     ),
   },
   {
-    title: '8. İletişim',
+    title: '12. Uygulanacak hukuk ve uyuşmazlıklar',
     body: (
       <p>
-        Kullanım şartlarıyla ilgili soruların için destek@websachat.com adresine yaz.
+        Bu şartlar Türkiye Cumhuriyeti hukukuna tabidir. Uyuşmazlıklarda Türkiye
+        mahkemeleri ve yetkili tüketici hakem heyetleri görevlidir. Tüketici
+        sıfatıyla sahip olduğun zorunlu haklar saklıdır.
+      </p>
+    ),
+  },
+  {
+    title: '13. Şartlardaki değişiklikler',
+    body: (
+      <p>
+        Bu şartları hizmetteki değişikliklere veya mevzuata göre güncelleyebiliriz.
+        Güncel sürüm bu sayfada yayınlanır ve son güncelleme tarihi sayfanın
+        başında belirtilir. Önemli değişikliklerde uygulama içinde veya e-posta
+        ile bilgilendirme yaparız. Değişiklikten sonra hizmeti kullanmaya devam
+        etmen, güncel şartları kabul ettiğin anlamına gelir.
+      </p>
+    ),
+  },
+  {
+    title: '14. İletişim',
+    body: (
+      <p>
+        Kullanım şartlarıyla ilgili soruların için destek@websachat.com adresine
+        yaz. Talepleri en geç 30 gün içinde yanıtlarız.
       </p>
     ),
   },

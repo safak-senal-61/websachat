@@ -4,14 +4,10 @@ import { useGsapScope } from "../hooks/useGsapScope";
 import { ArrowDownRight } from "lucide-react";
 
 const STATEMENT: { text: string; accent?: boolean }[] = [
-  { text: "Bir" },
-  { text: "mesajdan" },
-  { text: "fazlası.", accent: true },
-  { text: "Tanış," },
-  { text: "konuş," },
-  { text: "oyna" },
-  { text: "ve" },
-  { text: "ait" },
+  { text: "Tanış." },
+  { text: "Konuş.", accent: true },
+  { text: "Oyna." },
+  { text: "Ait" },
   { text: "olduğun" },
   { text: "topluluğu", accent: true },
   { text: "bul." },
@@ -59,12 +55,12 @@ export default function BrandIntro() {
             02 — Hakkında
           </span>
           <span className="font-mono text-[10.5px] tracking-[0.18em] text-mist uppercase">
-            More Than Just a Message.
+            Meet. Talk. Play.
           </span>
         </div>
 
         <h2 id="hakkinda-title" className="sr-only">
-          Bir mesajdan fazlası.
+          Tanış, konuş, oyna ve ait olduğun topluluğu bul.
         </h2>
 
         <p
@@ -86,9 +82,8 @@ export default function BrandIntro() {
 
         <div className="mt-14 grid gap-8 border-t border-paper/10 pt-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <p className="lead max-w-[34rem] text-mist">
-            Websachat; sosyal keşif, mesajlaşma, sesli odalar, görüntülü sohbet
-            ve parti oyunlarını tek bir akıcı deneyimde birleştirir. Bir
-            uygulamada tanış, konuş, oyna ve topluluğuna katıl.
+            Websachat&apos;ta yabancılarla tanış, mesajlaş, sesli odalara katıl
+            ve parti oyunları oyna. Hepsi aynı hesapla, aynı uygulamada.
           </p>
           <a
             href="#kesfet"

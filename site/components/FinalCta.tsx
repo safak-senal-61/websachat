@@ -15,10 +15,10 @@ export default function FinalCta() {
             <div>
               <span className="kicker text-cyan">11 — Katıl</span>
               <span className="mt-3 block font-mono text-[10.5px] tracking-[0.18em] text-mist uppercase">
-                Ready for a New Social Experience?
+                Meet someone new tonight.
               </span>
               <h2 id="katil-title" className="h2 mt-4 max-w-[15ch]">
-                Yeni bir sosyal deneyime hazır mısın?
+                Bu akşam kimi tanıyacaksın?
               </h2>
               <p className="lead mt-5 max-w-[31rem] text-mist">
                 Websachat&apos;e katıl. Uygulama Android&apos;de yayında; iOS
