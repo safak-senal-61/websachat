@@ -1,0 +1,938 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Bell,
+  Check,
+  Gamepad2,
+  Globe,
+  Lock,
+  Send,
+  Server,
+  ShieldAlert,
+  Smartphone,
+  Wallet,
+} from "lucide-react";
+import {
+  AUDIT,
+  FLAGS,
+  GAMES,
+  NOTIFICATIONS,
+  SERIES,
+  TEAM,
+  TRANSACTIONS,
+  type FeatureFlag,
+  type Role,
+  type TeamMember,
+} from "./data";
+import {
+  AreaChart,
+  Badge,
+  Bars,
+  Chip,
+  Kpi,
+  MiniAction,
+  Panel,
+  SectionHead,
+  Toggle,
+  cx,
+  tableCx,
+  tdCx,
+  thCx,
+} from "./ui";
+
+const nf = (n: number) => n.toLocaleString("tr-TR");
+
+/* ------------------------------- Messages ------------------------------ */
+
+const FLAGGED = [
+  {
+    id: "m1",
+    from: "@kerem",
+    to: "@busey",
+    text: "…bu gruptaki insanlar burada istenmiyor, defolun…",
+    reason: "Nefret söylemi",
+    time: "4 dk önce",
+    severity: "high" as const,
+    conversation: [
+      { side: "in", who: "@busey", text: "Yeni odaya geliyor musun?" },
+      { side: "out", who: "@kerem", text: "…bu gruptaki insanlar burada istenmiyor, defolun…" },
+      { side: "in", who: "@busey", text: "Bu mesajı bildirdim." },
+    ],
+  },
+  {
+    id: "m2",
+    from: "@mertd",
+    to: "@deniz",
+    text: "Kazanmak için şu bağlantıya tıkla, bedava hediye…",
+    reason: "Spam / dolandırıcılık",
+    time: "26 dk önce",
+    severity: "medium" as const,
+    conversation: [
+      { side: "in", who: "@deniz", text: "Selam, tanışıyor muyuz?" },
+      { side: "out", who: "@mertd", text: "Kazanmak için şu bağlantıya tıkla, bedava hediye…" },
+    ],
+  },
+  {
+    id: "m3",
+    from: "@emre",
+    to: "@deniz",
+    text: "Cevap vermezsen seni her yerden bulurum.",
+    reason: "Taciz / tehdit",
+    time: "2 sa önce",
+    severity: "high" as const,
+    conversation: [
+      { side: "out", who: "@emre", text: "Neden cevap vermiyorsun?" },
+      { side: "out", who: "@emre", text: "Cevap vermezsen seni her yerden bulurum." },
+      { side: "in", who: "@deniz", text: "Beni rahatsız ediyor, bildiriyorum." },
+    ],
+  },
+];
+
+export function Messages() {
+  const [active, setActive] = useState(FLAGGED[0].id);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const item = FLAGGED.find((m) => m.id === active) ?? FLAGGED[0];
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Mesaj İzleme"
+        sub="Otomatik filtreye takılan mesajlar ve şikâyet edilen sohbetler."
+        action={<Badge tone="red" dot>{FLAGGED.length} inceleme</Badge>}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[0.9fr_1.3fr]">
+        <div className="grid content-start gap-2">
+          {FLAGGED.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setActive(m.id)}
+              className={cx(
+                "rounded-xl border p-3 text-left transition-colors",
+                active === m.id
+                  ? "border-cyan/30 bg-cyan/8"
+                  : "border-white/8 bg-[#0a1524]/70 hover:border-white/20",
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <Badge tone={m.severity === "high" ? "red" : "amber"} dot>
+                  {m.reason}
+                </Badge>
+                <span className="ml-auto font-mono text-[9.5px] text-mist">{m.time}</span>
+              </div>
+              <p className="mt-2 truncate text-[12px] text-paper/75">{m.text}</p>
+              <p className="mt-1 font-mono text-[10px] text-mist">
+                {m.from} → {m.to} {hidden.includes(m.id) && "· gizlendi"}
+              </p>
+            </button>
+          ))}
+        </div>
+
+        <Panel title={`Sohbet · ${item.from} & ${item.to}`} action={<Badge tone="neutral">{item.id}</Badge>}>
+          <div className="grid gap-2 rounded-xl border border-white/6 bg-black/25 p-3">
+            {item.conversation.map((b, i) => (
+              <div
+                key={i}
+                className={cx("max-w-[86%] rounded-2xl px-3 py-2 text-[12.5px] leading-snug", b.side === "in" ? "self-start rounded-bl-md border border-white/8 bg-white/[0.06]" : "self-end rounded-br-md bg-gradient-to-br from-[#37b9ff] to-[#1f7fff] font-medium text-[#03101c]")}
+              >
+                <b className="mb-0.5 block text-[9.5px] opacity-70">{b.who}</b>
+                {b.text}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 rounded-xl border border-[#ff6b6b]/20 bg-[#ff6b6b]/5 p-3">
+            <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.1em] text-[#ff9a9a] uppercase">
+              <ShieldAlert size={11} /> Tespit: {item.reason}
+            </p>
+            <p className="mt-1.5 text-[12px] text-paper/70">
+              Mesaj otomatik filtre veya kullanıcı bildirimiyle kuyruğa düştü. İşlem
+              uygulanmadan önce bağlamı kontrol et.
+            </p>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <MiniAction tone="danger" onClick={() => setHidden((p) => (p.includes(item.id) ? p : [...p, item.id]))}>
+              Mesajı gizle
+            </MiniAction>
+            <MiniAction>Kullanıcıyı uyar</MiniAction>
+            <MiniAction tone="good">Sohbeti temiz işaretle</MiniAction>
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------- Games -------------------------------- */
+
+export function Games() {
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Parti Oyunları" sub="Oyun oturumları, tamamlanma oranı ve ortalama süre." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Günlük oturum" value={nf(3840)} delta={12.4} icon={<Gamepad2 size={15} />} />
+        <Kpi label="Ortalama süre" value="5 dk 21 sn" delta={3.2} />
+        <Kpi label="Tamamlanma" value="82%" delta={1.6} />
+        <Kpi label="Tekrar oynama" value="46%" delta={5.1} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <Panel title="Oyun bazında oturum" sub="Son 30 gün">
+          <div className="overflow-x-auto">
+            <table className={tableCx}>
+              <thead>
+                <tr>
+                  <th className={thCx}>Oyun</th>
+                  <th className={thCx}>Oturum</th>
+                  <th className={thCx}>Ortalama süre</th>
+                  <th className={thCx}>Tamamlanma</th>
+                </tr>
+              </thead>
+              <tbody>
+                {GAMES.map((g) => (
+                  <tr key={g.name}>
+                    <td className="border-b border-white/6 px-3 py-3 text-[12.5px] font-semibold">{g.name}</td>
+                    <td className={cx(tdCx, "font-mono")}>{nf(g.sessions)}</td>
+                    <td className={cx(tdCx, "font-mono text-mist")}>{g.avg}</td>
+                    <td className={tdCx}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-white/8">
+                          <span
+                            className="block h-full rounded-full bg-gradient-to-r from-cyan to-sky"
+                            style={{ width: `${g.completion}%` }}
+                          />
+                        </span>
+                        <span className="font-mono text-[11px] text-mist">{g.completion}%</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+
+        <Panel title="Tamamlanma oranı">
+          <Bars
+            items={GAMES.map((g) => ({ label: g.name, value: g.completion }))}
+            suffix="%"
+          />
+          <p className="mt-4 border-t border-white/8 pt-3 text-[11.5px] text-mist">
+            Hızlı Bilgi Yarışması en yüksek tamamlanma oranına sahip. Kim Casus?
+            oturumlarında erken çıkış daha sık.
+          </p>
+        </Panel>
+      </div>
+
+      <Panel title="Oyun başına ortalama oyuncu" sub="Oda içi katılım">
+        <Bars
+          items={[
+            { label: "Kim Casus?", value: 6.4 },
+            { label: "Doğruluk mu Cesaret mi", value: 5.1 },
+            { label: "Hızlı Bilgi Yarışması", value: 7.8 },
+          ]}
+        />
+      </Panel>
+    </div>
+  );
+}
+
+/* -------------------------------- Wallet ------------------------------- */
+
+const txTone: Record<string, "green" | "amber" | "red" | "neutral"> = {
+  completed: "green",
+  pending: "amber",
+  failed: "red",
+  refunded: "neutral",
+};
+
+export function WalletPanel() {
+  const [filter, setFilter] = useState<"all" | "completed" | "pending" | "failed" | "refunded">("all");
+  const rows = TRANSACTIONS.filter((t) => filter === "all" || t.status === filter);
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Cüzdan & Hediyeler" sub="Gelir, işlemler ve ödeme durumu." action={<Badge tone="amber" dot>1 bekleyen</Badge>} />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} icon={<Wallet size={15} />} />
+        <Kpi label="Aylık gelir" value="₺284.900" delta={8.2} />
+        <Kpi label="Bekleyen ödeme" value="₺79" hint="1 işlem" />
+        <Kpi label="İade" value="₺45" hint="1 işlem" />
+      </div>
+
+      <Panel title="Gelir eğrisi" sub="Son 30 gün, ₺">
+        <AreaChart data={SERIES.revenue} id="rev" format={(n) => `₺${nf(n)}`} />
+      </Panel>
+
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ["all", "Tümü"],
+            ["completed", "Tamamlandı"],
+            ["pending", "Bekliyor"],
+            ["failed", "Başarısız"],
+            ["refunded", "İade"],
+          ] as const
+        ).map(([k, label]) => (
+          <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+
+      <Panel flush>
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>İşlem</th>
+                <th className={thCx}>Kullanıcı</th>
+                <th className={thCx}>Tür</th>
+                <th className={thCx}>Tutar</th>
+                <th className={thCx}>Durum</th>
+                <th className={thCx}>Tarih</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((t) => (
+                <tr key={t.id} className="transition-colors hover:bg-white/[0.03]">
+                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{t.id}</td>
+                  <td className={cx(tdCx, "font-mono")}>{t.user}</td>
+                  <td className={cx(tdCx, "text-mist")}>{t.type}</td>
+                  <td className={cx(tdCx, "font-mono font-semibold")}>₺{nf(t.amount)}</td>
+                  <td className={tdCx}>
+                    <Badge tone={txTone[t.status]}>
+                      {t.status === "completed" ? "tamamlandı" : t.status === "pending" ? "bekliyor" : t.status === "failed" ? "başarısız" : "iade"}
+                    </Badge>
+                  </td>
+                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{t.date}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ----------------------------- Notifications --------------------------- */
+
+export function Notifications() {
+  const [history, setHistory] = useState(NOTIFICATIONS);
+  const [title, setTitle] = useState("Bu akşam Gece Frekansı'nda buluşuyoruz");
+  const [body, setBody] = useState("Sesli oda 21:00'de açılıyor. Parti oyunları da odada olacak.");
+  const [audience, setAudience] = useState("Tüm kullanıcılar");
+  const [mode, setMode] = useState<"now" | "later">("now");
+  const [sent, setSent] = useState(false);
+
+  const send = () => {
+    if (!title.trim() || !body.trim()) return;
+    setHistory((prev) => [
+      { id: `n${prev.length + 1}`, title: title.trim(), audience, sent: "şimdi", opened: 0 },
+      ...prev,
+    ]);
+    setSent(true);
+    window.setTimeout(() => setSent(false), 2500);
+  };
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Bildirimler" sub="Uygulama içi duyuru ve push bildirimi gönder." />
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+        <Panel title="Yeni bildirim">
+          <div className="grid gap-3">
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Başlık</span>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value.slice(0, 65))}
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              />
+              <span className="text-right font-mono text-[9.5px] text-mist">{title.length}/65</span>
+            </label>
+
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Mesaj</span>
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value.slice(0, 180))}
+                rows={3}
+                className="resize-none rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              />
+              <span className="text-right font-mono text-[9.5px] text-mist">{body.length}/180</span>
+            </label>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1.5">
+                <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Hedef kitle</span>
+                <select
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value)}
+                  className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+                >
+                  {["Tüm kullanıcılar", "Aktif kullanıcılar", "Doğrulanmamış", "Oda sahipleri", "Son 7 gün aktif"].map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid gap-1.5">
+                <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Zamanlama</span>
+                <div className="flex gap-1.5">
+                  <Chip active={mode === "now"} onClick={() => setMode("now")}>Şimdi</Chip>
+                  <Chip active={mode === "later"} onClick={() => setMode("later")}>Planla</Chip>
+                </div>
+                {mode === "later" && (
+                  <input
+                    type="datetime-local"
+                    aria-label="Gönderim zamanı"
+                    className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2 text-[12px] outline-none focus:border-cyan/40"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={send}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan to-sky px-4 py-2.5 text-[12.5px] font-bold text-[#03101c]"
+              >
+                <Send size={14} />
+                {mode === "now" ? "Bildirimi gönder" : "Planla"}
+              </button>
+              {sent && (
+                <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-lime">
+                  <Check size={12} /> Kuyruğa alındı
+                </span>
+              )}
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="Önizleme" sub="Android kilit ekranı">
+          <div className="rounded-[22px] border border-white/10 bg-black/40 p-3">
+            <div className="rounded-[16px] border border-white/10 bg-[#0d1728] p-3">
+              <div className="flex items-center gap-2">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-paper">
+                  <img src="/brand/logo.png" alt="" width={16} height={15} className="h-[15px] w-[16px] object-contain" />
+                </span>
+                <span className="text-[10px] font-semibold text-paper/80">websachat · şimdi</span>
+                <Bell size={11} className="ml-auto text-mist" />
+              </div>
+              <p className="mt-2 text-[12.5px] font-semibold leading-snug">{title || "Başlık"}</p>
+              <p className="mt-1 text-[11.5px] leading-snug text-paper/65">{body || "Mesaj"}</p>
+            </div>
+          </div>
+          <p className="mt-3 text-[11px] text-mist">
+            Bildirimler yalnızca izin veren kullanıcılara gider. Sessiz saatlerde
+            gönderim ertelenir.
+          </p>
+        </Panel>
+      </div>
+
+      <Panel title="Gönderim geçmişi" flush>
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>Başlık</th>
+                <th className={thCx}>Kitle</th>
+                <th className={thCx}>Gönderim</th>
+                <th className={thCx}>Açılma</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((h) => (
+                <tr key={h.id}>
+                  <td className={cx(tdCx, "font-medium")}>{h.title}</td>
+                  <td className={cx(tdCx, "text-mist")}>{h.audience}</td>
+                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{h.sent}</td>
+                  <td className={cx(tdCx, "font-mono")}>{h.opened ? `${h.opened}%` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* -------------------------------- Flags -------------------------------- */
+
+export function Flags() {
+  const [flags, setFlags] = useState<FeatureFlag[]>(FLAGS);
+  const [maintenance, setMaintenance] = useState(false);
+
+  const update = (key: string, patch: Partial<FeatureFlag>) =>
+    setFlags((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Feature Flags"
+        sub="Özellikleri kullanıcı yüzdesine göre aç. Değişiklikler anında uygulanır."
+        action={<Badge tone="cyan">{flags.filter((f) => f.enabled).length} açık</Badge>}
+      />
+
+      <Panel className="border-amber-300/20 bg-amber-300/[0.04]">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-200">
+            <Lock size={16} />
+          </span>
+          <div>
+            <p className="text-[13px] font-semibold">Bakım modu</p>
+            <p className="text-[11.5px] text-mist">Açıkken yalnızca yöneticiler uygulamaya girebilir.</p>
+          </div>
+          <div className="ml-auto">
+            <Toggle checked={maintenance} onChange={setMaintenance} label="Bakım modu" />
+          </div>
+        </div>
+      </Panel>
+
+      <div className="grid gap-3">
+        {flags.map((f) => (
+          <article key={f.key} className="rounded-2xl border border-white/8 bg-[#0a1524]/80 p-4">
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-[13.5px] font-semibold">{f.name}</h3>
+                  <code className="rounded border border-white/10 bg-black/25 px-1.5 py-0.5 font-mono text-[9.5px] text-cyan">
+                    {f.key}
+                  </code>
+                  <Badge tone={f.enabled ? "green" : "neutral"} dot>
+                    {f.enabled ? "yayında" : "kapalı"}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-[12px] text-mist">{f.description}</p>
+              </div>
+              <Toggle
+                checked={f.enabled}
+                onChange={(next) => update(f.key, { enabled: next })}
+                label={`${f.name} aç/kapat`}
+              />
+            </div>
+
+            <div className="mt-3 flex items-center gap-3">
+              <span className="font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">Kullanıcı payı</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={f.rollout}
+                onChange={(e) => update(f.key, { rollout: Number(e.target.value) })}
+                aria-label={`${f.name} yayın yüzdesi`}
+                className="h-1 flex-1 accent-cyan"
+              />
+              <span className="w-10 text-right font-mono text-[11px] text-cyan">{f.rollout}%</span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- Audit log ----------------------------- */
+
+const auditTone: Record<string, "neutral" | "amber" | "red"> = {
+  info: "neutral",
+  warning: "amber",
+  critical: "red",
+};
+
+export function AuditLog() {
+  const [q, setQ] = useState("");
+  const [sev, setSev] = useState<"all" | "info" | "warning" | "critical">("all");
+
+  const rows = AUDIT.filter((a) => {
+    const text = `${a.actor} ${a.action} ${a.target} ${a.ip}`.toLowerCase();
+    return (sev === "all" || a.severity === sev) && (!q || text.includes(q.toLowerCase()));
+  });
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Denetim Kaydı"
+        sub="Yönetici işlemleri ve sistem olayları. Kayıtlar değiştirilemez."
+        action={<Badge tone="neutral">{AUDIT.length} kayıt</Badge>}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Kişi, işlem, hedef veya IP ara"
+          aria-label="Denetim kaydında ara"
+          className="min-w-[240px] flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none placeholder:text-mist/60 focus:border-cyan/40"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "Tümü"],
+              ["info", "Bilgi"],
+              ["warning", "Uyarı"],
+              ["critical", "Kritik"],
+            ] as const
+          ).map(([k, label]) => (
+            <Chip key={k} active={sev === k} onClick={() => setSev(k)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <Panel flush>
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>Zaman</th>
+                <th className={thCx}>Yönetici</th>
+                <th className={thCx}>İşlem</th>
+                <th className={thCx}>Hedef</th>
+                <th className={thCx}>IP</th>
+                <th className={thCx}>Seviye</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.id} className="transition-colors hover:bg-white/[0.03]">
+                  <td className={cx(tdCx, "font-mono text-[11px] whitespace-nowrap text-mist")}>{a.time}</td>
+                  <td className={cx(tdCx, "font-mono text-[11.5px]")}>{a.actor}</td>
+                  <td className={tdCx}>{a.action}</td>
+                  <td className={cx(tdCx, "font-mono text-[11px] text-cyan")}>{a.target}</td>
+                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{a.ip}</td>
+                  <td className={tdCx}>
+                    <Badge tone={auditTone[a.severity]}>{a.severity}</Badge>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-10 text-center text-[12.5px] text-mist">
+                    Kayıt bulunamadı.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* --------------------------------- Team -------------------------------- */
+
+const ROLES: { key: Role; label: string }[] = [
+  { key: "owner", label: "Sahip" },
+  { key: "admin", label: "Yönetici" },
+  { key: "moderator", label: "Moderatör" },
+  { key: "support", label: "Destek" },
+];
+
+const PERMISSIONS: { name: string; roles: Role[] }[] = [
+  { name: "Kullanıcı askıya alma", roles: ["owner", "admin", "moderator"] },
+  { name: "İçerik kaldırma", roles: ["owner", "admin", "moderator"] },
+  { name: "Rol değiştirme", roles: ["owner", "admin"] },
+  { name: "Feature flag yönetimi", roles: ["owner", "admin"] },
+  { name: "Ödeme / iade", roles: ["owner"] },
+  { name: "Denetim kaydı görüntüleme", roles: ["owner", "admin"] },
+  { name: "Destek talebi yanıtlama", roles: ["owner", "admin", "moderator", "support"] },
+];
+
+export function Team() {
+  const [members, setMembers] = useState<TeamMember[]>(TEAM);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("moderator");
+
+  const invite = () => {
+    if (!email.includes("@")) return;
+    setMembers((prev) => [
+      ...prev,
+      {
+        id: `t${prev.length + 1}`,
+        name: email.split("@")[0],
+        email,
+        role,
+        lastActive: "—",
+        status: "invited",
+      },
+    ]);
+    setEmail("");
+  };
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Ekip & Roller" sub="Panel erişimi olan kişiler ve yetki matrisi." />
+      <div className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
+        <Panel title="Ekip üyeleri" flush>
+          <div className="overflow-x-auto">
+            <table className={tableCx}>
+              <thead>
+                <tr>
+                  <th className={thCx}>Kişi</th>
+                  <th className={thCx}>Rol</th>
+                  <th className={thCx}>Son aktif</th>
+                  <th className={thCx}>Durum</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr key={m.id}>
+                    <td className={tdCx}>
+                      <b className="block text-[12.5px] font-semibold">{m.name}</b>
+                      <span className="font-mono text-[10px] text-mist">{m.email}</span>
+                    </td>
+                    <td className={cx(tdCx, "capitalize text-mist")}>{m.role}</td>
+                    <td className={cx(tdCx, "text-[11.5px] text-mist")}>{m.lastActive}</td>
+                    <td className={tdCx}>
+                      <Badge tone={m.status === "active" ? "green" : "amber"} dot>
+                        {m.status === "active" ? "aktif" : "davetli"}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+
+        <Panel title="Davet gönder">
+          <div className="grid gap-2.5">
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="ad@sirket.com"
+              aria-label="Davet edilecek e-posta"
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none placeholder:text-mist/60 focus:border-cyan/40"
+            />
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as Role)}
+              aria-label="Rol"
+              className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            >
+              {ROLES.filter((r) => r.key !== "owner").map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={invite}
+              className="rounded-xl bg-gradient-to-r from-cyan to-sky px-4 py-2.5 text-[12.5px] font-bold text-[#03101c]"
+            >
+              Davet gönder
+            </button>
+            <p className="text-[11px] text-mist">
+              Davet bağlantısı 48 saat geçerlidir. Rol, davet kabul edildiğinde
+              uygulanır.
+            </p>
+          </div>
+        </Panel>
+      </div>
+
+      <Panel title="Yetki matrisi">
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>Yetki</th>
+                {ROLES.map((r) => (
+                  <th key={r.key} className={cx(thCx, "text-center")}>{r.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PERMISSIONS.map((p) => (
+                <tr key={p.name}>
+                  <td className={tdCx}>{p.name}</td>
+                  {ROLES.map((r) => (
+                    <td key={r.key} className={cx(tdCx, "text-center")}>
+                      {p.roles.includes(r.key) ? (
+                        <Check size={14} className="mx-auto text-lime" />
+                      ) : (
+                        <span className="text-mist/30">—</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ------------------------------- Settings ------------------------------ */
+
+export function SettingsPanel() {
+  const [saved, setSaved] = useState(false);
+  const [signup, setSignup] = useState(true);
+  const [verify, setVerify] = useState(true);
+  const [ageCheck, setAgeCheck] = useState(true);
+  const [autoFilter, setAutoFilter] = useState(true);
+  const [twoFactor, setTwoFactor] = useState(false);
+  const [siteName, setSiteName] = useState("Websachat");
+  const [email, setEmail] = useState("destek@websachat.com");
+
+  const save = () => {
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 2200);
+  };
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Ayarlar"
+        sub="Platform genelindeki davranış ve entegrasyon durumu."
+        action={
+          <button
+            type="button"
+            onClick={save}
+            className="rounded-xl bg-gradient-to-r from-cyan to-sky px-4 py-2 text-[12px] font-bold text-[#03101c]"
+          >
+            {saved ? "Kaydedildi" : "Değişiklikleri kaydet"}
+          </button>
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Genel">
+          <div className="grid gap-3">
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Platform adı</span>
+              <input
+                value={siteName}
+                onChange={(e) => setSiteName(e.target.value)}
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Destek e-postası</span>
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Saat dilimi</span>
+              <select
+                defaultValue="Europe/Istanbul"
+                aria-label="Saat dilimi"
+                className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              >
+                <option>Europe/Istanbul</option>
+                <option>Europe/Berlin</option>
+                <option>UTC</option>
+              </select>
+            </label>
+          </div>
+        </Panel>
+
+        <Panel title="Kayıt ve güvenlik">
+          <ul className="grid gap-3">
+            {[
+              { label: "Yeni kayıtlar açık", hint: "Kapalıyken yalnızca davetle kayıt", value: signup, set: setSignup },
+              { label: "E-posta doğrulama zorunlu", hint: "Doğrulanmamış hesaplar kısıtlı", value: verify, set: setVerify },
+              { label: "18+ yaş kontrolü", hint: "Belirli odalar için yaş doğrulaması", value: ageCheck, set: setAgeCheck },
+              { label: "Yönetici iki adımlı giriş", hint: "Panel erişiminde ek doğrulama", value: twoFactor, set: setTwoFactor },
+            ].map((row) => (
+              <li key={row.label} className="flex items-start gap-3">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-medium">{row.label}</p>
+                  <p className="text-[11px] text-mist">{row.hint}</p>
+                </div>
+                <div className="ml-auto">
+                  <Toggle checked={row.value} onChange={row.set} label={row.label} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Moderasyon">
+          <div className="grid gap-3">
+            <div className="flex items-start gap-3">
+              <div>
+                <p className="text-[12.5px] font-medium">Otomatik içerik filtresi</p>
+                <p className="text-[11px] text-mist">Mesaj ve yayınlarda otomatik tarama</p>
+              </div>
+              <div className="ml-auto">
+                <Toggle checked={autoFilter} onChange={setAutoFilter} label="Otomatik içerik filtresi" />
+              </div>
+            </div>
+            <label className="grid gap-1.5">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Otomatik gizleme eşiği</span>
+              <select
+                defaultValue="Yüksek"
+                aria-label="Otomatik gizleme eşiği"
+                className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+              >
+                <option>Düşük</option>
+                <option>Orta</option>
+                <option>Yüksek</option>
+              </select>
+            </label>
+            <p className="rounded-xl border border-white/8 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-mist">
+              Eşik yükseldikçe daha az içerik otomatik gizlenir; kuyruk yöneticiye
+              daha fazla rapor bırakır.
+            </p>
+          </div>
+        </Panel>
+
+        <Panel title="Entegrasyonlar">
+          <ul className="grid gap-2.5">
+            {[
+              { icon: <Server size={14} />, name: "Cloudflare Workers API", value: "bağlı", ok: true },
+              { icon: <Globe size={14} />, name: "Neon veritabanı", value: "bağlı", ok: true },
+              { icon: <Smartphone size={14} />, name: "FCM / APNs", value: "bağlı", ok: true },
+              { icon: <ShieldAlert size={14} />, name: "Agora / RealtimeKit", value: "anahtar bekliyor", ok: false },
+              { icon: <Wallet size={14} />, name: "Ödeme sağlayıcı", value: "test modu", ok: false },
+            ].map((i) => (
+              <li key={i.name} className="flex items-center gap-2.5 border-b border-white/6 pb-2.5 text-[12px]">
+                <span className="text-mist">{i.icon}</span>
+                <span className="text-paper/80">{i.name}</span>
+                <Badge tone={i.ok ? "green" : "amber"} dot>
+                  {i.value}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+
+      <Panel title="Veri ve yasal" sub="Hesap silme ve veri talepleri">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            ["Silme talebi", "3 bekliyor"],
+            ["Veri dışa aktarma", "1 bekliyor"],
+            ["Saklama politikası", "90 gün"],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-xl border border-white/8 bg-white/[0.02] p-3">
+              <p className="font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">{k}</p>
+              <p className="mt-1 text-[13px] font-semibold">{v}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] text-mist">
+          Silme talepleri 30 gün içinde tamamlanır; yedekler 90 gün içinde temizlenir.
+          Bu süreler Gizlilik Politikası ile aynıdır.
+        </p>
+      </Panel>
+    </div>
+  );
+}

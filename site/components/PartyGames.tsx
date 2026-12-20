@@ -9,6 +9,16 @@ const WHEEL =
 export default function PartyGames() {
   const root = useGsapScope<HTMLElement>(({ gsap, mm }) => {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.to("[data-wheel]", {
+        rotate: 720,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "[data-games-grid]",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 0.5,
+        },
+      });
       gsap.fromTo(
         "[data-game]",
         { y: 90, rotate: (i: number) => [-3, 2.5, -2][i] ?? 0, opacity: 0 },
@@ -115,7 +125,8 @@ export default function PartyGames() {
             <div className="relative mt-7 flex h-[170px] items-center gap-4 rounded-[22px] border border-ink/10 bg-paper-2/60 p-4">
               <div className="relative h-[118px] w-[118px] shrink-0">
                 <span
-                  className="block h-full w-full rounded-full border-[5px] border-white shadow-[0_14px_30px_-10px_rgba(6,14,24,0.4)]"
+                  data-wheel
+                  className="block h-full w-full rounded-full border-[5px] border-white shadow-[0_14px_30px_-10px_rgba(6,14,24,0.4)] will-change-transform"
                   style={{ background: WHEEL }}
                 />
                 <span className="absolute top-1/2 left-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-[10px] font-bold text-paper">

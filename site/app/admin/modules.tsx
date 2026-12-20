@@ -1,0 +1,803 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  ArrowUpRight,
+  MessageSquare,
+  Radio,
+  ShieldAlert,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import {
+  MEMBERS,
+  REPORTS,
+  ROOMS,
+  SERIES,
+  type Member,
+  type ModuleKey,
+  type Severity,
+} from "./data";
+import {
+  AreaChart,
+  Badge,
+  Bars,
+  Chip,
+  Kpi,
+  MiniAction,
+  Panel,
+  SectionHead,
+  cx,
+  tableCx,
+  tdCx,
+  thCx,
+} from "./ui";
+
+const nf = (n: number) => n.toLocaleString("tr-TR");
+
+const severityTone: Record<Severity, "red" | "amber" | "neutral"> = {
+  high: "red",
+  medium: "amber",
+  low: "neutral",
+};
+
+/* ------------------------------- Overview ------------------------------ */
+
+const LIVE = [
+  { icon: <UserPlus size={13} />, text: "@ada yeni hesap oluşturdu", time: "şimdi", tone: "text-cyan" },
+  { icon: <Wallet size={13} />, text: "@busey 120 ₺ hediye gönderdi", time: "1 dk", tone: "text-lime" },
+  { icon: <ShieldAlert size={13} />, text: "Yeni rapor: nefret söylemi", time: "4 dk", tone: "text-[#ff9a9a]" },
+  { icon: <Radio size={13} />, text: "Gece Frekansı 250 dinleyiciye ulaştı", time: "6 dk", tone: "text-cyan" },
+  { icon: <MessageSquare size={13} />, text: "Otomatik moderasyon 3 mesajı gizledi", time: "9 dk", tone: "text-amber-200" },
+  { icon: <Users size={13} />, text: "@tuna @deniz'i takip etti", time: "12 dk", tone: "text-cyan" },
+];
+
+const HEALTH = [
+  { name: "API (workers)", value: "99,98%", status: "ok" },
+  { name: "WebSocket hub", value: "1.240 bağlantı", status: "ok" },
+  { name: "Veritabanı (Neon)", value: "18 ms", status: "ok" },
+  { name: "Medya (R2)", value: "99,95%", status: "ok" },
+  { name: "Ödeme sağlayıcı", value: "1 başarısız", status: "warn" },
+];
+
+export function Overview({ go }: { go: (key: ModuleKey) => void }) {
+  const [range, setRange] = useState<"7g" | "14g" | "30g">("30g");
+  const data = useMemo(() => {
+    if (range === "7g") return SERIES.dau.slice(-7);
+    if (range === "14g") return SERIES.dau.slice(-14);
+    return SERIES.dau;
+  }, [range]);
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Genel Bakış"
+        sub="Bugünün trafiği, topluluk sağlığı ve bekleyen işler tek ekranda."
+        action={
+          <div className="flex gap-1.5">
+            {(["7g", "14g", "30g"] as const).map((r) => (
+              <Chip key={r} active={range === r} onClick={() => setRange(r)}>
+                {r}
+              </Chip>
+            ))}
+          </div>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <Kpi label="Günlük aktif" value={nf(11240)} delta={4.2} hint="Dün: 10.789" icon={<Users size={15} />} />
+        <Kpi label="Yeni kayıt" value={nf(574)} delta={3.1} hint="Son 24 saat" icon={<UserPlus size={15} />} />
+        <Kpi label="Aktif oda" value="5" delta={0} hint="645 dinleyici" icon={<Radio size={15} />} />
+        <Kpi label="Mesaj / dk" value={nf(1240)} delta={7.8} hint="Zirve: 21:00" icon={<MessageSquare size={15} />} />
+        <Kpi label="Açık rapor" value="4" delta={-2} hint="2 yüksek öncelikli" icon={<ShieldAlert size={15} />} />
+        <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} hint="142 işlem" icon={<Wallet size={15} />} />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
+        <Panel
+          title="Günlük aktif kullanıcı"
+          sub={`Son ${range.replace("g", " gün")} · tekil kullanıcı`}
+          action={<Badge tone="cyan" dot>canlı</Badge>}
+        >
+          <AreaChart data={data} id="dau" />
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-white/8 pt-3">
+            {[
+              { k: "Ortalama oturum", v: "14 dk 20 sn" },
+              { k: "Yeni / geri dönen", v: "38% / 62%" },
+              { k: "iOS payı", v: "19%" },
+            ].map((s) => (
+              <div key={s.k}>
+                <p className="font-mono text-[9px] tracking-[0.12em] text-mist uppercase">{s.k}</p>
+                <p className="mt-1 text-[14px] font-semibold">{s.v}</p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <div className="grid gap-4">
+          <Panel title="Canlı aktivite" action={<Badge tone="green" dot>akış</Badge>}>
+            <ul className="grid gap-2.5">
+              {LIVE.map((item) => (
+                <li key={item.text} className="flex items-start gap-2.5 text-[12px]">
+                  <span className={cx("mt-0.5 shrink-0", item.tone)}>{item.icon}</span>
+                  <span className="min-w-0 text-paper/80">{item.text}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[9.5px] text-mist">{item.time}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          <Panel title="Sistem durumu">
+            <ul className="grid gap-2">
+              {HEALTH.map((h) => (
+                <li key={h.name} className="flex items-center gap-2 text-[12px]">
+                  <i
+                    className={cx(
+                      "h-1.5 w-1.5 rounded-full",
+                      h.status === "ok" ? "bg-lime" : "bg-amber-300",
+                    )}
+                  />
+                  <span className="text-paper/75">{h.name}</span>
+                  <span className="ml-auto font-mono text-[10.5px] text-mist">{h.value}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+        <Panel title="Bekleyen işler" sub="Bugün ele alınması gerekenler">
+          <ul className="grid gap-2.5">
+            {[
+              { key: "moderation" as ModuleKey, label: "Yüksek öncelikli rapor", count: "2", tone: "text-[#ff9a9a]" },
+              { key: "users" as ModuleKey, label: "Doğrulama bekleyen hesap", count: "2", tone: "text-cyan" },
+              { key: "wallet" as ModuleKey, label: "Bekleyen ödeme", count: "1", tone: "text-amber-200" },
+            ].map((t) => (
+              <li key={t.label}>
+                <button
+                  type="button"
+                  onClick={() => go(t.key)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2.5 text-left transition-colors hover:border-white/20"
+                >
+                  <span className={cx("font-display text-[20px] font-semibold", t.tone)}>{t.count}</span>
+                  <span className="text-[12.5px] text-paper/80">{t.label}</span>
+                  <ArrowUpRight size={14} className="ml-auto text-mist" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel title="En kalabalık odalar" action={<MiniAction onClick={() => go("rooms")}>Tümü</MiniAction>}>
+          <div className="overflow-x-auto">
+            <table className={tableCx}>
+              <thead>
+                <tr>
+                  <th className={thCx}>Oda</th>
+                  <th className={thCx}>Kategori</th>
+                  <th className={thCx}>Dinleyici</th>
+                  <th className={thCx}>Süre</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ROOMS.slice(0, 4).map((r) => (
+                  <tr key={r.id}>
+                    <td className={tdCx}>
+                      <b className="font-semibold">{r.name}</b>
+                      <span className="ml-1.5 font-mono text-[10px] text-mist">{r.host}</span>
+                    </td>
+                    <td className={tdCx}>{r.category}</td>
+                    <td className={cx(tdCx, "font-mono")}>{r.listeners}</td>
+                    <td className={cx(tdCx, "font-mono text-mist whitespace-nowrap")}>{r.duration}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- Analytics ----------------------------- */
+
+export function Analytics() {
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Analitik" sub="Büyüme, elde tutma ve ülke dağılımı." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <Kpi label="Aylık aktif" value={nf(48210)} delta={6.7} />
+        <Kpi label="Ortalama oturum" value="14:20" delta={2.4} />
+        <Kpi label="1. gün elde tutma" value="64%" delta={1.8} />
+        <Kpi label="7. gün elde tutma" value="34%" delta={-0.6} />
+        <Kpi label="Bırakma oranı" value="3,2%" delta={-0.4} />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Panel title="Günlük mesaj hacmi" sub="Son 30 gün">
+          <AreaChart data={SERIES.messages} id="msg" format={nf} />
+        </Panel>
+        <Panel title="Cihaz dağılımı" sub="Son 30 gün">
+          <div className="mt-2">
+            <Bars
+              items={[
+                { label: "Android", value: 72 },
+                { label: "iOS", value: 19 },
+                { label: "Web", value: 9 },
+              ]}
+              suffix="%"
+            />
+          </div>
+          <div className="mt-5 border-t border-white/8 pt-4">
+            <p className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Dönüşüm hunisi</p>
+            <div className="mt-3 grid gap-2.5">
+              {[
+                { step: "Kayıt ekranı", value: 100 },
+                { step: "E-posta doğrulama", value: 78 },
+                { step: "İlgi alanları", value: 61 },
+                { step: "İlk mesaj", value: 44 },
+                { step: "İlk oda katılımı", value: 29 },
+              ].map((f) => (
+                <div key={f.step} className="flex items-center gap-2">
+                  <span className="w-[132px] shrink-0 text-[11.5px] text-paper/75">{f.step}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/6">
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-r from-cyan to-sky"
+                      style={{ width: `${f.value}%` }}
+                    />
+                  </span>
+                  <span className="w-8 text-right font-mono text-[10px] text-mist">{f.value}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <Panel title="Elde tutma kohortları" sub="Kayıt gününe göre, sonraki günlerde geri dönen kullanıcı yüzdesi">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-center">
+              <thead>
+                <tr>
+                  <th className={cx(thCx, "text-left")}>Kohort</th>
+                  {["G0", "G1", "G2", "G3", "G4", "G5", "G6"].map((d) => (
+                    <th key={d} className={thCx}>{d}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { cohort: "13 Ara", values: [100, 62, 48, 41, 36, 33, 31] },
+                  { cohort: "14 Ara", values: [100, 64, 51, 43, 38, 34, 0] },
+                  { cohort: "15 Ara", values: [100, 61, 47, 42, 37, 0, 0] },
+                  { cohort: "16 Ara", values: [100, 66, 53, 45, 0, 0, 0] },
+                  { cohort: "17 Ara", values: [100, 63, 49, 0, 0, 0, 0] },
+                  { cohort: "18 Ara", values: [100, 67, 0, 0, 0, 0, 0] },
+                  { cohort: "19 Ara", values: [100, 0, 0, 0, 0, 0, 0] },
+                ].map((row) => (
+                  <tr key={row.cohort}>
+                    <td className={cx(tdCx, "text-left font-mono text-[11px] text-mist")}>{row.cohort}</td>
+                    {row.values.map((v, i) => (
+                      <td key={i} className="px-1 py-1">
+                        {v ? (
+                          <span
+                            className="flex h-8 items-center justify-center rounded-md font-mono text-[10.5px] text-paper/90"
+                            style={{ background: `rgba(31,211,242,${0.06 + (v / 100) * 0.62})` }}
+                          >
+                            {v}
+                          </span>
+                        ) : (
+                          <span className="flex h-8 items-center justify-center text-mist/25">·</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+
+        <Panel title="Ülkeler" sub="Aylık aktif kullanıcı payı">
+          <Bars
+            items={[
+              { label: "Türkiye · 29.460", value: 61 },
+              { label: "Almanya · 6.760", value: 14 },
+              { label: "Hollanda · 4.340", value: 9 },
+              { label: "Azerbaycan · 3.380", value: 7 },
+              { label: "Diğer · 4.340", value: 9 },
+            ]}
+            suffix="%"
+          />
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------- Users -------------------------------- */
+
+const statusMeta: Record<Member["status"], { label: string; tone: "green" | "red" | "amber" }> = {
+  active: { label: "Aktif", tone: "green" },
+  suspended: { label: "Askıda", tone: "red" },
+  pending: { label: "Beklemede", tone: "amber" },
+};
+
+export function UsersPanel() {
+  const [list, setList] = useState<Member[]>(MEMBERS);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | Member["status"]>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+
+  const rows = list.filter((m) => {
+    const q = query.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      m.name.toLowerCase().includes(q) ||
+      m.handle.toLowerCase().includes(q) ||
+      m.email.toLowerCase().includes(q);
+    const matchF = filter === "all" || m.status === filter;
+    return matchQ && matchF;
+  });
+
+  const member = list.find((m) => m.id === selected) ?? null;
+
+  const update = (id: string, patch: Partial<Member>) =>
+    setList((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Kullanıcılar"
+        sub={`${list.length} kayıt · ${list.filter((m) => m.status === "active").length} aktif`}
+        action={<Badge tone="cyan">{rows.length} sonuç</Badge>}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+          <SearchIcon />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ad, kullanıcı adı veya e-posta ara"
+            aria-label="Kullanıcı ara"
+            className="w-full bg-transparent text-[13px] outline-none placeholder:text-mist/60"
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "Tümü"],
+              ["active", "Aktif"],
+              ["suspended", "Askıda"],
+              ["pending", "Beklemede"],
+            ] as const
+          ).map(([key, label]) => (
+            <Chip key={key} active={filter === key} onClick={() => setFilter(key)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <Panel flush>
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>Kullanıcı</th>
+                <th className={thCx}>Durum</th>
+                <th className={thCx}>Rol</th>
+                <th className={thCx}>Cihaz</th>
+                <th className={thCx}>Ülke</th>
+                <th className={thCx}>Kayıt</th>
+                <th className={thCx}>Son görülme</th>
+                <th className={thCx}>Rapor</th>
+                <th className={thCx} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m.id} className="transition-colors hover:bg-white/[0.03]">
+                  <td className={tdCx}>
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#1b3a63] to-[#0a1728] text-[11px] font-bold text-cyan">
+                        {m.name.slice(0, 1)}
+                      </span>
+                      <div className="min-w-0 leading-tight">
+                        <b className="block truncate text-[12.5px] font-semibold">{m.name}</b>
+                        <span className="font-mono text-[10px] text-mist">@{m.handle}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className={tdCx}>
+                    <Badge tone={statusMeta[m.status].tone} dot>
+                      {statusMeta[m.status].label}
+                    </Badge>
+                  </td>
+                  <td className={cx(tdCx, "capitalize text-mist")}>{m.role}</td>
+                  <td className={cx(tdCx, "text-mist")}>{m.device}</td>
+                  <td className={cx(tdCx, "font-mono text-mist")}>{m.country}</td>
+                  <td className={cx(tdCx, "font-mono text-[11px] text-mist")}>{m.joined}</td>
+                  <td className={cx(tdCx, "text-[11.5px] text-mist")}>{m.lastSeen}</td>
+                  <td className={tdCx}>
+                    <span
+                      className={cx(
+                        "font-mono text-[11.5px]",
+                        m.reports > 0 ? "text-[#ff9a9a]" : "text-mist",
+                      )}
+                    >
+                      {m.reports}
+                    </span>
+                  </td>
+                  <td className={tdCx}>
+                    <MiniAction
+                      onClick={() => {
+                        setSelected(m.id);
+                        setNote(m.note ?? "");
+                      }}
+                    >
+                      Aç
+                    </MiniAction>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-3 py-10 text-center text-[12.5px] text-mist">
+                    Bu filtreye uyan kullanıcı yok.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      {member && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <button
+            type="button"
+            aria-label="Paneli kapat"
+            onClick={() => setSelected(null)}
+            className="absolute inset-0 bg-black/55"
+          />
+          <aside className="relative z-10 h-full w-full max-w-[420px] overflow-y-auto border-l border-white/10 bg-[#081221] p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#1b3a63] to-[#0a1728] text-[14px] font-bold text-cyan">
+                  {member.name.slice(0, 1)}
+                </span>
+                <div>
+                  <h2 className="font-display text-[17px] font-semibold">{member.name}</h2>
+                  <p className="font-mono text-[10.5px] text-mist">@{member.handle} · {member.id}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Kapat"
+                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-mist"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              <Badge tone={statusMeta[member.status].tone} dot>
+                {statusMeta[member.status].label}
+              </Badge>
+              <Badge tone="neutral">{member.role}</Badge>
+              <Badge tone="neutral">{member.device}</Badge>
+            </div>
+
+            <dl className="mt-5 grid grid-cols-3 gap-2">
+              {[
+                ["Gönderi", String(member.posts)],
+                ["Oda", String(member.rooms)],
+                ["Rapor", String(member.reports)],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-white/8 bg-white/[0.03] p-2.5 text-center">
+                  <dd className="font-display text-[18px] font-semibold">{v}</dd>
+                  <dt className="font-mono text-[9px] tracking-[0.1em] text-mist uppercase">{k}</dt>
+                </div>
+              ))}
+            </dl>
+
+            <dl className="mt-5 grid gap-2.5 text-[12.5px]">
+              {[
+                ["E-posta", member.email],
+                ["Ülke", member.country],
+                ["Kayıt", member.joined],
+                ["Son görülme", member.lastSeen],
+              ].map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-3 border-b border-white/6 pb-2">
+                  <dt className="text-mist">{k}</dt>
+                  <dd className="truncate text-right text-paper/85">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-5">
+              <label className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase" htmlFor="note">
+                Yönetici notu
+              </label>
+              <textarea
+                id="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={3}
+                placeholder="Bu hesap hakkında not ekle"
+                className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12.5px] outline-none placeholder:text-mist/50 focus:border-cyan/40"
+              />
+              <button
+                type="button"
+                onClick={() => update(member.id, { note })}
+                className="mt-2 rounded-lg border border-cyan/25 bg-cyan/10 px-3 py-1.5 text-[11.5px] font-semibold text-cyan"
+              >
+                Notu kaydet
+              </button>
+            </div>
+
+            <div className="mt-6 grid gap-2 border-t border-white/8 pt-4">
+              <p className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">İşlemler</p>
+              <MiniAction tone="good" onClick={() => update(member.id, { status: "active" })}>
+                E-postayı doğrula / hesabı aktifleştir
+              </MiniAction>
+              <MiniAction tone="danger" onClick={() => update(member.id, { status: "suspended" })}>
+                Hesabı askıya al
+              </MiniAction>
+              <MiniAction
+                onClick={() =>
+                  update(member.id, {
+                    role: member.role === "member" ? "moderator" : "member",
+                  })
+                }
+              >
+                Rolü {member.role === "member" ? "moderatör yap" : "üyeye çevir"}
+              </MiniAction>
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-mist" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+/* ------------------------------ Moderation ----------------------------- */
+
+export function Moderation() {
+  const [items, setItems] = useState(REPORTS);
+  const [sev, setSev] = useState<"all" | Severity>("all");
+
+  const rows = items.filter((r) => sev === "all" || r.severity === sev);
+  const open = items.filter((r) => r.status !== "resolved").length;
+
+  const setStatus = (id: string, status: ReportStatus) =>
+    setItems((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Moderasyon"
+        sub="Rapor kuyruğu. Yüksek öncelikli içerikler önce gösterilir."
+        action={<Badge tone={open > 0 ? "red" : "green"} dot>{open} açık rapor</Badge>}
+      />
+
+      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <div className="grid gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["all", "Tümü"],
+                ["high", "Yüksek"],
+                ["medium", "Orta"],
+                ["low", "Düşük"],
+              ] as const
+            ).map(([k, label]) => (
+              <Chip key={k} active={sev === k} onClick={() => setSev(k)}>
+                {label}
+              </Chip>
+            ))}
+          </div>
+
+          {rows.map((r) => (
+            <article
+              key={r.id}
+              className={cx(
+                "rounded-2xl border bg-[#0a1524]/80 p-4",
+                r.status === "resolved" ? "border-white/6 opacity-60" : "border-white/8",
+              )}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={severityTone[r.severity]} dot>
+                  {r.severity === "high" ? "yüksek" : r.severity === "medium" ? "orta" : "düşük"}
+                </Badge>
+                <Badge tone="neutral">{r.type}</Badge>
+                <span className="font-mono text-[10.5px] text-mist">{r.id}</span>
+                <span className="ml-auto font-mono text-[10px] text-mist">{r.time}</span>
+              </div>
+
+              <h3 className="mt-3 text-[13.5px] font-semibold text-paper">
+                {r.target} · {r.reason}
+              </h3>
+              <p className="mt-1.5 rounded-xl border border-white/6 bg-black/20 px-3 py-2 text-[12.5px] leading-relaxed text-paper/70">
+                {r.excerpt}
+              </p>
+              <p className="mt-2 font-mono text-[10px] text-mist">
+                Bildiren: {r.reporter} · Durum:{" "}
+                {r.status === "resolved" ? "çözüldü" : r.status === "reviewing" ? "inceleniyor" : "açık"}
+              </p>
+
+              {r.status !== "resolved" && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <MiniAction tone="good" onClick={() => setStatus(r.id, "resolved")}>
+                    İçeriği kaldır
+                  </MiniAction>
+                  <MiniAction onClick={() => setStatus(r.id, "reviewing")}>İncelemeye al</MiniAction>
+                  <MiniAction onClick={() => setStatus(r.id, "resolved")}>Raporu kapat</MiniAction>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+
+        <div className="grid content-start gap-4">
+          <Panel title="Kuyruk özeti">
+            <div className="grid gap-3">
+              {[
+                ["Mesaj", items.filter((r) => r.type === "Mesaj").length],
+                ["Oda", items.filter((r) => r.type === "Oda").length],
+                ["Gönderi", items.filter((r) => r.type === "Gönderi").length],
+                ["Profil", items.filter((r) => r.type === "Profil").length],
+                ["Yayın", items.filter((r) => r.type === "Yayın").length],
+              ].map(([label, count]) => (
+                <div key={String(label)} className="flex items-center justify-between text-[12px]">
+                  <span className="text-paper/75">{label}</span>
+                  <span className="font-mono text-[11px] text-mist">{count}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Yanıt süresi">
+            <div className="flex items-end gap-2">
+              <b className="font-display text-[30px] leading-none font-semibold">18 dk</b>
+              <span className="mb-1 font-mono text-[10.5px] text-lime">hedefin altında</span>
+            </div>
+            <p className="mt-2 text-[11.5px] text-mist">Yüksek öncelikli raporlarda ortalama ilk yanıt süresi.</p>
+            <div className="mt-4 grid gap-2 border-t border-white/8 pt-3 text-[11.5px]">
+              <div className="flex justify-between"><span className="text-mist">Hedef</span><span>30 dk</span></div>
+              <div className="flex justify-between"><span className="text-mist">Bugün kapatılan</span><span>12</span></div>
+              <div className="flex justify-between"><span className="text-mist">Otomatik gizlenen</span><span>3</span></div>
+            </div>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type ReportStatus = "open" | "reviewing" | "resolved";
+
+/* -------------------------------- Rooms -------------------------------- */
+
+export function Rooms() {
+  const [list, setList] = useState(ROOMS);
+  const live = list.filter((r) => r.status === "live");
+  const listeners = live.reduce((sum, r) => sum + r.listeners, 0);
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead title="Odalar & Yayın" sub="Canlı odalar, katılımcı sayıları ve moderasyon durumu." />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Kpi label="Canlı oda" value={String(live.length)} hint={`${list.filter((r) => r.status === "locked").length} kilitli`} icon={<Radio size={15} />} />
+        <Kpi label="Toplam dinleyici" value={nf(listeners)} delta={9.1} icon={<Users size={15} />} />
+        <Kpi label="Raporlu oda" value={String(list.filter((r) => r.reports > 0).length)} hint="İnceleme gerekiyor" icon={<ShieldAlert size={15} />} />
+      </div>
+
+      <Panel flush>
+        <div className="overflow-x-auto">
+          <table className={tableCx}>
+            <thead>
+              <tr>
+                <th className={thCx}>Oda</th>
+                <th className={thCx}>Kategori</th>
+                <th className={thCx}>Dinleyici</th>
+                <th className={thCx}>Konuşmacı</th>
+                <th className={thCx}>Süre</th>
+                <th className={thCx}>Rapor</th>
+                <th className={thCx}>Durum</th>
+                <th className={thCx} />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((r) => (
+                <tr key={r.id} className="transition-colors hover:bg-white/[0.03]">
+                  <td className={tdCx}>
+                    <b className="font-semibold">{r.name}</b>
+                    <span className="ml-1.5 font-mono text-[10px] text-mist">{r.host}</span>
+                  </td>
+                  <td className={cx(tdCx, "text-mist")}>{r.category}</td>
+                  <td className={cx(tdCx, "font-mono")}>{r.listeners}</td>
+                  <td className={cx(tdCx, "font-mono")}>{r.speakers}</td>
+                  <td className={cx(tdCx, "font-mono text-mist whitespace-nowrap")}>{r.duration}</td>
+                  <td className={tdCx}>
+                    <span className={cx("font-mono text-[11.5px]", r.reports ? "text-[#ff9a9a]" : "text-mist")}>
+                      {r.reports}
+                    </span>
+                  </td>
+                  <td className={tdCx}>
+                    <Badge tone={r.status === "live" ? "green" : r.status === "locked" ? "red" : "neutral"} dot>
+                      {r.status === "live" ? "canlı" : r.status === "locked" ? "kilitli" : "boş"}
+                    </Badge>
+                  </td>
+                  <td className={tdCx}>
+                    <MiniAction
+                      tone={r.status === "locked" ? "good" : "danger"}
+                      onClick={() =>
+                        setList((prev) =>
+                          prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, status: x.status === "locked" ? "live" : "locked" }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      {r.status === "locked" ? "Kilidi aç" : "Kilitle"}
+                    </MiniAction>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Kategori dağılımı">
+          <Bars
+            items={[
+              { label: "Sohbet", value: 2 },
+              { label: "Müzik", value: 2 },
+              { label: "Oyun", value: 2 },
+              { label: "Yayın", value: 1 },
+            ]}
+          />
+        </Panel>
+        <Panel title="Oda sağlığı" sub="Son 24 saat">
+          <div className="grid gap-3 text-[12px]">
+            {[
+              ["Ortalama dinleme süresi", "23 dk"],
+              ["Oda açma → ilk katılımcı", "1 dk 42 sn"],
+              ["Teknik hata bildirimi", "4"],
+              ["Kapatılan oda", "2"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between border-b border-white/6 pb-2">
+                <span className="text-mist">{k}</span>
+                <span className="font-semibold text-paper/90">{v}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+export * from "./modules2";

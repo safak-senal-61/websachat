@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Sans } from 'next/font/google';
 import SmoothScroll from '../components/SmoothScroll';
+import ScrollProgress from '../components/ScrollProgress';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: 'Websachat · Connect. Chat. Have Fun.',
   description:
-    'Websachat; sosyal keşif, mesajlaşma, sesli odalar, görüntülü sohbet ve parti oyunlarını bir arada sunan sosyal platform. Yeni insanlarla tanış, arkadaşlarınla bağ kur.',
+    'Websachat ile yeni insanlarla tanış, mesajlaş, sesli odalara katıl, görüntülü konuş ve parti oyunları oyna. Android için ücretsiz.',
   keywords: [
     'Websachat',
     'sesli odalar',
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           İçeriğe geç
         </a>
         <SmoothScroll />
+        <ScrollProgress />
         {children}
         <script
           type="application/ld+json"

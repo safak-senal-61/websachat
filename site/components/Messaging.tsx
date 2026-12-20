@@ -100,15 +100,14 @@ export default function Messaging() {
         <div>
           <span className="kicker text-cyan">04 — Mesajlaşma</span>
           <span className="mt-3 block font-mono text-[10.5px] tracking-[0.18em] text-mist uppercase">
-            Conversations Made Better.
+            Type. Record. Reply.
           </span>
           <h2 id="mesajlasma-title" className="h2 mt-4 max-w-[12ch]">
-            Sohbetler daha güzel.
+            Yaz, kaydet, yanıtla.
           </h2>
           <p className="lead mt-6 max-w-[30rem] text-mist">
-            Mesajlar, telefonun için tasarlanmış akıcı bir arayüzde.
-            Baloncuklar, alıntılı yanıtlar ve sesli mesajlar konuşmayı doğal
-            tutar.
+            Metin yaz, sesli mesaj kaydet, fotoğraf gönder ve bir mesajı
+            alıntılayarak yanıtla. Konuşma tek ekranda, sırayla ilerler.
           </p>
 
           <ul className="mt-10 grid gap-5">
