@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.websachat.websachat",
+      "sha256_cert_fingerprints": [
+        "21:D4:02:B7:8E:3D:4C:56:28:FB:BF:32:BD:86:8C:43:94:E3:CB:3F:07:5D:06:CA:8C:79:B7:3C:44:86:45:50"
+      ]
+    }
+  }
+]
