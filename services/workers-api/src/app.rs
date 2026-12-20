@@ -128,6 +128,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                 auth: &auth,
                 media: media.as_ref(),
                 authorization,
+                message_key: &config.message_key,
             };
             dispatch(route, &ctx, &url, content_type.as_deref(), &body).await
         }

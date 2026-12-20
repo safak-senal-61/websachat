@@ -34,6 +34,8 @@ pub struct Ctx<'a> {
     pub auth: &'a SupabaseAuth,
     pub media: Option<&'a Media>,
     pub authorization: Option<String>,
+    /// Sunucu tarafı mesaj şifreleme anahtarı; boşsa şifreleme devre dışı.
+    pub message_key: &'a str,
 }
 
 pub struct Reply {
@@ -348,11 +350,15 @@ async fn load_conversation(
                where cm2.conversation_id = cm.conversation_id and cm2.user_id <> $1::uuid limit 1) as name,
              cm.last_read_at,
              (select count(*) from messages m2 where m2.conversation_id = cm.conversation_id and m2.sender_id <> $1::uuid and m2.created_at > cm.last_read_at)::bigint as unread_count,
-             coalesce((select json_agg(json_build_object('id', m.id, 'sender_id', m.sender_id, 'text', m.body) order by m.created_at asc)
+             coalesce((select json_agg(json_build_object('id', m.id, 'sender_id', m.sender_id, 'text', chat_decrypt(m.body, $3::text)) order by m.created_at asc)
                from messages m where m.conversation_id = cm.conversation_id), '[]'::json)::text as messages_json
            from conversation_members cm
            where cm.conversation_id = $2::uuid and cm.user_id = $1::uuid"#,
-        &[Param::from(user_id), Param::from(conversation_id)],
+        &[
+            Param::from(user_id),
+            Param::from(conversation_id),
+            Param::from(ctx.message_key),
+        ],
     ).await.map_err(db_internal)?.ok_or(ApiError::NotFound("Sohbet bulunamadı."))?;
     Ok(ConversationDto {
         id: conversation_id,
@@ -412,9 +418,16 @@ pub async fn send_message(
     if !member {
         return Err(ApiError::NotFound("Sohbet bulunamadı."));
     }
+    // Gövde veritabanı fonksiyonunda şifrelenir; regex taraması şifrelemeden
+    // önce düz metin üzerinde yapılır ve uyarı kaydı üretir.
     let row = ctx.db.query_one(
-        "insert into messages (conversation_id, sender_id, body) values ($1::uuid, $2::uuid, $3::text) returning id, body",
-        &[Param::from(conversation_id), Param::from(user_id), Param::from(text)],
+        "select id, body from chat_send_message($1::uuid, $2::uuid, $3::text, $4::text)",
+        &[
+            Param::from(conversation_id),
+            Param::from(user_id),
+            Param::from(text),
+            Param::from(ctx.message_key),
+        ],
     ).await.map_err(db_internal)?;
     Reply::json(
         201,

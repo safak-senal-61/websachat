@@ -14,6 +14,9 @@ pub struct Config {
     pub jwt_issuer: String,
     pub jwt_audience: String,
     pub cors_origins: Vec<String>,
+    /// Mesaj gövdelerini şifrelemek için kullanılan anahtar. Boşsa mesajlar düz
+    /// metin olarak saklanır; böylece anahtar eklenmeden önceki davranış korunur.
+    pub message_key: String,
 }
 
 /// Reads a binding that may be a secret or a plain var. Empty counts as unset.
@@ -48,6 +51,7 @@ impl Config {
             jwt_issuer,
             jwt_audience,
             cors_origins: cors::parse_allowed_origins(&cors_raw),
+            message_key: read(env, "MESSAGE_ENCRYPTION_KEY").unwrap_or_default(),
         })
     }
 }
