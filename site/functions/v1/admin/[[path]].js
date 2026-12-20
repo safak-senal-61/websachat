@@ -1,4 +1,5 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
+import { safeLive } from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -59,14 +60,20 @@ async function bootstrap(env, email) {
     series.messages.push(Number(d.messages) || 0);
   });
 
+  // Neon + Supabase bağlıysa gerçek veri kullanılır; değilse D1 kayıtları kalır.
+  const live = await safeLive(env);
+  const real = live.data;
+
   return {
-    members: members.map(strip),
-    reports: reports.map(withTime),
-    rooms: rooms.map(strip),
-    transactions: transactions.map((t) => ({ ...strip(t), date: stamp(t._created) })),
+    members: real ? real.members : members.map(strip),
+    reports: real ? real.reports : reports.map(withTime),
+    rooms: real ? real.rooms : rooms.map(strip),
+    transactions: real
+      ? real.transactions
+      : transactions.map((t) => ({ ...strip(t), date: stamp(t._created) })),
     flags: flags.map(strip),
     team: teamNow.map(strip),
-    notifications: notifications.map((n) => ({ ...strip(n), sent: stamp(n._created) })),
+    notifications: real ? real.notifications : notifications.map((n) => ({ ...strip(n), sent: stamp(n._created) })),
     audit: auditRows.map((a) => ({
       id: `A${a.id}`,
       actor: a.actor,
@@ -77,12 +84,16 @@ async function bootstrap(env, email) {
       severity: a.severity,
     })),
     settings,
-    series,
-    hasData: stats.length > 0,
+    series: real ? real.series : series,
+    hasData: real ? real.members.length > 0 : stats.length > 0,
+    liveSource: real ? "neon+supabase" : live.error ? "d1" : "d1",
+    liveError: live.error ?? undefined,
   };
 }
 
 async function agoraUsage(env) {
+  const live = await safeLive(env);
+  if (live.data) return { users: live.data.agora };
   const { results } = await env.DB.prepare(
     "SELECT member_id, seconds, sessions, longest, last_at, quality FROM agora_usage ORDER BY seconds DESC LIMIT 500",
   ).all();

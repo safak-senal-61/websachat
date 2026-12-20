@@ -1,0 +1,234 @@
+// Canlı veri katmanı.
+//
+// Panelin kendi D1 tablosu yalnızca panel içi kayıtları tutar. Uygulamanın
+// gerçek verisi Neon'da, kullanıcı hesapları Supabase Auth'ta durur. Bu modül
+// iki kaynağı okuyup panelin veri sözleşmesine (site/app/admin/data.ts) çevirir.
+//
+// Gerekli ortam değişkenleri (Cloudflare Pages > Settings > Variables):
+//   NEON_DATABASE_URL          Neon "Pooled connection" adresi
+//   SUPABASE_URL               https://<proje>.supabase.co
+//   SUPABASE_SERVICE_ROLE_KEY  Supabase service_role anahtarı (yalnız sunucu)
+//
+// Değişkenler tanımlı değilse null döner ve panel D1 kayıtlarıyla çalışmaya
+// devam eder; böylece dağıtım hiçbir zaman kırılmaz.
+
+
+const stamp = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString("tr-TR", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Istanbul",
+      })
+    : "—";
+
+const REPORT_TYPES = { user: "Profil", message: "Mesaj", room: "Oda", post: "Gönderi" };
+const ROOM_CATEGORIES = ["Müzik", "Sohbet", "Oyun", "Yayın"];
+
+function duration(start, end) {
+  if (!start) return "—";
+  const from = new Date(start).getTime();
+  const to = end ? new Date(end).getTime() : Date.now();
+  const minutes = Math.max(0, Math.round((to - from) / 60000));
+  if (minutes < 60) return `${minutes} dk`;
+  return `${Math.floor(minutes / 60)} sa ${minutes % 60} dk`;
+}
+
+async function supabaseUsers(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return new Map();
+  try {
+    const res = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1/admin/users?per_page=200`, {
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+    });
+    if (!res.ok) return new Map();
+    const body = await res.json();
+    const users = Array.isArray(body.users) ? body.users : [];
+    return new Map(
+      users.map((u) => [
+        u.id,
+        {
+          email: u.email ?? "",
+          confirmed: Boolean(u.email_confirmed_at),
+          lastSignIn: u.last_sign_in_at ?? null,
+          createdAt: u.created_at ?? null,
+        },
+      ]),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/** Neon + Supabase verisini panel modeline çevirir. Bağlantı yoksa null. */
+export async function liveData(env) {
+  if (!env.NEON_DATABASE_URL) return null;
+  // Dinamik içe aktarma: sürücü yüklenemezse panel D1 ile çalışmaya devam eder.
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(env.NEON_DATABASE_URL);
+
+  const [profiles, postCounts, roomRows, reportRows, giftRows, notifRows, seriesRows, callRows, authUsers] =
+    await Promise.all([
+      sql.query(
+        "select id, handle, display_name, created_at, last_seen_at from profiles order by created_at desc limit 1000",
+      ),
+      sql.query("select author_id, count(*)::int as n from posts group by 1"),
+      sql.query(
+        `select r.id, r.owner_id, r.title, r.category, r.kind, r.status, r.created_at, r.closed_at,
+                coalesce(m.c, 0)::int as members
+           from rooms r
+           left join (select room_id, count(*) as c from room_members group by 1) m on m.room_id = r.id
+          order by r.created_at desc limit 500`,
+      ),
+      sql.query(
+        `select r.id, r.reporter_id, r.target_user, r.kind, r.reason, r.details, r.created_at,
+                rp.handle as reporter, tp.handle as target
+           from reports r
+           left join profiles rp on rp.id = r.reporter_id
+           left join profiles tp on tp.id = r.target_user
+          order by r.created_at desc limit 500`,
+      ),
+      sql.query(
+        `select g.id, g.sender_id, g.recipient_id, g.gift, g.qty, g.cost, g.created_at,
+                sp.handle as sender, rp.handle as recipient
+           from gift_sends g
+           left join profiles sp on sp.id = g.sender_id
+           left join profiles rp on rp.id = g.recipient_id
+          order by g.created_at desc limit 200`,
+      ),
+      sql.query(
+        `select n.id, n.user_id, n.kind, n.body, n.created_at, n.read_at, p.handle
+           from notifications n
+           left join profiles p on p.id = n.user_id
+          order by n.created_at desc limit 200`,
+      ),
+      sql.query(
+        `select to_char(d, 'YYYY-MM-DD') as day,
+                (select count(*) from profiles p where p.created_at::date = d::date)::int as signups,
+                (select count(*) from messages m where m.created_at::date = d::date)::int as messages,
+                (select count(distinct m.sender_id) from messages m where m.created_at::date = d::date)::int as dau,
+                (select coalesce(sum(g.cost), 0) from gift_sends g where g.created_at::date = d::date)::int as revenue
+           from generate_series(current_date - interval '29 days', current_date, interval '1 day') d
+          order by 1`,
+      ),
+      sql.query(
+        `select user_id, count(*)::int as sessions, coalesce(sum(minutes), 0)::int as minutes,
+                coalesce(max(minutes), 0)::int as longest, max(started_at) as last_at
+           from call_sessions group by 1`,
+      ),
+      supabaseUsers(env),
+    ]);
+
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+  const postsBy = new Map(postCounts.map((r) => [r.author_id, r.n]));
+
+  const roomsBy = new Map();
+  for (const r of roomRows) roomsBy.set(r.owner_id, (roomsBy.get(r.owner_id) ?? 0) + 1);
+
+  const reportsAgainst = new Map();
+  for (const r of reportRows) {
+    if (r.target_user) reportsAgainst.set(r.target_user, (reportsAgainst.get(r.target_user) ?? 0) + 1);
+  }
+
+  const members = profiles.map((p) => {
+    const auth = authUsers.get(p.id);
+    return {
+      id: p.id,
+      name: p.display_name || p.handle || "İsimsiz üye",
+      handle: p.handle ? `@${p.handle}` : "",
+      email: auth?.email ?? "",
+      status: "active",
+      role: "member",
+      joined: stamp(p.created_at),
+      lastSeen: stamp(auth?.lastSignIn ?? p.last_seen_at),
+      country: "—",
+      device: "Android",
+      reports: reportsAgainst.get(p.id) ?? 0,
+      posts: postsBy.get(p.id) ?? 0,
+      rooms: roomsBy.get(p.id) ?? 0,
+    };
+  });
+
+  const reports = reportRows.map((r) => ({
+    id: r.id,
+    type: REPORT_TYPES[r.kind] ?? "Yayın",
+    target: r.target ? `@${r.target}` : String(r.target_user ?? "—").slice(0, 8),
+    reason: r.reason || "Belirtilmedi",
+    severity: r.kind === "user" ? "high" : "medium",
+    reporter: r.reporter ? `@${r.reporter}` : "silinmiş hesap",
+    time: stamp(r.created_at),
+    excerpt: r.details || r.reason || "",
+    status: "open",
+  }));
+
+  const rooms = roomRows.map((r) => {
+    const host = profileById.get(r.owner_id);
+    const open = r.status !== "closed";
+    return {
+      id: r.id,
+      name: r.title || "Başlıksız oda",
+      host: host?.handle ? `@${host.handle}` : "—",
+      category: ROOM_CATEGORIES.includes(r.category) ? r.category : r.kind === "voice" ? "Sohbet" : "Yayın",
+      listeners: r.members ?? 0,
+      speakers: Math.min(r.members ?? 0, 8),
+      duration: duration(r.created_at, r.closed_at),
+      status: open ? "live" : "idle",
+      reports: 0,
+    };
+  });
+
+  const transactions = giftRows.map((g) => ({
+    id: g.id,
+    user: g.sender ? `@${g.sender}` : "—",
+    type: "Hediye",
+    amount: (g.cost ?? 0) * (g.qty ?? 1),
+    status: "completed",
+    date: stamp(g.created_at),
+  }));
+
+  const notifications = notifRows.map((n) => ({
+    id: n.id,
+    title: n.body || n.kind || "Bildirim",
+    audience: n.handle ? `@${n.handle}` : "—",
+    sent: stamp(n.created_at),
+    opened: n.read_at ? 1 : 0,
+  }));
+
+  const series = { dau: [], signups: [], revenue: [], messages: [] };
+  for (const row of seriesRows) {
+    series.dau.push(row.dau ?? 0);
+    series.signups.push(row.signups ?? 0);
+    series.revenue.push(row.revenue ?? 0);
+    series.messages.push(row.messages ?? 0);
+  }
+
+  const agora = callRows.map((c) => {
+    const p = profileById.get(c.user_id);
+    return {
+      memberId: c.user_id,
+      name: p?.display_name ?? undefined,
+      handle: p?.handle ? `@${p.handle}` : undefined,
+      status: "active",
+      seconds: (c.minutes ?? 0) * 60,
+      sessions: c.sessions ?? 0,
+      longest: (c.longest ?? 0) * 60,
+      lastAt: stamp(c.last_at),
+      quality: "iyi",
+    };
+  });
+
+  return { members, reports, rooms, transactions, notifications, series, agora };
+}
+
+/** Canlı veri varsa döndürür; hata durumunda panelin çalışmasını engellemez. */
+export async function safeLive(env) {
+  try {
+    return { data: await liveData(env), error: null };
+  } catch (error) {
+    return { data: null, error: String(error?.message ?? error).slice(0, 120) };
+  }
+}
