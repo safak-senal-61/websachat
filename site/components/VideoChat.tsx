@@ -140,7 +140,7 @@ export default function VideoChat() {
           >
             <div className="grid gap-2.5 lg:grid-cols-[1fr_290px]">
               {/* Main call view */}
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] border border-paper/8 bg-[radial-gradient(120%_95%_at_22%_0%,#1d4f8b_0%,#0d2340_52%,#081524_100%)] sm:aspect-[16/11] lg:aspect-auto lg:min-h-[540px]">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] border border-paper/8 bg-[#0d2340] sm:aspect-[16/11] lg:aspect-auto lg:min-h-[540px]">
                 <div className="absolute inset-0 grid place-items-center">
                   <div className="flex flex-col items-center gap-3">
                     <Avatar name="Duru" tone="cyan" size={92} ring />

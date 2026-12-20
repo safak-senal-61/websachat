@@ -79,7 +79,7 @@ export default function Hero() {
                 Connect.
               </span>{" "}
               <span
-                className="hero-word text-cyan"
+                className="hero-word"
                 style={{ animationDelay: "0.13s" }}
               >
                 Chat.

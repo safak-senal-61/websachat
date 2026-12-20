@@ -632,7 +632,7 @@ h4 {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--color-cyan), var(--color-sky));
+  background: var(--color-cyan);
   box-shadow:
     0 0 0 10px rgba(31, 211, 242, 0.12),
     0 14px 40px rgba(31, 211, 242, 0.3);
@@ -659,7 +659,7 @@ h4 {
   }
 }
 .ring-err {
-  background: linear-gradient(135deg, #ff8b7a, #f0508f);
+  background: #ff8b7a;
   box-shadow:
     0 0 0 10px rgba(255, 122, 122, 0.13),
     0 12px 40px rgba(240, 80, 143, 0.28);
@@ -668,7 +668,7 @@ h4 {
   stroke: #fff;
 }
 .ring-wait {
-  background: linear-gradient(135deg, #1b3a63, #0e2036);
+  background: #1b3a63;
   box-shadow: 0 0 0 10px rgba(31, 211, 242, 0.1);
 }
 .spinner {
