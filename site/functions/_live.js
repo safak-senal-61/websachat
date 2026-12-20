@@ -37,9 +37,10 @@ function duration(start, end) {
 }
 
 async function supabaseUsers(env) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return new Map();
+  const base = (env.SUPABASE_URL || "https://ryyjcevrlossytntfajk.supabase.co").replace(/\/$/, "");
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return new Map();
   try {
-    const res = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1/admin/users?per_page=200`, {
+    const res = await fetch(`${base}/auth/v1/admin/users?per_page=200`, {
       headers: {
         apikey: env.SUPABASE_SERVICE_ROLE_KEY,
         Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
