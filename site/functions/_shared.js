@@ -48,7 +48,8 @@ export async function verifyAccess(request, env) {
     if (!aud.includes(env.ACCESS_AUD)) return null;
     if (claims.iss !== `https://${env.ACCESS_TEAM}`) return null;
     if (!claims.exp || claims.exp * 1000 < Date.now()) return null;
-    return claims.email ?? null;
+    // Kullanıcı e-postası; hizmet jetonlarında (otomasyon) common_name gelir.
+    return claims.email ?? (claims.common_name ? `service:${claims.common_name}` : null);
   } catch {
     return null;
   }
