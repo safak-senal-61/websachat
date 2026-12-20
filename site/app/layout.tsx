@@ -5,6 +5,7 @@ import ScrollProgress from '../components/ScrollProgress';
 import CookieConsent from '../components/CookieConsent';
 import Analytics from '../components/Analytics';
 import ErrorReporter from '../components/ErrorReporter';
+import GeoLanguage from '../components/GeoLanguage';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -140,6 +141,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SmoothScroll />
         <ScrollProgress />
         <ErrorReporter />
+        <GeoLanguage />
         {children}
         <CookieConsent />
         <Analytics />

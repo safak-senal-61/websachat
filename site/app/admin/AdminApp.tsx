@@ -9,6 +9,7 @@ import {
   Flag,
   Gamepad2,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquare,
   Mic,
@@ -40,7 +41,8 @@ import {
   WalletPanel,
 } from "./modules";
 import { AgoraUsagePanel } from "./modules3";
-import TwoFactorGate from "./TwoFactorGate";
+import AuthGate from "./AuthGate";
+import { logout } from "./auth";
 
 type NavItem = {
   key: ModuleKey;
@@ -250,7 +252,7 @@ export default function AdminApp() {
   };
 
   return (
-    <TwoFactorGate>
+    <AuthGate>
     <div className="min-h-screen bg-[#050c15] text-paper">
       <div className="flex">
         {/* Desktop sidebar */}
@@ -322,9 +324,17 @@ export default function AdminApp() {
                   <i className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-cyan" />
                 </button>
 
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-cyan to-sky font-display text-[12px] font-bold text-[#03101c]">
-                  ŞŞ
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    window.location.href = "/admin/giris";
+                  }}
+                  aria-label="Oturumdan çık"
+                  className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-paper/75 hover:text-paper"
+                >
+                  <LogOut size={15} />
+                </button>
               </div>
             </div>
           </header>
@@ -332,12 +342,12 @@ export default function AdminApp() {
           <main className="px-4 py-6 sm:px-6 lg:px-8">
             {renderers[active](go)}
             <p className="mt-10 border-t border-white/8 pt-4 font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">
-              Websachat yönetim paneli · demo veri · 20 Aralık 2026
+              Websachat yönetim paneli · canlı API bekleniyor
             </p>
           </main>
         </div>
       </div>
     </div>
-    </TwoFactorGate>
+    </AuthGate>
   );
 }

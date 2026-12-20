@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   Check,
@@ -31,6 +31,7 @@ import {
   Badge,
   Bars,
   Chip,
+  EmptyState,
   Kpi,
   MiniAction,
   Panel,
@@ -47,54 +48,23 @@ const nf = (n: number) => n.toLocaleString("tr-TR");
 
 /* ------------------------------- Messages ------------------------------ */
 
-const FLAGGED = [
-  {
-    id: "m1",
-    from: "@kerem",
-    to: "@busey",
-    text: "…bu gruptaki insanlar burada istenmiyor, defolun…",
-    reason: "Nefret söylemi",
-    time: "4 dk önce",
-    severity: "high" as const,
-    conversation: [
-      { side: "in", who: "@busey", text: "Yeni odaya geliyor musun?" },
-      { side: "out", who: "@kerem", text: "…bu gruptaki insanlar burada istenmiyor, defolun…" },
-      { side: "in", who: "@busey", text: "Bu mesajı bildirdim." },
-    ],
-  },
-  {
-    id: "m2",
-    from: "@mertd",
-    to: "@deniz",
-    text: "Kazanmak için şu bağlantıya tıkla, bedava hediye…",
-    reason: "Spam / dolandırıcılık",
-    time: "26 dk önce",
-    severity: "medium" as const,
-    conversation: [
-      { side: "in", who: "@deniz", text: "Selam, tanışıyor muyuz?" },
-      { side: "out", who: "@mertd", text: "Kazanmak için şu bağlantıya tıkla, bedava hediye…" },
-    ],
-  },
-  {
-    id: "m3",
-    from: "@emre",
-    to: "@deniz",
-    text: "Cevap vermezsen seni her yerden bulurum.",
-    reason: "Taciz / tehdit",
-    time: "2 sa önce",
-    severity: "high" as const,
-    conversation: [
-      { side: "out", who: "@emre", text: "Neden cevap vermiyorsun?" },
-      { side: "out", who: "@emre", text: "Cevap vermezsen seni her yerden bulurum." },
-      { side: "in", who: "@deniz", text: "Beni rahatsız ediyor, bildiriyorum." },
-    ],
-  },
-];
+const FLAGGED: { id: string; from: string; to: string; text: string; reason: string; time: string; severity: "high" | "medium" | "low"; conversation: { side: string; who: string; text: string }[] }[] = [];
 
 export function Messages() {
-  const [active, setActive] = useState(FLAGGED[0].id);
+  const [active, setActive] = useState(FLAGGED[0]?.id ?? "");
   const [hidden, setHidden] = useState<string[]>([]);
-  const item = FLAGGED.find((m) => m.id === active) ?? FLAGGED[0];
+  const item = FLAGGED.find((m) => m.id === active) ?? FLAGGED[0] ?? null;
+
+  if (!item) {
+    return (
+      <div className="grid gap-6">
+        <SectionHead title="Mesaj İzleme" sub="Otomatik filtreye takılan mesajlar ve şikâyet edilen sohbetler." />
+        <Panel>
+          <EmptyState title="İnceleme bekleyen mesaj yok" />
+        </Panel>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">
@@ -175,10 +145,10 @@ export function Games() {
     <div className="grid gap-6">
       <SectionHead title="Parti Oyunları" sub="Oyun oturumları, tamamlanma oranı ve ortalama süre." />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi label="Günlük oturum" value={nf(3840)} delta={12.4} icon={<Gamepad2 size={15} />} />
-        <Kpi label="Ortalama süre" value="5 dk 21 sn" delta={3.2} />
-        <Kpi label="Tamamlanma" value="82%" delta={1.6} />
-        <Kpi label="Tekrar oynama" value="46%" delta={5.1} />
+        <Kpi label="Günlük oturum" value="—" icon={<Gamepad2 size={15} />} />
+        <Kpi label="Ortalama süre" value="—" />
+        <Kpi label="Tamamlanma" value="—" />
+        <Kpi label="Tekrar oynama" value="—" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
@@ -251,20 +221,7 @@ const txTone: Record<string, "green" | "amber" | "red" | "neutral"> = {
   refunded: "neutral",
 };
 
-const MONTHLY_REVENUE = [
-  { label: "Oca", value: 148000 },
-  { label: "Şub", value: 162400 },
-  { label: "Mar", value: 176800 },
-  { label: "Nis", value: 171200 },
-  { label: "May", value: 194500 },
-  { label: "Haz", value: 208300 },
-  { label: "Tem", value: 221600 },
-  { label: "Ağu", value: 214900 },
-  { label: "Eyl", value: 238400 },
-  { label: "Eki", value: 251700 },
-  { label: "Kas", value: 268200 },
-  { label: "Ara", value: 284900 },
-];
+const MONTHLY_REVENUE: { label: string; value: number }[] = [];
 
 export function WalletPanel() {
   const [list, setList] = useState(TRANSACTIONS);
@@ -314,9 +271,9 @@ export function WalletPanel() {
         }
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} icon={<Wallet size={15} />} />
-        <Kpi label="Aylık gelir" value="₺284.900" delta={8.2} />
-        <Kpi label="Bekleyen ödeme" value="₺79" hint={`${pending} işlem`} />
+        <Kpi label="Günlük gelir" value="—" icon={<Wallet size={15} />} />
+        <Kpi label="Aylık gelir" value="—" />
+        <Kpi label="Bekleyen ödeme" value="—" />
         <Kpi
           label="İade"
           value={`₺${nf(refunded.reduce((sum, t) => sum + t.amount, 0))}`}
@@ -481,7 +438,7 @@ export function Notifications() {
   const [audience, setAudience] = useState("Tüm kullanıcılar");
   const [mode, setMode] = useState<"now" | "later">("now");
   const [sent, setSent] = useState(false);
-  const [dmUser, setDmUser] = useState(MEMBERS[0].handle);
+  const [dmUser, setDmUser] = useState(MEMBERS[0]?.handle ?? "");
   const [channel, setChannel] = useState<"email" | "push">("email");
   const [dmSubject, setDmSubject] = useState("Hesabın hakkında bilgilendirme");
   const [dmBody, setDmBody] = useState(
@@ -1133,7 +1090,13 @@ export function SettingsPanel() {
   const [verify, setVerify] = useState(true);
   const [ageCheck, setAgeCheck] = useState(true);
   const [autoFilter, setAutoFilter] = useState(true);
+  const [retention, setRetention] = useState("90");
   const twoFactor = true;
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("ws-admin-retention");
+    if (stored) setRetention(stored);
+  }, []);
   const [siteName, setSiteName] = useState("Websachat");
   const [email, setEmail] = useState("destek@websachat.com");
 
@@ -1260,11 +1223,11 @@ export function SettingsPanel() {
         <Panel title="Entegrasyonlar">
           <ul className="grid gap-2.5">
             {[
-              { icon: <Server size={14} />, name: "Cloudflare Workers API", value: "bağlı", ok: true },
-              { icon: <Globe size={14} />, name: "Neon veritabanı", value: "bağlı", ok: true },
-              { icon: <Smartphone size={14} />, name: "FCM / APNs", value: "bağlı", ok: true },
-              { icon: <ShieldAlert size={14} />, name: "Agora / RealtimeKit", value: "anahtar bekliyor", ok: false },
-              { icon: <Wallet size={14} />, name: "Ödeme sağlayıcı", value: "test modu", ok: false },
+              { icon: <Server size={14} />, name: "Cloudflare Workers API", value: "yapılandırılmadı", ok: false },
+              { icon: <Globe size={14} />, name: "Neon veritabanı", value: "yapılandırılmadı", ok: false },
+              { icon: <Smartphone size={14} />, name: "FCM / APNs", value: "yapılandırılmadı", ok: false },
+              { icon: <ShieldAlert size={14} />, name: "Agora / RealtimeKit", value: "/v1/admin/agora-usage bekliyor", ok: false },
+              { icon: <Wallet size={14} />, name: "Ödeme sağlayıcı", value: "yapılandırılmadı", ok: false },
             ].map((i) => (
               <li key={i.name} className="flex items-center gap-2.5 border-b border-white/6 pb-2.5 text-[12px]">
                 <span className="text-mist">{i.icon}</span>
@@ -1281,19 +1244,38 @@ export function SettingsPanel() {
       <Panel title="Veri ve yasal" sub="Hesap silme ve veri talepleri">
         <div className="grid gap-3 sm:grid-cols-3">
           {[
-            ["Silme talebi", "3 bekliyor"],
-            ["Veri dışa aktarma", "1 bekliyor"],
-            ["Saklama politikası", "90 gün"],
+            ["Silme talebi", "—"],
+            ["Veri dışa aktarma", "—"],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-white/8 bg-white/[0.02] p-3">
               <p className="font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">{k}</p>
               <p className="mt-1 text-[13px] font-semibold">{v}</p>
             </div>
           ))}
+          <label className="rounded-xl border border-white/8 bg-white/[0.02] p-3">
+            <span className="font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">
+              Denetim kaydı saklama
+            </span>
+            <select
+              value={retention}
+              onChange={(event) => {
+                setRetention(event.target.value);
+                window.localStorage.setItem("ws-admin-retention", event.target.value);
+              }}
+              aria-label="Denetim kaydı saklama süresi"
+              className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#0a1524] px-2 py-1.5 text-[12.5px] outline-none focus:border-cyan/40"
+            >
+              <option value="30">30 gün</option>
+              <option value="90">90 gün</option>
+              <option value="180">180 gün</option>
+              <option value="365">365 gün</option>
+            </select>
+          </label>
         </div>
-        <p className="mt-3 text-[11px] text-mist">
-          Silme talepleri 30 gün içinde tamamlanır; yedekler 90 gün içinde temizlenir.
-          Bu süreler Gizlilik Politikası ile aynıdır.
+        <p className="mt-3 text-[11px] leading-relaxed text-mist">
+          Denetim kaydı seçilen süre sonunda silinir; CSV dışa aktarma bu süreden bağımsızdır.
+          Silme talepleri 30 gün içinde tamamlanır, yedekler 90 gün içinde temizlenir. Bu süreler
+          Gizlilik Politikası ile aynıdır.
         </p>
       </Panel>
     </div>

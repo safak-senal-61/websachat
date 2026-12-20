@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   MessageSquare,
@@ -31,10 +32,12 @@ import {
   Panel,
   SectionHead,
   cx,
+  EmptyState,
   tableCx,
   tdCx,
   thCx,
 } from "./ui";
+import { useQueueStream } from "./live";
 import {
   bandLabel,
   classify,
@@ -59,22 +62,9 @@ const severityTone: Record<Severity, "red" | "amber" | "neutral"> = {
 
 /* ------------------------------- Overview ------------------------------ */
 
-const LIVE = [
-  { icon: <UserPlus size={13} />, text: "@ada yeni hesap oluşturdu", time: "şimdi", tone: "text-cyan" },
-  { icon: <Wallet size={13} />, text: "@busey 120 ₺ hediye gönderdi", time: "1 dk", tone: "text-lime" },
-  { icon: <ShieldAlert size={13} />, text: "Yeni rapor: nefret söylemi", time: "4 dk", tone: "text-[#ff9a9a]" },
-  { icon: <Radio size={13} />, text: "Gece Frekansı 250 dinleyiciye ulaştı", time: "6 dk", tone: "text-cyan" },
-  { icon: <MessageSquare size={13} />, text: "Otomatik moderasyon 3 mesajı gizledi", time: "9 dk", tone: "text-amber-200" },
-  { icon: <Users size={13} />, text: "@tuna @deniz'i takip etti", time: "12 dk", tone: "text-cyan" },
-];
+const LIVE: { icon: ReactNode; text: string; time: string; tone: string }[] = [];
 
-const HEALTH = [
-  { name: "API (workers)", value: "99,98%", status: "ok" },
-  { name: "WebSocket hub", value: "1.240 bağlantı", status: "ok" },
-  { name: "Veritabanı (Neon)", value: "18 ms", status: "ok" },
-  { name: "Medya (R2)", value: "99,95%", status: "ok" },
-  { name: "Ödeme sağlayıcı", value: "1 başarısız", status: "warn" },
-];
+const HEALTH: { name: string; value: string; status: string }[] = [];
 
 export function Overview({ go }: { go: (key: ModuleKey) => void }) {
   const [range, setRange] = useState<"7g" | "14g" | "30g">("30g");
@@ -101,12 +91,12 @@ export function Overview({ go }: { go: (key: ModuleKey) => void }) {
       />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
-        <Kpi label="Günlük aktif" value={nf(11240)} delta={4.2} hint="Dün: 10.789" icon={<Users size={15} />} />
-        <Kpi label="Yeni kayıt" value={nf(574)} delta={3.1} hint="Son 24 saat" icon={<UserPlus size={15} />} />
-        <Kpi label="Aktif oda" value="5" delta={0} hint="645 dinleyici" icon={<Radio size={15} />} />
-        <Kpi label="Mesaj / dk" value={nf(1240)} delta={7.8} hint="Zirve: 21:00" icon={<MessageSquare size={15} />} />
-        <Kpi label="Açık rapor" value="4" delta={-2} hint="2 yüksek öncelikli" icon={<ShieldAlert size={15} />} />
-        <Kpi label="Günlük gelir" value="₺10.640" delta={5.4} hint="142 işlem" icon={<Wallet size={15} />} />
+        <Kpi label="Günlük aktif" value="—" icon={<Users size={15} />} />
+        <Kpi label="Yeni kayıt" value="—" icon={<UserPlus size={15} />} />
+        <Kpi label="Aktif oda" value="—" icon={<Radio size={15} />} />
+        <Kpi label="Mesaj / dk" value="—" icon={<MessageSquare size={15} />} />
+        <Kpi label="Açık rapor" value="—" icon={<ShieldAlert size={15} />} />
+        <Kpi label="Günlük gelir" value="—" icon={<Wallet size={15} />} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
@@ -224,11 +214,11 @@ export function Analytics() {
     <div className="grid gap-6">
       <SectionHead title="Analitik" sub="Büyüme, elde tutma ve ülke dağılımı." />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <Kpi label="Aylık aktif" value={nf(48210)} delta={6.7} />
-        <Kpi label="Ortalama oturum" value="14:20" delta={2.4} />
-        <Kpi label="1. gün elde tutma" value="64%" delta={1.8} />
-        <Kpi label="7. gün elde tutma" value="34%" delta={-0.6} />
-        <Kpi label="Bırakma oranı" value="3,2%" delta={-0.4} />
+        <Kpi label="Aylık aktif" value="—" />
+        <Kpi label="Ortalama oturum" value="—" />
+        <Kpi label="1. gün elde tutma" value="—" />
+        <Kpi label="7. gün elde tutma" value="—" />
+        <Kpi label="Bırakma oranı" value="—" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
@@ -669,49 +659,6 @@ function SearchIcon() {
 
 /* ------------------------------ Moderation ----------------------------- */
 
-const INCOMING: Array<Omit<Report, "id" | "time" | "status">> = [
-  {
-    type: "Mesaj",
-    target: "@elif_k",
-    reason: "Hakaret",
-    severity: "high",
-    reporter: "üç kullanıcı",
-    excerpt: "Sohbet sırasında tekrarlayan aşağılayıcı ifadeler kullanıldı.",
-  },
-  {
-    type: "Oda",
-    target: "Gece Sohbeti #4",
-    reason: "Taciz",
-    severity: "high",
-    reporter: "@mert",
-    excerpt: "Odada katılımcılara rahatsız edici davranış bildirildi.",
-  },
-  {
-    type: "Gönderi",
-    target: "@deniz.y",
-    reason: "Spam",
-    severity: "low",
-    reporter: "otomatik filtre",
-    excerpt: "Aynı bağlantı 12 kez paylaşıldı, ticari içerik şüphesi.",
-  },
-  {
-    type: "Profil",
-    target: "@anonim22",
-    reason: "Sahte hesap",
-    severity: "medium",
-    reporter: "@selin",
-    excerpt: "Profil fotoğrafı ve biyografi başka bir hesaptan kopyalanmış.",
-  },
-  {
-    type: "Yayın",
-    target: "Oda #12",
-    reason: "Telif",
-    severity: "medium",
-    reporter: "otomatik filtre",
-    excerpt: "Canlı yayında telifli müzik tespit edildi.",
-  },
-];
-
 const clockNow = () =>
   new Date().toLocaleTimeString("tr-TR", {
     hour: "2-digit",
@@ -721,10 +668,33 @@ const clockNow = () =>
 export function Moderation() {
   const [items, setItems] = useState(REPORTS);
   const [sev, setSev] = useState<"all" | Severity>("all");
-  const [live, setLive] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [incoming, setIncoming] = useState(0);
   const [aged, setAged] = useState<number[]>(REPORTS.map(() => 0));
   const [auto, setAuto] = useState(true);
+
+  // Yeni raporlar SSE akışından gelir; akış tanımlı değilse panel beklemede kalır.
+  const streamStatus = useQueueStream((payload) => {
+    if (paused) return;
+    const candidate = (payload ?? {}) as Partial<Report>;
+    if (!candidate.reason) return;
+    setItems((prev) => [
+      {
+        id: `RPT-${9100 + prev.length}`,
+        type: candidate.type ?? "Mesaj",
+        target: candidate.target ?? "—",
+        reason: candidate.reason ?? "",
+        severity: candidate.severity ?? "low",
+        reporter: candidate.reporter ?? "otomatik",
+        time: clockNow(),
+        excerpt: candidate.excerpt ?? "",
+        status: "open",
+      },
+      ...prev,
+    ]);
+    setAged((prev) => [0, ...prev]);
+    setIncoming((n) => n + 1);
+  });
 
   // Gerçek zamanlı kuyruk: panel açıkken yeni raporlar akar, yaş sayacı artar.
   useEffect(() => {
@@ -734,24 +704,6 @@ export function Moderation() {
     return () => clearInterval(tick);
   }, []);
 
-  useEffect(() => {
-    if (!live) return;
-    const feed = setInterval(() => {
-      const pick = INCOMING[Math.floor(Math.random() * INCOMING.length)];
-      setItems((prev) => [
-        {
-          ...pick,
-          id: `RPT-${9100 + prev.length}`,
-          time: clockNow(),
-          status: "open",
-        },
-        ...prev,
-      ]);
-      setAged((prev) => [0, ...prev]);
-      setIncoming((n) => n + 1);
-    }, 15000);
-    return () => clearInterval(feed);
-  }, [live]);
 
   const rows = items.filter((r) => sev === "all" || r.severity === sev);
   const open = items.filter((r) => r.status !== "resolved").length;
@@ -800,22 +752,38 @@ export function Moderation() {
             </Badge>
             <button
               type="button"
-              onClick={() => setLive((v) => !v)}
+              onClick={() => setPaused((v) => !v)}
+              disabled={streamStatus === "unconfigured"}
               className={cx(
-                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors",
-                live
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors disabled:opacity-60",
+                streamStatus === "live" && !paused
                   ? "border-lime/35 bg-lime/10 text-lime"
-                  : "border-white/12 text-mist",
+                  : streamStatus === "error"
+                    ? "border-[#ff6b6b]/35 bg-[#ff6b6b]/10 text-[#ff9a9a]"
+                    : "border-white/12 text-mist",
               )}
-              aria-pressed={live}
+              aria-pressed={!paused}
+              title={
+                streamStatus === "unconfigured"
+                  ? "Canlı akış için NEXT_PUBLIC_ADMIN_STREAM tanımlanmalı"
+                  : undefined
+              }
             >
               <span
                 className={cx(
                   "h-1.5 w-1.5 rounded-full",
-                  live ? "animate-pulse bg-lime" : "bg-mist",
+                  streamStatus === "live" && !paused ? "animate-pulse bg-lime" : "bg-mist",
                 )}
               />
-              {live ? "canlı" : "duraklatıldı"}
+              {streamStatus === "unconfigured"
+                ? "akış kapalı"
+                : streamStatus === "connecting"
+                  ? "bağlanıyor"
+                  : streamStatus === "error"
+                    ? "bağlantı hatası"
+                    : paused
+                      ? "duraklatıldı"
+                      : "canlı"}
             </button>
           </div>
         }
@@ -841,9 +809,18 @@ export function Moderation() {
             <p className="font-mono text-[10px] text-mist">
               {incoming > 0
                 ? `bu oturumda ${incoming} yeni rapor geldi`
-                : "kuyruk canlı dinleniyor"}
+                : streamStatus === "live"
+                  ? "kuyruk canlı dinleniyor"
+                  : "canlı akış bekleniyor"}
             </p>
           </div>
+
+          {rows.length === 0 && (
+            <EmptyState
+              title="Moderasyon kuyruğu boş"
+              body="Canlı akıştan rapor geldiğinde burada listelenir. Akış adresi tanımlanana kadar kuyruk beklemede kalır."
+            />
+          )}
 
           {rows.map((r) => (
             <article
@@ -1023,9 +1000,9 @@ export function Rooms() {
     <div className="grid gap-6">
       <SectionHead title="Odalar & Yayın" sub="Canlı odalar, katılımcı sayıları ve moderasyon durumu." />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label="Canlı oda" value={String(live.length)} hint={`${list.filter((r) => r.status === "locked").length} kilitli`} icon={<Radio size={15} />} />
-        <Kpi label="Toplam dinleyici" value={nf(listeners)} delta={9.1} icon={<Users size={15} />} />
-        <Kpi label="Raporlu oda" value={String(list.filter((r) => r.reports > 0).length)} hint="İnceleme gerekiyor" icon={<ShieldAlert size={15} />} />
+        <Kpi label="Canlı oda" value="—" icon={<Radio size={15} />} />
+        <Kpi label="Toplam dinleyici" value="—" icon={<Users size={15} />} />
+        <Kpi label="Raporlu oda" value="—" icon={<ShieldAlert size={15} />} />
       </div>
 
       <Panel flush>

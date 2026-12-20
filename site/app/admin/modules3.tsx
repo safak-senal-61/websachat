@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { Mic, Timer, Users, Clock } from "lucide-react";
-import { AGORA_USAGE, MEMBERS, type AgoraUsage } from "./data";
+import { type AgoraUsage } from "./data";
+import { useAgoraUsage } from "./api";
 import { formatDuration } from "../../lib/moderation";
 import {
   Badge,
   Bars,
   Chip,
+  EmptyState,
   Kpi,
   MiniAction,
   Panel,
@@ -33,20 +35,20 @@ const qualityTone = {
 export function AgoraUsagePanel() {
   const [sort, setSort] = useState<"seconds" | "sessions">("seconds");
   const [onlyActive, setOnlyActive] = useState(false);
+  const { rows: usage, status } = useAgoraUsage();
 
   const rows: Row[] = useMemo(() => {
-    const joined = AGORA_USAGE.map((u) => {
-      const member = MEMBERS.find((m) => m.id === u.memberId);
+    const joined = usage.map((u) => {
       return {
         ...u,
-        name: member?.name ?? "Bilinmeyen",
-        handle: member?.handle ?? u.memberId,
-        status: member?.status ?? "active",
+        name: u.name ?? "—",
+        handle: u.handle ?? u.memberId,
+        status: u.status ?? "active",
       };
     });
     const filtered = onlyActive ? joined.filter((r) => r.seconds > 0) : joined;
     return filtered.sort((a, b) => b[sort] - a[sort]);
-  }, [sort, onlyActive]);
+  }, [sort, onlyActive, usage]);
 
   const totalSeconds = rows.reduce((sum, r) => sum + r.seconds, 0);
   const totalSessions = rows.reduce((sum, r) => sum + r.sessions, 0);
@@ -80,7 +82,15 @@ export function AgoraUsagePanel() {
         sub="Sesli odalarda geçirilen süre · bu hafta · saniye ve dakika bazında"
         action={
           <div className="flex items-center gap-2">
-            <Badge tone="cyan">{speakers} konuşmacı</Badge>
+            <Badge tone={status === "ready" ? "cyan" : status === "loading" ? "amber" : "red"}>
+              {status === "ready"
+                ? `${speakers} konuşmacı`
+                : status === "loading"
+                  ? "veri alınıyor"
+                  : status === "empty"
+                    ? "kayıt yok"
+                    : "veri kaynağı yok"}
+            </Badge>
             <MiniAction onClick={exportCsv}>CSV indir</MiniAction>
           </div>
         }
@@ -89,20 +99,20 @@ export function AgoraUsagePanel() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi
           label="Toplam süre"
-          value={`${nf(minutes(totalSeconds))} dk`}
+          value={rows.length ? `${nf(minutes(totalSeconds))} dk` : "—"}
           hint={`${nf(totalSeconds)} saniye · ${nf(billedMinutes)} faturalanabilir dakika`}
           icon={<Mic size={15} />}
           delta={12}
         />
         <Kpi
           label="Kullanıcı başına"
-          value={`${nf(Math.round(perUser / 60))} dk`}
+          value={rows.length ? `${nf(Math.round(perUser / 60))} dk` : "—"}
           hint={`ortalama ${formatDuration(perUser)} konuşma`}
           icon={<Users size={15} />}
         />
         <Kpi
           label="Toplam oturum"
-          value={nf(totalSessions)}
+          value={rows.length ? nf(totalSessions) : "—"}
           hint={`oturum başına ortalama ${formatDuration(totalSeconds / Math.max(1, totalSessions))}`}
           icon={<Timer size={15} />}
         />
@@ -151,6 +161,16 @@ export function AgoraUsagePanel() {
                 </tr>
               </thead>
               <tbody>
+                {rows.length === 0 && (
+                  <tr>
+                    <td className={tdCx} colSpan={7}>
+                      <EmptyState
+                        title="Agora kullanım verisi yok"
+                        body="Veriler /v1/admin/agora-usage ucundan gelir. Agora oturum webhook'u bağlandığında saniye ve dakika toplamları burada listelenir."
+                      />
+                    </td>
+                  </tr>
+                )}
                 {rows.map((r) => (
                   <tr key={r.memberId}>
                     <td className={tdCx}>
@@ -206,8 +226,8 @@ export function AgoraUsagePanel() {
                 yuvarlanmıştır, faturalama için oturum başına yukarı yuvarlama kullanılır.
               </li>
               <li>
-                Faturalanabilir toplam bu hafta {nf(billedMinutes)} dakika; Agora ses
-                dakikaları aylık kullanım raporundan doğrulanmalı.
+                Faturalanabilir toplam, tablodaki oturumlardan yukarı yuvarlanarak hesaplanır;
+                Agora ses dakikaları aylık kullanım raporundan doğrulanmalı.
               </li>
             </ul>
           </Panel>

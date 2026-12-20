@@ -275,6 +275,9 @@ export function AreaChart({
   height?: number;
   format?: (n: number) => string;
 }) {
+  if (data.length < 2) {
+    return <EmptyState compact title="Seri verisi yok" body="Grafik, /v1/admin/analytics bağlandığında dolar." />;
+  }
   const w = 640;
   const h = height;
   const pts = toPoints(data, w, h, 6);
@@ -347,6 +350,7 @@ export function Sparkline({
   className?: string;
   stroke?: string;
 }) {
+  if (data.length < 2) return null;
   const pts = toPoints(data, 120, 34, 3);
   return (
     <svg viewBox="0 0 120 34" className={cx("w-full", className)} aria-hidden="true">
@@ -368,6 +372,9 @@ export function Bars({
   items: { label: string; value: number; color?: string }[];
   suffix?: string;
 }) {
+  if (items.length === 0) {
+    return <EmptyState compact title="Dağılım verisi yok" body="Veri kaynağı bağlandığında dağılım burada görünür." />;
+  }
   const max = Math.max(...items.map((i) => i.value)) || 1;
   return (
     <ul className="grid gap-3">
@@ -404,6 +411,9 @@ export function Donut({
   centerLabel: string;
   centerValue: string;
 }) {
+  if (items.length === 0) {
+    return <EmptyState compact title="Dağılım verisi yok" body="Veri kaynağı bağlandığında dağılım burada görünür." />;
+  }
   const total = items.reduce((sum, i) => sum + i.value, 0) || 1;
   let offset = 0;
   const r = 42;
@@ -504,4 +514,27 @@ export function downloadCsv(
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Veri kaynağı bağlı değilken listelerin gösterdiği boş durum. */
+export function EmptyState({
+  title = "Kayıt yok",
+  body = "Veri kaynağı bağlı değil. /v1/admin uçları bağlandığında kayıtlar burada listelenir.",
+  compact,
+}: {
+  title?: string;
+  body?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={cx(
+        "rounded-xl border border-dashed border-white/12 bg-white/[0.02] text-center",
+        compact ? "px-3 py-4" : "px-4 py-8",
+      )}
+    >
+      <p className="font-display text-[13px] font-semibold text-paper/80">{title}</p>
+      <p className="mx-auto mt-1 max-w-[42ch] text-[11.5px] leading-relaxed text-mist">{body}</p>
+    </div>
+  );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { setLanguagePreference } from "./GeoLanguage";
 
 const NAV = [
   { label: "Ana sayfa", en: "Home", href: "/" },
@@ -61,6 +62,7 @@ export default function SiteHeader({
           <a
             href={english ? "/" : "/en/"}
             hrefLang={english ? "tr" : "en"}
+            onClick={() => setLanguagePreference(english ? "tr" : "en")}
             className="rounded-full px-3 py-2 font-mono text-[11px] tracking-[0.12em] text-mist uppercase transition-colors hover:text-paper"
           >
             {english ? "TR" : "EN"}
