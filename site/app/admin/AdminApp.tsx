@@ -6,7 +6,6 @@ import {
   Activity,
   BarChart3,
   Bell,
-  Cloud,
   Flag,
   Gamepad2,
   LayoutDashboard,
@@ -42,7 +41,6 @@ import {
   WalletPanel,
 } from "./modules";
 import { AgoraUsagePanel } from "./modules3";
-import { CloudflarePanel } from "./modules4";
 import AuthGate from "./AuthGate";
 import { logout } from "./auth";
 import { loadAdminData, onSaveState, type SaveState } from "./store";
@@ -91,7 +89,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { key: "flags", label: "Feature Flags", icon: <Flag size={16} /> },
       { key: "audit", label: "Denetim Kaydı", icon: <ScrollText size={16} /> },
       { key: "team", label: "Ekip & Roller", icon: <UsersRound size={16} /> },
-      { key: "cloudflare", label: "Cloudflare", icon: <Cloud size={16} /> },
       { key: "settings", label: "Ayarlar", icon: <Settings size={16} /> },
     ],
   },
@@ -112,7 +109,6 @@ const TITLES: Record<ModuleKey, string> = {
   audit: "Denetim Kaydı",
   team: "Ekip & Roller",
   settings: "Ayarlar",
-  cloudflare: "Cloudflare",
 };
 
 function Brand() {
@@ -211,18 +207,6 @@ function Sidebar({
         ))}
       </nav>
 
-      <div className="border-t border-white/8 p-3">
-        <button
-          type="button"
-          onClick={() => go("cloudflare")}
-          className="w-full rounded-xl border border-white/8 bg-white/[0.03] p-3 text-left"
-        >
-          <span className="font-mono text-[9.5px] tracking-[0.12em] text-cyan uppercase">Cloudflare</span>
-          <span className="mt-1.5 block text-[11px] leading-snug text-mist">
-            Alan adı, Pages ve Workers bağlantısını yönetin.
-          </span>
-        </button>
-      </div>
     </div>
   );
 }
@@ -242,7 +226,6 @@ const renderers: Record<ModuleKey, (go: (key: ModuleKey) => void) => ReactNode> 
   audit: () => <AuditLog />,
   team: () => <Team />,
   settings: () => <SettingsPanel />,
-  cloudflare: () => <CloudflarePanel />,
 };
 
 export default function AdminApp() {
@@ -368,7 +351,7 @@ export default function AdminApp() {
                 veriler yükleniyor
               </p>
             )}
-            {load === "error" && active !== "cloudflare" && (
+            {load === "error" && (
               <div className="mx-auto max-w-md py-12 text-center">
                 <p className="font-display text-[15px] font-semibold text-paper">Veriler yüklenemedi</p>
                 <p className="mt-1 text-[12px] leading-relaxed break-words text-mist">
@@ -383,7 +366,7 @@ export default function AdminApp() {
                 </button>
               </div>
             )}
-            {(load === "ready" || (load === "error" && active === "cloudflare")) && (
+            {load === "ready" && (
               <div key={`${active}-${version}`}>{renderers[active](go)}</div>
             )}
             <p className="mt-10 border-t border-white/8 pt-4 font-mono text-[9.5px] tracking-[0.1em] text-mist uppercase">

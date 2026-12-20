@@ -110,8 +110,7 @@ export type ModuleKey =
   | "flags"
   | "audit"
   | "team"
-  | "settings"
-  | "cloudflare";
+  | "settings";
 
 /**
  * Agora sesli oda kullanımı.
