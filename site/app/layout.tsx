@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Sans } from 'next/font/google';
 import SmoothScroll from '../components/SmoothScroll';
 import ScrollProgress from '../components/ScrollProgress';
+import CookieConsent from '../components/CookieConsent';
+import ErrorReporter from '../components/ErrorReporter';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -34,7 +36,12 @@ export const metadata: Metadata = {
     'sosyal platform',
     'canlı yayın',
   ],
-  alternates: { canonical: '/' },
+  alternates: {
+    canonical: '/',
+    languages: { 'tr-TR': '/', en: '/en/', 'x-default': '/' },
+  },
+  applicationName: 'Websachat',
+  category: 'social',
   openGraph: {
     title: 'Websachat · Connect. Chat. Have Fun.',
     description:
@@ -92,6 +99,29 @@ const jsonLd = {
       url: SITE,
       inLanguage: 'tr-TR',
       publisher: { '@id': `${SITE}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE}/blog/?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${SITE}/#app`,
+      name: 'Websachat',
+      applicationCategory: 'SocialNetworkingApplication',
+      operatingSystem: 'Android',
+      inLanguage: 'tr-TR',
+      url: `${SITE}/indir/`,
+      downloadUrl: `${SITE}/indir/`,
+      description:
+        'Sosyal keşif, mesajlaşma, sesli odalar, görüntülü sohbet ve parti oyunlarını tek uygulamada birleştiren sosyal platform.',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'TRY',
+      },
+      publisher: { '@id': `${SITE}/#organization` },
     },
   ],
 };
@@ -108,7 +138,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <SmoothScroll />
         <ScrollProgress />
+        <ErrorReporter />
         {children}
+        <CookieConsent />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
