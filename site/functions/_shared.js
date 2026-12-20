@@ -20,16 +20,16 @@ async function jwks(team) {
 }
 
 /** Cloudflare Access JWT'sini doğrular; geçerliyse e-postayı döndürür. */
-export async function verifyAccess(request, env) {
+export async function verifyAccess(request, env, why = {}) {
   const token = request.headers.get("cf-access-jwt-assertion");
-  if (!token || !env.ACCESS_AUD || !env.ACCESS_TEAM) return null;
+  if (!token || !env.ACCESS_AUD || !env.ACCESS_TEAM) return (why.r = "no-token"), null;
   const [h, p, s] = token.split(".");
   if (!h || !p || !s) return null;
   try {
     const header = JSON.parse(new TextDecoder().decode(b64u(h)));
     const claims = JSON.parse(new TextDecoder().decode(b64u(p)));
     const key = (await jwks(env.ACCESS_TEAM)).find((k) => k.kid === header.kid);
-    if (!key || header.alg !== "RS256") return null;
+    if (!key || header.alg !== "RS256") return (why.r = "no-key"), null;
     const cryptoKey = await crypto.subtle.importKey(
       "jwk",
       key,
@@ -43,14 +43,15 @@ export async function verifyAccess(request, env) {
       b64u(s),
       new TextEncoder().encode(`${h}.${p}`),
     );
-    if (!ok) return null;
+    if (!ok) return (why.r = "bad-signature"), null;
     const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!aud.includes(env.ACCESS_AUD)) return null;
-    if (claims.iss !== `https://${env.ACCESS_TEAM}`) return null;
-    if (!claims.exp || claims.exp * 1000 < Date.now()) return null;
+    if (!aud.includes(env.ACCESS_AUD)) return (why.r = "aud"), null;
+    if (claims.iss !== `https://${env.ACCESS_TEAM}`) return (why.r = "iss"), null;
+    if (!claims.exp || claims.exp * 1000 < Date.now()) return (why.r = "exp"), null;
     // Kullanıcı e-postası; hizmet jetonlarında (otomasyon) common_name gelir.
     return claims.email ?? (claims.common_name ? `service:${claims.common_name}` : null);
-  } catch {
+  } catch (e) {
+    why.r = `error:${String(e && e.message).slice(0, 40)}`;
     return null;
   }
 }

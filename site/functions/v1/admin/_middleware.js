@@ -7,8 +7,9 @@ export async function onRequest(context) {
   if (!env.ACCESS_AUD || !env.ACCESS_TEAM) {
     return json({ error: "Access yapılandırılmamış" }, 503);
   }
-  const email = await verifyAccess(request, env);
-  if (!email) return json({ error: "Yetkisiz" }, 401);
+  const why = {};
+  const email = await verifyAccess(request, env, why);
+  if (!email) return json({ error: "Yetkisiz", reason: why.r }, 401);
   data.email = email;
   return next();
 }
