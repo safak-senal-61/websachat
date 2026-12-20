@@ -57,6 +57,7 @@ async function supabaseUsers(env) {
           confirmed: Boolean(u.email_confirmed_at),
           lastSignIn: u.last_sign_in_at ?? null,
           createdAt: u.created_at ?? null,
+          banned: Boolean(u.banned_until) && new Date(u.banned_until).getTime() > Date.now(),
         },
       ]),
     );
@@ -85,7 +86,7 @@ export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, 
       name: p.display_name || p.handle || "İsimsiz üye",
       handle: p.handle ? `@${p.handle}` : "",
       email: auth?.email ?? "",
-      status: "active",
+      status: auth?.banned ? "suspended" : "active",
       role: "member",
       joined: stamp(p.created_at),
       lastSeen: stamp(auth?.lastSignIn ?? p.last_seen_at),
@@ -166,6 +167,41 @@ export function mapLive({ profiles, postCounts, roomRows, reportRows, giftRows, 
   });
 
   return { members, reports, rooms, transactions, notifications, series, agora };
+}
+
+
+const supabaseBase = (env) =>
+  (env.SUPABASE_URL || "https://ryyjcevrlossytntfajk.supabase.co").replace(/\/$/, "");
+
+/**
+ * Supabase kimliğinde kullanıcıyı yasaklar veya yasağı kaldırır.
+ * Yasaklı kullanıcı yeni oturum açamaz; uygulama girişte "user_banned" hatası alır.
+ */
+export async function setUserBan(env, userId, banned) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY tanımlı değil" };
+  }
+  if (!/^[0-9a-fA-F-]{36}$/.test(String(userId))) {
+    return { ok: false, error: "Geçersiz kullanıcı kimliği" };
+  }
+  try {
+    const res = await fetch(`${supabaseBase(env)}/auth/v1/admin/users/${userId}`, {
+      method: "PUT",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ ban_duration: banned ? "876000h" : "none" }),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      return { ok: false, error: `Supabase ${res.status}: ${text.slice(0, 160)}` };
+    }
+    return { ok: true, banned };
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).slice(0, 160) };
+  }
 }
 
 /** Neon + Supabase verisini okur; bağlantı yoksa null. */

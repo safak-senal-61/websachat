@@ -1,5 +1,5 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
-import { safeLive } from "../../_live.js";
+import { safeLive, setUserBan } from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -150,6 +150,20 @@ export async function onRequest({ request, env, params, data }) {
       const saved = await upsert(env, kind, id, body);
       const keys = Object.keys(body).join(", ");
       await audit(env, request, email, `${kind} güncellendi (${keys})`, id, kind === "members" && body.status === "suspended" ? "warning" : "info");
+      // Üye askıya alınınca Supabase kimliği de yasaklanır: kullanıcı yeni oturum açamaz.
+      if (kind === "members" && (body.status === "suspended" || body.status === "active")) {
+        const banned = body.status === "suspended";
+        const result = await setUserBan(env, id, banned);
+        await audit(
+          env,
+          request,
+          email,
+          banned ? "üye yasaklandı" : "üye yasağı kaldırıldı",
+          id,
+          banned ? "critical" : "info",
+        );
+        return json({ ...saved, banSync: result });
+      }
       return json(saved);
     }
     if (method === "DELETE" && id) {

@@ -220,6 +220,9 @@ String _authMessage(http.Response response, String fallback) {
           return 'E-posta veya parola hatalı.';
         case 'weak_password':
           return 'Parola çok zayıf. Daha güçlü bir parola dene.';
+        case 'user_banned':
+          return 'Hesabın yönetici tarafından askıya alındı. '
+              'İtiraz için destek ekibiyle iletişime geçebilirsin.';
       }
       final message =
           decoded['msg'] ?? decoded['error_description'] ?? decoded['message'];
