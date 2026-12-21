@@ -139,10 +139,11 @@ pub async fn app_rpc(ctx: &Ctx<'_>, name: &str, args: Value) -> Result<Reply, Ap
         "room_message" => Some("room_messages"),
         _ => None,
     };
-    if let Some(source) = moderation_source {
-        if let Some(body) = args.get("body").and_then(Value::as_str).map(str::to_owned) {
-            moderation::gate(ctx, uid, source, &body).await?;
-        }
+    if let (Some(source), Some(body)) = (
+        moderation_source,
+        args.get("body").and_then(Value::as_str).map(str::to_owned),
+    ) {
+        moderation::gate(ctx, uid, source, &body).await?;
     }
     // Internal argument: the message key never comes from the client.
     if let Value::Object(map) = &mut args {
