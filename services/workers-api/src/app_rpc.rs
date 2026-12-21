@@ -13,7 +13,7 @@ use crate::{
 };
 use websachat_core::error::ApiError;
 
-const MIGRATIONS: [&str; 16] = [
+const MIGRATIONS: [&str; 17] = [
     include_str!("../../api/migrations/0001_core_schema.sql"),
     include_str!("../../api/migrations/0002_calls.sql"),
     include_str!("../../api/migrations/0003_messaging.sql"),
@@ -30,10 +30,11 @@ const MIGRATIONS: [&str; 16] = [
     include_str!("../../api/migrations/0014_gifts_wallet_stats.sql"),
     include_str!("../../api/migrations/0015_message_encryption_moderation.sql"),
     include_str!("../../api/migrations/0016_gifts_moderation_settings.sql"),
+    include_str!("../../api/migrations/0017_gift_hub_backup_notifications_admin.sql"),
 ];
 
 /// Must match the comment placed on `app_rpc` at the end of the latest migration.
-const SCHEMA_VERSION: &str = "v15";
+const SCHEMA_VERSION: &str = "v16";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };

@@ -65,10 +65,10 @@ export default function LegalPage({
             <p>
               Soruların için{' '}
               <a
-                href="mailto:destek@websachat.com"
+                href="mailto:support@websachat.com"
                 className="text-cyan hover:underline"
               >
-                destek@websachat.com
+                support@websachat.com
               </a>{' '}
               adresine yazabilirsin.
             </p>

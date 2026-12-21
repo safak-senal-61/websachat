@@ -96,6 +96,11 @@ export const saveRecord = (kind: Kind, id: string, patch: object) =>
 export const createRecord = (kind: Kind, body: object) => write(`/records/${kind}`, "POST", body);
 export const grantCoins = (target: string, amount: number, reason: string) =>
   write("/coins/grant", "POST", { target, amount, reason, confirm: true });
+export const coinRequests = () => request("/coins/requests");
+export const approveCoinGrant = (id: string) =>
+  write("/coins/requests/approve", "POST", { id });
+export const rejectCoinGrant = (id: string) =>
+  write("/coins/requests/reject", "POST", { id });
 export const moderationAppeals = () => request("/moderation/appeals");
 export const reviewModerationAppeal = (
   id: string,

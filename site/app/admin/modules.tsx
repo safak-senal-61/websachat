@@ -674,6 +674,10 @@ type ModerationAppeal = {
   excerpt: string;
   handle: string;
   name: string;
+  alertCreatedAt: string;
+  waitMinutes: number;
+  priorAlerts: number;
+  violationScore: number;
 };
 
 const clockNow = () =>
@@ -844,6 +848,14 @@ export function Moderation() {
               <article key={appeal.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="amber">{appeal.category}</Badge>
+                  <Badge tone={appeal.waitMinutes >= 180 ? "red" : appeal.waitMinutes >= 60 ? "amber" : "neutral"}>
+                    yanıt {appeal.waitMinutes} dk
+                  </Badge>
+                  {appeal.violationScore >= 6 && (
+                    <Badge tone={appeal.violationScore >= 15 ? "red" : "amber"}>
+                      tekrar puanı {appeal.violationScore}
+                    </Badge>
+                  )}
                   <span className="font-mono text-[10.5px] text-mist">@{appeal.handle}</span>
                   <span className="ml-auto text-[10.5px] text-mist">{appeal.name}</span>
                 </div>

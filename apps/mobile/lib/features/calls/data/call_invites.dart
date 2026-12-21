@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/app/app_api.dart';
 import '../../../core/network/api_client.dart';
 import '../../realtime/realtime_client.dart';
 import '../domain/call_mode.dart';
@@ -28,14 +31,16 @@ final callInvitesProvider = Provider<CallInvites>(
   (ref) => CallInvites(
     ref.watch(apiClientProvider),
     ref.watch(realtimeClientProvider),
+    ref.watch(appApiProvider),
   ),
 );
 
 class CallInvites {
-  const CallInvites(this._api, this._realtime);
+  const CallInvites(this._api, this._realtime, this._appApi);
 
   final ApiClient _api;
   final RealtimeClient _realtime;
+  final AppApi _appApi;
 
   /// Resolves a handle to a user id.
   Future<String?> lookup(String handle) async {
@@ -57,6 +62,11 @@ class CallInvites {
         .firstWhere((id) => id == userId)
         .then((_) => true)
         .timeout(const Duration(seconds: 2), onTimeout: () => false);
+    unawaited(
+      _appApi
+          .call('call_notify', {'to_user': userId, 'room': room.value})
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
     _realtime.send(userId, {'type': 'call_invite', 'room': room.value});
     return await undelivered ? RingResult.offline : RingResult.sent;
   }

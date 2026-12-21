@@ -8,6 +8,7 @@ import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/calls/presentation/video_match_screen.dart';
 import '../../features/gifts/presentation/gift_collection_screen.dart';
+import '../../features/gifts/presentation/gift_hub_screen.dart';
 import '../../features/gifts/presentation/gift_screen.dart';
 import '../../features/moderation/presentation/moderation_history_screen.dart';
 import '../../features/navigation/app_shell.dart';
@@ -259,6 +260,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           userId: state.uri.queryParameters['u'] ?? '',
           name: state.uri.queryParameters['name'] ?? '',
         ),
+      ),
+      GoRoute(
+        path: '/gift-hub',
+        builder: (_, _) => const GiftHubScreen(),
       ),
       GoRoute(
         path: '/moderation-history',

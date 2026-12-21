@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -201,12 +198,22 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _SettingsRow(
+                icon: Icons.emoji_events_outlined,
+                title: 'Hediye merkezi',
+                subtitle: 'Sezonluk koleksiyon, liderlik tablosu ve istek listesi',
+                onTap: () => context.push('/gift-hub'),
+              ),
+              _SettingsRow(
                 icon: Icons.block_outlined,
                 title: 'Engellenen hesaplar',
                 subtitle: 'Engeli kaldır veya listeyi kontrol et',
                 onTap: () => _showBlocks(context, ref),
               ),
             ]),
+            const SizedBox(height: 22),
+            _sectionTitle(context, 'Bildirim kanalları'),
+            const SizedBox(height: 8),
+            _sectionCard(context, [const _NotificationChannels()]),
             const SizedBox(height: 22),
             _sectionTitle(context, 'Hediye ve görünüm'),
             const SizedBox(height: 8),
@@ -256,16 +263,16 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _SettingsRow(
-                icon: Icons.file_upload_outlined,
-                title: 'Tercihleri dışa aktar',
-                subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
-                onTap: () => _exportPreferences(context, ref),
+                icon: Icons.cloud_upload_outlined,
+                title: 'Bulut yedeği oluştur',
+                subtitle: 'Tema, uygulama ve bildirim tercihlerini hesabına kaydet',
+                onTap: () => _createCloudBackup(context, ref),
               ),
               _SettingsRow(
-                icon: Icons.settings_backup_restore_rounded,
-                title: 'Yedekten geri yükle',
-                subtitle: 'Panodaki Websachat ayar yedeğini uygula',
-                onTap: () => _importPreferences(context, ref),
+                icon: Icons.cloud_sync_outlined,
+                title: 'Bulut yedekleri',
+                subtitle: 'Cihazlar arası geri yükleme ve yedek geçmişi',
+                onTap: () => _openBackupHistory(context, ref),
               ),
             ]),
             const SizedBox(height: 22),
@@ -583,6 +590,12 @@ class SettingsScreen extends ConsumerWidget {
       ),
     ),
     _SettingsSearchEntry(
+      icon: Icons.emoji_events_outlined,
+      title: 'Hediye merkezi',
+      subtitle: 'Sezonluk koleksiyon, liderlik ve istek listesi',
+      onTap: () => context.push('/gift-hub'),
+    ),
+    _SettingsSearchEntry(
       icon: Icons.block_outlined,
       title: 'Engellenen hesaplar',
       subtitle: 'Engellenen kullanıcıları yönet',
@@ -619,16 +632,16 @@ class SettingsScreen extends ConsumerWidget {
       onTap: () => _showHelp(context),
     ),
     _SettingsSearchEntry(
-      icon: Icons.file_upload_outlined,
-      title: 'Tercihleri dışa aktar',
-      subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
-      onTap: () => _exportPreferences(context, ref),
+      icon: Icons.cloud_upload_outlined,
+      title: 'Bulut yedeği oluştur',
+      subtitle: 'Tema ve tercihleri hesabına kaydet',
+      onTap: () => _createCloudBackup(context, ref),
     ),
     _SettingsSearchEntry(
-      icon: Icons.settings_backup_restore_rounded,
-      title: 'Yedekten geri yükle',
-      subtitle: 'Panodaki ayar yedeğini uygula',
-      onTap: () => _importPreferences(context, ref),
+      icon: Icons.cloud_sync_outlined,
+      title: 'Bulut yedekleri ve geri yükleme',
+      subtitle: 'Cihazlar arası geri yükleme ve yedek geçmişi',
+      onTap: () => _openBackupHistory(context, ref),
     ),
   ];
 
@@ -646,12 +659,22 @@ class SettingsScreen extends ConsumerWidget {
     if (selected != null && context.mounted) selected.onTap();
   }
 
-  Future<void> _exportPreferences(BuildContext context, WidgetRef ref) async {
+  Future<void> _createCloudBackup(BuildContext context, WidgetRef ref) async {
     final settings = ref.read(appSettingsProvider);
     final prefs = ref.read(sharedPreferencesProvider);
+    final api = ref.read(appApiProvider);
+    Map<String, dynamic>? notifications;
+    try {
+      final result = await api.call('notification_prefs');
+      if (result is Map) {
+        notifications = Map<String, dynamic>.from(result);
+      }
+    } on Object {
+      notifications = null;
+    }
     final backup = <String, Object?>{
       'app': 'websachat',
-      'version': 1,
+      'version': 2,
       'exported_at': DateTime.now().toUtc().toIso8601String(),
       'theme': prefs.getString(ThemeModeController.preferenceKey) ?? 'system',
       'settings': <String, Object?>{
@@ -659,58 +682,258 @@ class SettingsScreen extends ConsumerWidget {
         'gift_confirm': settings.giftConfirm,
         'navigation_badge': settings.navigationBadge,
       },
+      'notifications': notifications,
     };
-    final encoded = const JsonEncoder.withIndent('  ').convert(backup);
-    await Clipboard.setData(ClipboardData(text: encoded));
-    if (!context.mounted) return;
-    await _resultDialog(
-      context,
-      title: 'Tercihler dışa aktarıldı',
-      body: 'Tema ve uygulama tercihleri panoya kopyalandı. '
-          'Bu metni güvenli bir yerde saklayabilirsin.',
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    final label =
+        'Mobil yedek · ${two(now.day)}.${two(now.month)}.${now.year} '
+        '${two(now.hour)}:${two(now.minute)}';
+    try {
+      await api.call('backup_create', {'label': label, 'data': backup});
+      ref.invalidate(appQueryProvider(AppQuery('backup_list')));
+      if (!context.mounted) return;
+      await _resultDialog(
+        context,
+        title: 'Bulut yedeği oluşturuldu',
+        body: 'Tema, uygulama ve bildirim tercihleri hesabına bağlı '
+            'şifrelenmiş yedek olarak kaydedildi. Diğer cihazlarda '
+            'Ayarlar > Bulut yedekleri bölümünden geri yükleyebilirsin.',
+      );
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      await _resultDialog(
+        context,
+        title: 'Yedek oluşturulamadı',
+        body: appErrorText(error),
+        error: true,
+      );
+    }
+  }
+
+  Future<void> _openBackupHistory(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final query = AppQuery('backup_list');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Consumer(
+        builder: (innerContext, innerRef, _) {
+          final async = innerRef.watch(appQueryProvider(query));
+          final data = async.value is Map
+              ? Map<String, dynamic>.from(async.value as Map)
+              : const <String, dynamic>{};
+          final items = [
+            for (final item in (data['items'] as List? ?? const []))
+              if (item is Map) Map<String, dynamic>.from(item),
+          ];
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(innerContext).height * .72,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Bulut yedekleri',
+                          style: innerContext.text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Yenile',
+                        onPressed: () => innerRef.invalidate(
+                          appQueryProvider(query),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Bu hesapta son 20 yedek tutulur. Geri yükleme '
+                    'cihazlar arasında aynı hesapla çalışır.',
+                    style: innerContext.text.bodySmall?.copyWith(
+                      color: innerContext.colors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (async.isLoading && items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 36),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (async.hasError && items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        appErrorText(async.error!),
+                        style: innerContext.text.bodySmall?.copyWith(
+                          color: innerContext.colors.error,
+                        ),
+                      ),
+                    )
+                  else if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          'Henüz bulut yedeği yok.',
+                          style: innerContext.text.bodySmall?.copyWith(
+                            color: innerContext.colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, index) {
+                          final item = items[index];
+                          final id = item['id']?.toString() ?? '';
+                          if (id.isEmpty) return const SizedBox.shrink();
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: innerContext.colors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: innerContext.colors.border,
+                              ),
+                            ),
+                            child: ListTile(
+                              leading: Icon(
+                                item['encrypted'] == true
+                                    ? Icons.lock_outline_rounded
+                                    : Icons.cloud_outlined,
+                              ),
+                              title: Text(
+                                item['label']?.toString() ?? 'Mobil yedek',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                '${_backupDate(item['created_at'])} · '
+                                '${_backupSize(item['byte_size'])}'
+                                '${item['encrypted'] == true ? ' · şifreli' : ''}',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Geri yükle',
+                                    onPressed: () async {
+                                      Navigator.of(sheetContext).pop();
+                                      await _restoreCloudBackup(
+                                        context,
+                                        ref,
+                                        id,
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.restore_rounded,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Sil',
+                                    onPressed: () async {
+                                      final ok = await showDialog<bool>(
+                                        context: sheetContext,
+                                        builder: (dialogContext) =>
+                                            AlertDialog(
+                                              title: const Text('Yedeği sil'),
+                                              content: const Text(
+                                                'Bu bulut yedeği kalıcı olarak '
+                                                'silinsin mi?',
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        dialogContext,
+                                                        false,
+                                                      ),
+                                                  child: const Text('Vazgeç'),
+                                                ),
+                                                FilledButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        dialogContext,
+                                                        true,
+                                                      ),
+                                                  child: const Text('Sil'),
+                                                ),
+                                              ],
+                                            ),
+                                      );
+                                      if (ok != true) return;
+                                      try {
+                                        await ref
+                                            .read(appApiProvider)
+                                            .call('backup_delete', {
+                                              'id': id,
+                                            });
+                                        innerRef.invalidate(
+                                          appQueryProvider(query),
+                                        );
+                                      } on Object catch (error) {
+                                        if (!innerContext.mounted) return;
+                                        ScaffoldMessenger.of(
+                                          innerContext,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              appErrorText(error),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: innerContext.colors.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
-  Future<void> _importPreferences(BuildContext context, WidgetRef ref) async {
-    Map<String, dynamic> backup;
-    try {
-      final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = clipboard?.text?.trim() ?? '';
-      if (text.isEmpty) {
-        if (context.mounted) {
-          await _resultDialog(
-            context,
-            title: 'Yedek bulunamadı',
-            body: 'Önce dışa aktardığın ayar metnini panoya kopyala.',
-            error: true,
-          );
-        }
-        return;
-      }
-      final decoded = jsonDecode(text);
-      if (decoded is! Map || decoded['app'] != 'websachat') {
-        throw const FormatException();
-      }
-      backup = Map<String, dynamic>.from(decoded);
-    } on Object {
-      if (context.mounted) {
-        await _resultDialog(
-          context,
-          title: 'Geçersiz yedek',
-          body: 'Panodaki metin geçerli bir Websachat ayar yedeği değil.',
-          error: true,
-        );
-      }
-      return;
-    }
-    if (!context.mounted) return;
+  Future<void> _restoreCloudBackup(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Yedekten geri yükle'),
+        title: const Text('Bulut yedeğinden geri yükle'),
         content: const Text(
-          'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
-          'Mevcut tercihler değişecek.',
+          'Bu yedekteki tema, uygulama ve bildirim tercihleri bu cihaza '
+          'uygulanacak. Mevcut tercihler değişecek.',
         ),
         actions: [
           TextButton(
@@ -725,35 +948,92 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     if (confirm != true || !context.mounted) return;
-    final settings = backup['settings'];
-    if (settings is Map) {
-      final notifier = ref.read(appSettingsProvider.notifier);
-      if (settings['gift_animations'] is bool) {
-        await notifier.setGiftAnimations(settings['gift_animations'] as bool);
+    try {
+      final result = await ref.read(appApiProvider).call('backup_restore', {
+        'id': id,
+      });
+      final root = result is Map
+          ? Map<String, dynamic>.from(result)
+          : const <String, dynamic>{};
+      final data = root['data'] is Map
+          ? Map<String, dynamic>.from(root['data'] as Map)
+          : const <String, dynamic>{};
+      if (data['app'] != 'websachat') {
+        throw const FormatException('Geçersiz Websachat yedeği.');
       }
-      if (settings['gift_confirm'] is bool) {
-        await notifier.setGiftConfirm(settings['gift_confirm'] as bool);
+      final backupSettings = data['settings'];
+      if (backupSettings is Map) {
+        final notifier = ref.read(appSettingsProvider.notifier);
+        if (backupSettings['gift_animations'] is bool) {
+          await notifier.setGiftAnimations(
+            backupSettings['gift_animations'] as bool,
+          );
+        }
+        if (backupSettings['gift_confirm'] is bool) {
+          await notifier.setGiftConfirm(backupSettings['gift_confirm'] as bool);
+        }
+        if (backupSettings['navigation_badge'] is bool) {
+          await notifier.setNavigationBadge(
+            backupSettings['navigation_badge'] as bool,
+          );
+        }
       }
-      if (settings['navigation_badge'] is bool) {
-        await notifier.setNavigationBadge(settings['navigation_badge'] as bool);
+      final notifications = data['notifications'];
+      if (notifications is Map) {
+        final args = <String, dynamic>{
+          for (final key in const [
+            'gifts',
+            'messages',
+            'calls',
+            'social',
+            'moderation',
+          ])
+            if (notifications[key] is bool) key: notifications[key],
+        };
+        if (args.isNotEmpty) {
+          await ref.read(appApiProvider).call('notification_prefs', args);
+          ref.invalidate(appQueryProvider(AppQuery('notification_prefs')));
+        }
       }
-    }
-    final theme = backup['theme']?.toString();
-    if (theme != null) {
-      final mode = switch (theme) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
-      await ref.read(themeModeProvider.notifier).setMode(mode);
-    }
-    if (context.mounted) {
+      final theme = data['theme']?.toString();
+      if (theme != null) {
+        final mode = switch (theme) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        };
+        await ref.read(themeModeProvider.notifier).setMode(mode);
+      }
+      ref.invalidate(appQueryProvider(AppQuery('backup_list')));
+      if (!context.mounted) return;
       await _resultDialog(
         context,
         title: 'Yedek geri yüklendi',
-        body: 'Tema ve uygulama tercihleri bu cihaza uygulandı.',
+        body: 'Bulut yedeğindeki tercihler bu cihaza uygulandı.',
+      );
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      await _resultDialog(
+        context,
+        title: 'Yedek geri yüklenemedi',
+        body: appErrorText(error),
+        error: true,
       );
     }
+  }
+
+  String _backupDate(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (date == null) return 'Tarih bilinmiyor';
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(date.day)}.${two(date.month)}.${date.year} '
+        '${two(date.hour)}:${two(date.minute)}';
+  }
+
+  String _backupSize(Object? value) {
+    final bytes = (value as num?)?.toInt() ?? 0;
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '$bytes B';
   }
 
   Future<void> _resultDialog(
@@ -965,6 +1245,75 @@ class SettingsScreen extends ConsumerWidget {
       return rest == 0 ? '$hours sa' : '$hours sa $rest dk';
     }
     return '$safe dk';
+  }
+}
+
+class _NotificationChannels extends ConsumerWidget {
+  const _NotificationChannels();
+
+  static const _items = [
+    ('gifts', Icons.card_giftcard_outlined, 'Hediye bildirimleri'),
+    ('messages', Icons.chat_bubble_outline_rounded, 'Mesaj bildirimleri'),
+    ('calls', Icons.call_outlined, 'Arama bildirimleri'),
+    ('social', Icons.favorite_border_rounded, 'Etkileşim bildirimleri'),
+    ('moderation', Icons.shield_outlined, 'Moderasyon bildirimleri'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final query = AppQuery('notification_prefs');
+    final async = ref.watch(appQueryProvider(query));
+    final data = async.value is Map
+        ? Map<String, dynamic>.from(async.value as Map)
+        : const <String, dynamic>{};
+    if (async.isLoading && data.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (async.hasError && data.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          appErrorText(async.error!),
+          style: context.text.bodySmall?.copyWith(
+            color: context.colors.error,
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final item in _items)
+          SwitchListTile(
+            value: data[item.$1] != false,
+            onChanged: (value) => _save(context, ref, item.$1, value),
+            secondary: Icon(item.$2),
+            title: Text(item.$3),
+            subtitle: const Text('Hesabına kaydedilir'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    String key,
+    bool value,
+  ) async {
+    try {
+      await ref.read(appApiProvider).call('notification_prefs', {
+        key: value,
+      });
+      ref.invalidate(appQueryProvider(AppQuery('notification_prefs')));
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(appErrorText(error))));
+    }
   }
 }
 

@@ -25,7 +25,7 @@ export default function Error({
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-mist">
           Sorun bizde. Tekrar denemek çoğu zaman yeterli oluyor; sürerse
-          destek@websachat.com adresine yazabilirsin.
+          support@websachat.com adresine yazabilirsin.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <button

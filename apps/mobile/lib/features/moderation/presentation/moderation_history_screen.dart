@@ -19,6 +19,12 @@ class ModerationHistoryScreen extends ConsumerWidget {
       for (final item in (data['items'] as List? ?? const []))
         if (item is Map) Map<String, dynamic>.from(item),
     ];
+    final templates = [
+      for (final item in (data['templates'] as List? ?? const []))
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+    final score = (data['violation_score'] as num?)?.toInt() ?? 0;
+    final level = data['violation_level']?.toString() ?? 'düşük';
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -57,6 +63,31 @@ class ModerationHistoryScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (score > 0) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: colors.warning.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.warning.withValues(alpha: .3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.trending_up_rounded, color: colors.warning, size: 18),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        'Son 90 günde tekrar ihlal puanı: $score · $level',
+                        style: context.text.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             if (async.isLoading && items.isEmpty)
               const Padding(
@@ -77,7 +108,7 @@ class ModerationHistoryScreen extends ConsumerWidget {
               for (final item in items) ...[
                 _ModerationCard(
                   item: item,
-                  onAppeal: () => _appeal(context, ref, item),
+                  onAppeal: () => _appeal(context, ref, item, templates),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -91,14 +122,21 @@ class ModerationHistoryScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Map<String, dynamic> item,
+    List<Map<String, dynamic>> templates,
   ) async {
     final alertId = item['id']?.toString() ?? '';
     if (alertId.isEmpty) return;
+    final category = item['category']?.toString() ?? '';
+    final suggestions = templates.where((template) {
+      final templateCategory = template['category']?.toString() ?? '*';
+      return templateCategory == '*' || templateCategory == category;
+    }).toList();
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _AppealSheet(
+        templates: suggestions,
         onSubmit: (body) async {
           try {
             await ref.read(appApiProvider).call('moderation_appeal', {
@@ -197,6 +235,11 @@ class _ModerationCard extends StatelessWidget {
                       ? 'itiraz kabul edildi'
                       : 'itiraz reddedildi',
                 ),
+              if (item['response_minutes'] is num)
+                _tag(
+                  context,
+                  'yanıt ${(item['response_minutes'] as num).toInt()} dk',
+                ),
             ],
           ),
           if (appeal['reviewer_note']?.toString().trim().isNotEmpty == true) ...[
@@ -274,8 +317,12 @@ class _MessageCard extends StatelessWidget {
 }
 
 class _AppealSheet extends StatefulWidget {
-  const _AppealSheet({required this.onSubmit});
+  const _AppealSheet({
+    required this.onSubmit,
+    required this.templates,
+  });
   final Future<String?> Function(String body) onSubmit;
+  final List<Map<String, dynamic>> templates;
 
   @override
   State<_AppealSheet> createState() => _AppealSheetState();
@@ -340,6 +387,36 @@ class _AppealSheetState extends State<_AppealSheet> {
               height: 1.4,
             ),
           ),
+          if (widget.templates.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Hazır itiraz şablonları',
+              style: context.text.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final template in widget.templates)
+                  ActionChip(
+                    label: Text(
+                      template['title']?.toString() ?? 'Şablon',
+                      style: context.text.labelSmall,
+                    ),
+                    onPressed: () {
+                      final body = template['body']?.toString() ?? '';
+                      _controller.value = TextEditingValue(
+                        text: body,
+                        selection: TextSelection.collapsed(offset: body.length),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           TextField(
             controller: _controller,

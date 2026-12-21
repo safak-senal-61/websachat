@@ -52,7 +52,7 @@ export default function Faq() {
             <p className="lead mt-5 max-w-[24rem] text-slate-ink">
               Aklında başka bir soru varsa{" "}
               <a
-                href="mailto:destek@websachat.com"
+                href="mailto:support@websachat.com"
                 className="font-semibold text-deep underline decoration-deep/30 underline-offset-4 transition-colors hover:decoration-deep"
               >
                 bize yaz

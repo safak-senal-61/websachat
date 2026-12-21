@@ -37,7 +37,7 @@ const sections = [
         <p>
           Hesabın altında yapılan işlemlerden, aksi ispatlanana kadar sen
           sorumlusun. Hesabının izinsiz kullanıldığını düşünüyorsan derhal
-          destek@websachat.com adresine bildir.
+          support@websachat.com adresine bildir.
         </p>
       </>
     ),
@@ -124,7 +124,7 @@ const sections = [
         İleride ücretli özellik, sanal hediye veya abonelik sunulursa, fiyatlar
         ve koşullar satın alma öncesinde açıkça gösterilir. Dijital içeriklerin
         tesliminden sonra cayma hakkı, tüketici mevzuatının izin verdiği ölçüde
-        sınırlanabilir. Hatalı veya çift çekim durumunda destek@websachat.com
+        sınırlanabilir. Hatalı veya çift çekim durumunda support@websachat.com
         adresine başvurduğunda inceleme yapılır ve uygun iade sağlanır.
       </p>
     ),
@@ -196,7 +196,7 @@ const sections = [
     title: '14. İletişim',
     body: (
       <p>
-        Kullanım şartlarıyla ilgili soruların için destek@websachat.com adresine
+        Kullanım şartlarıyla ilgili soruların için support@websachat.com adresine
         yaz. Talepleri en geç 30 gün içinde yanıtlarız.
       </p>
     ),

@@ -26,7 +26,7 @@ import {
   type Role,
   type TeamMember,
 } from "./data";
-import { SETTINGS, createRecord, grantCoins, saveRecord } from "./store";
+import { SETTINGS, approveCoinGrant, coinRequests, createRecord, grantCoins, rejectCoinGrant, saveRecord } from "./store";
 import {
   AreaChart,
   Badge,
@@ -224,6 +224,18 @@ const txTone: Record<string, "green" | "amber" | "red" | "neutral"> = {
 
 const MONTHLY_REVENUE: { label: string; value: number }[] = [];
 
+type CoinRequest = {
+  id: string;
+  userId: string;
+  handle: string;
+  name: string;
+  amount: number;
+  reason: string;
+  requestedBy: string;
+  suspicious: boolean;
+  createdAt: string;
+};
+
 export function WalletPanel() {
   const [list, setList] = useState(TRANSACTIONS);
   const [filter, setFilter] = useState<"all" | "completed" | "pending" | "failed" | "refunded">("all");
@@ -235,6 +247,16 @@ export function WalletPanel() {
   const [grantReason, setGrantReason] = useState("Admin jeton yüklemesi");
   const [grantMessage, setGrantMessage] = useState<string | null>(null);
   const [grantError, setGrantError] = useState<string | null>(null);
+  const [grantRequests, setGrantRequests] = useState<CoinRequest[]>([]);
+
+  const loadGrantRequests = async () => {
+    const data = await coinRequests().catch(() => null);
+    if (Array.isArray(data?.items)) setGrantRequests(data.items as CoinRequest[]);
+  };
+
+  useEffect(() => {
+    void loadGrantRequests();
+  }, []);
 
   const rows = list.filter((t) => filter === "all" || t.status === filter);
   const pending = list.filter((t) => t.status === "pending").length;
@@ -270,14 +292,14 @@ export function WalletPanel() {
     }
     if (
       !window.confirm(
-        `${grantTarget.trim()} hesabına ${nf(amount)} jeton yüklenecek. Bu işlemi onaylıyor musun?`,
+        `${grantTarget.trim()} hesabına ${nf(amount)} jeton için ikinci yönetici onayına talep gönderilecek. Devam edilsin mi?`,
       )
     ) {
       return;
     }
     const result = await grantCoins(grantTarget.trim(), amount, grantReason.trim());
     if (!result) {
-      setGrantError("Jeton yüklenemedi. Sunucu bağlantısını kontrol et.");
+      setGrantError("Jeton talebi oluşturulamadı. Sunucu bağlantısını kontrol et.");
       return;
     }
     if (result.error) {
@@ -285,9 +307,26 @@ export function WalletPanel() {
       return;
     }
     const handle = result.handle ? `@${result.handle}` : grantTarget.trim();
-    const balance = result.coins == null ? "" : ` · yeni bakiye ${nf(Number(result.coins))}`;
-    setGrantMessage(`${handle} hesabına +${nf(amount)} jeton yüklendi${balance}`);
+    const suspicious = result.suspicious ? " Şüpheli işlem olarak işaretlendi." : "";
+    setGrantMessage(`${handle} için +${nf(amount)} jeton talebi ikinci yönetici onayına gönderildi.${suspicious}`);
     setGrantTarget("");
+    await loadGrantRequests();
+  };
+
+  const decideGrant = async (id: string, approve: boolean) => {
+    if (approve && !window.confirm("Bu jeton talebini onaylıyorsun. Bakiye hemen güncellenecek.")) return;
+    const result = approve ? await approveCoinGrant(id) : await rejectCoinGrant(id);
+    if (!result || result.error) {
+      setGrantError(String(result?.error ?? "Jeton talebi sonuçlandırılamadı."));
+      return;
+    }
+    setGrantError(null);
+    setGrantMessage(
+      approve
+        ? `@${result.handle ?? result.userId} için +${nf(Number(result.amount))} jeton onaylandı${result.coins == null ? "" : ` · yeni bakiye ${nf(Number(result.coins))}`}.`
+        : `@${result.handle ?? result.userId} için jeton talebi reddedildi.`,
+    );
+    await loadGrantRequests();
   };
 
   const exportCsv = () =>
@@ -328,7 +367,7 @@ export function WalletPanel() {
 
       <Panel
         title="Kullanıcıya jeton yükle"
-        sub="UUID veya @kullanıcıadı ile hedef seç. İşlem ikinci onayla yapılır; tek seferde en fazla 25.000, günde toplam 100.000 jeton."
+        sub="Talep oluşturulur; farklı bir yönetici onaylayınca bakiye güncellenir. Tek seferde en fazla 25.000, günde toplam 100.000 jeton."
       >
         <div className="grid gap-3 lg:grid-cols-[1.4fr_0.55fr_1fr_auto]">
           <label className="grid gap-1.5">
@@ -374,7 +413,7 @@ export function WalletPanel() {
               onClick={() => void applyGrant()}
               className="h-[42px] w-full rounded-xl bg-gradient-to-r from-lime to-cyan px-4 text-[12.5px] font-bold text-[#101b08] lg:w-auto"
             >
-              Jeton yükle
+              Onaya gönder
             </button>
           </div>
         </div>
@@ -387,6 +426,48 @@ export function WalletPanel() {
           <p className="mt-3 rounded-xl border border-red-300/25 bg-red-300/[0.07] px-3 py-2 text-[11.5px] text-red-200">
             {grantError}
           </p>
+        )}
+      </Panel>
+
+      <Panel
+        title="İkinci yönetici onayı bekleyen jeton talepleri"
+        sub="Talebi oluşturan yönetici kendi talebini onaylayamaz. Yüksek tutarlar şüpheli işlem olarak işaretlenir."
+        action={<Badge tone={grantRequests.length > 0 ? "amber" : "neutral"}>{grantRequests.length} bekleyen</Badge>}
+      >
+        {grantRequests.length === 0 ? (
+          <EmptyState title="Onay bekleyen jeton talebi yok" />
+        ) : (
+          <div className="grid gap-3">
+            {grantRequests.map((request) => (
+              <article key={request.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={request.suspicious ? "red" : "neutral"} dot={request.suspicious}>
+                    {request.suspicious ? "şüpheli işlem" : "jeton talebi"}
+                  </Badge>
+                  <span className="font-mono text-[10.5px] text-mist">@{request.handle}</span>
+                  <span className="ml-auto font-mono text-[11px] font-semibold text-paper">
+                    +{nf(request.amount)} jeton
+                  </span>
+                </div>
+                <p className="mt-2 text-[12px] text-paper/75">{request.reason}</p>
+                <p className="mt-1 font-mono text-[10px] text-mist">
+                  {request.name} · talep: {request.requestedBy}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void decideGrant(request.id, true)}
+                    className="rounded-lg border border-lime/30 bg-lime/10 px-3 py-1.5 text-[11.5px] font-semibold text-lime"
+                  >
+                    Onayla ve yükle
+                  </button>
+                  <MiniAction tone="danger" onClick={() => void decideGrant(request.id, false)}>
+                    Reddet
+                  </MiniAction>
+                </div>
+              </article>
+            ))}
+          </div>
         )}
       </Panel>
 
@@ -1263,7 +1344,7 @@ export function SettingsPanel() {
     }
   }, []);
   const [siteName, setSiteName] = useState("Websachat");
-  const [email, setEmail] = useState("destek@websachat.com");
+  const [email, setEmail] = useState("support@websachat.com");
 
   const save = () => {
     void saveRecord("settings", "main", {

@@ -1,9 +1,12 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
 import {
   alertsSince,
+  approveCoinGrant,
+  coinRequests,
   decryptUserMessages,
   grantCoins,
   moderationAppeals,
+  rejectCoinGrant,
   reviewModerationAppeal,
   safeLive,
   setUserBan,
@@ -138,6 +141,10 @@ export async function onRequest({ request, env, params, data }) {
     return json(await moderationAppeals(env));
   }
 
+  if (method === "GET" && path === "coins/requests") {
+    return json(await coinRequests(env));
+  }
+
   if (method === "POST" && path === "moderation/appeals/review") {
     const id = String(body?.id ?? "").trim();
     const status = String(body?.status ?? "").trim();
@@ -170,11 +177,41 @@ export async function onRequest({ request, env, params, data }) {
       env,
       request,
       email,
-      result.ok ? `jeton yüklendi (+${result.amount})` : "jeton yükleme başarısız",
+      result.ok ? `jeton talebi oluşturuldu (+${result.amount})` : "jeton talebi oluşturulamadı",
       result.ok ? result.userId : target,
       result.ok ? "warning" : "info",
     );
-    if (!result.ok) return json({ error: result.error ?? "Jeton yüklenemedi." }, 400);
+    if (!result.ok) return json({ error: result.error ?? "Jeton talebi oluşturulamadı." }, 400);
+    return json(result);
+  }
+
+  if (method === "POST" && path === "coins/requests/approve") {
+    const id = String(body?.id ?? "").trim();
+    const result = await approveCoinGrant(env, { id, actor: email });
+    await audit(
+      env,
+      request,
+      email,
+      result.ok ? `jeton talebi onaylandı (+${result.amount})` : "jeton talebi onaylanamadı",
+      result.ok ? result.userId : id,
+      result.ok ? "warning" : "info",
+    );
+    if (!result.ok) return json({ error: result.error ?? "Jeton talebi onaylanamadı." }, 400);
+    return json(result);
+  }
+
+  if (method === "POST" && path === "coins/requests/reject") {
+    const id = String(body?.id ?? "").trim();
+    const result = await rejectCoinGrant(env, { id, actor: email });
+    await audit(
+      env,
+      request,
+      email,
+      result.ok ? "jeton talebi reddedildi" : "jeton talebi reddedilemedi",
+      result.ok ? result.userId : id,
+      "info",
+    );
+    if (!result.ok) return json({ error: result.error ?? "Jeton talebi reddedilemedi." }, 400);
     return json(result);
   }
 
