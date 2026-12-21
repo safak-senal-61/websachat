@@ -8,6 +8,7 @@ import {
   Bell,
   Flag,
   Gamepad2,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -40,7 +41,7 @@ import {
   UsersPanel,
   WalletPanel,
 } from "./modules";
-import { AgoraUsagePanel } from "./modules3";
+import { AgoraUsagePanel, DecryptPanel } from "./modules3";
 import AuthGate from "./AuthGate";
 import { logout } from "./auth";
 import { loadAdminData, onSaveState, type SaveState } from "./store";
@@ -72,6 +73,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       },
       { key: "rooms", label: "Odalar & Yayın", icon: <Radio size={16} /> },
       { key: "messages", label: "Mesaj İzleme", icon: <MessageSquare size={16} /> },
+      { key: "decrypt", label: "Mesaj Çözme", icon: <KeyRound size={16} /> },
       { key: "games", label: "Parti Oyunları", icon: <Gamepad2 size={16} /> },
     ],
   },
@@ -102,6 +104,7 @@ const TITLES: Record<ModuleKey, string> = {
   moderation: "Moderasyon",
   rooms: "Odalar & Yayın",
   messages: "Mesaj İzleme",
+  decrypt: "Mesaj Çözme",
   games: "Parti Oyunları",
   wallet: "Cüzdan & Hediyeler",
   notifications: "Bildirimler",
@@ -219,6 +222,7 @@ const renderers: Record<ModuleKey, (go: (key: ModuleKey) => void) => ReactNode> 
   moderation: () => <Moderation />,
   rooms: () => <Rooms />,
   messages: () => <Messages />,
+  decrypt: () => <DecryptPanel />,
   games: () => <Games />,
   wallet: () => <WalletPanel />,
   notifications: () => <Notifications />,

@@ -318,6 +318,56 @@ export async function alertsSince(env, iso) {
   }
 }
 
+
+/**
+ * Bir kullanıcının sohbetlerindeki mesajları, verilen anahtar koduyla çözer.
+ * Kod yanlışsa ilgili satırlar null döner ve `locked` sayısı artar; içerik asla
+ * kod olmadan açığa çıkmaz.
+ */
+export async function decryptUserMessages(env, userId, code) {
+  if (!env.NEON_DATABASE_URL) {
+    return { ok: false, error: "NEON_DATABASE_URL tanımlı değil" };
+  }
+  if (!/^[0-9a-fA-F-]{36}$/.test(String(userId))) {
+    return { ok: false, error: "Geçersiz kullanıcı kimliği" };
+  }
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(env.NEON_DATABASE_URL);
+    const rows = await sql.query(
+      `select m.id, m.conversation_id, m.created_at, m.body,
+              p.handle as sender,
+              (m.sender_id = $1::uuid) as mine,
+              chat_decrypt(m.body, $2::text) as plain
+         from messages m
+         join conversation_members cm
+           on cm.conversation_id = m.conversation_id and cm.user_id = $1::uuid
+         left join profiles p on p.id = m.sender_id
+        order by m.created_at desc
+        limit 200`,
+      [userId, code],
+    );
+    const messages = rows.map((r) => {
+      const stored = typeof r.body === "string" ? r.body : "";
+      const encrypted = stored.startsWith("enc:v1:");
+      return {
+        id: r.id,
+        conversation: r.conversation_id,
+        sender: r.sender ? `@${r.sender}` : "—",
+        mine: Boolean(r.mine),
+        time: stamp(r.created_at),
+        encrypted,
+        text: r.plain ?? null,
+      };
+    });
+    const locked = messages.filter((m) => m.encrypted && (m.text === null || m.text === "")).length;
+    const opened = messages.filter((m) => m.text !== null && m.text !== undefined).length;
+    return { ok: true, messages, locked, opened };
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).slice(0, 160) };
+  }
+}
+
 /** Canlı veri varsa döndürür; hata durumunda panelin çalışmasını engellemez. */
 export async function safeLive(env) {
   try {

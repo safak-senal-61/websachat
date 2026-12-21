@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Mic, Timer, Users, Clock } from "lucide-react";
-import { type AgoraUsage } from "./data";
-import { useAgoraUsage } from "./api";
+import { Clock, KeyRound, Mic, Search, Timer, Users } from "lucide-react";
+import { MEMBERS, type AgoraUsage } from "./data";
+import { decryptMessages, useAgoraUsage, type DecryptedMessage } from "./api";
 import { formatDuration } from "../../lib/moderation";
 import {
   Badge,
@@ -233,6 +233,170 @@ export function AgoraUsagePanel() {
           </Panel>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function DecryptPanel() {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ messages: DecryptedMessage[]; opened: number; locked: number } | null>(null);
+
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (term.length < 2) return [];
+    return MEMBERS.filter((m) =>
+      [m.name, m.handle, m.email, m.id].some((field) => (field ?? "").toLowerCase().includes(term)),
+    ).slice(0, 8);
+  }, [query]);
+
+  const member = selected ? MEMBERS.find((m) => m.id === selected) ?? null : null;
+
+  const run = async () => {
+    if (!member || code.trim().length < 8) return;
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      const data = await decryptMessages(member.id, code.trim());
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Mesajlar çözülemedi.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-6">
+      <SectionHead
+        title="Mesaj Çözme"
+        sub="Kullanıcıyı ara, anahtar kodunu gir ve o kullanıcının sohbetlerindeki mesajları görüntüle. Her deneme denetim kaydına yazılır."
+        action={
+          member ? (
+            <Badge tone="neutral" dot>
+              {member.handle || member.email || member.id.slice(0, 8)}
+            </Badge>
+          ) : undefined
+        }
+      />
+
+      <Panel title="Kullanıcı" sub="Ad, kullanıcı adı veya e-posta ile ara.">
+        <div className="relative">
+          <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mist" />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelected(null);
+              setResult(null);
+            }}
+            placeholder="Kullanıcı ara (en az 2 karakter)"
+            className="w-full rounded-xl border border-white/12 bg-ink/40 py-2.5 pr-3 pl-9 text-[13px] text-paper outline-none placeholder:text-mist/60 focus:border-lime/40"
+          />
+        </div>
+        {matches.length > 0 && (
+          <ul className="mt-3 grid gap-1.5">
+            {matches.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(m.id);
+                    setQuery(m.name);
+                    setResult(null);
+                  }}
+                  className={cx(
+                    "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-[12px] transition-colors",
+                    selected === m.id
+                      ? "border-lime/40 bg-lime/10 text-paper"
+                      : "border-white/10 bg-white/[0.02] text-mist hover:border-white/20",
+                  )}
+                >
+                  <span className="text-paper">{m.name}</span>
+                  <span className="font-mono text-[10px] tracking-[0.06em]">
+                    {m.handle || "—"} · {m.email || "e-posta yok"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {member && (
+          <p className="mt-3 font-mono text-[10px] tracking-[0.06em] text-mist uppercase">
+            Seçili: {member.name} · {member.id}
+          </p>
+        )}
+      </Panel>
+
+      <Panel title="Anahtar kodu" sub="Mesajları şifreleyen base64 anahtar. Kod tarayıcıda saklanmaz.">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[240px] flex-1">
+            <KeyRound size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mist" />
+            <input
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              type="password"
+              autoComplete="off"
+              placeholder="Anahtar kodunu gir"
+              className="w-full rounded-xl border border-white/12 bg-ink/40 py-2.5 pr-3 pl-9 font-mono text-[12px] text-paper outline-none placeholder:text-mist/60 focus:border-lime/40"
+            />
+          </div>
+          <MiniAction onClick={() => void run()} tone={member && code.trim().length >= 8 ? "good" : "neutral"}>
+            {busy ? "Çözülüyor…" : "Mesajları çöz"}
+          </MiniAction>
+        </div>
+        <p className="mt-3 text-[11px] text-mist">
+          Anahtar yanlışsa mesajlar açılmaz; şifreli kayıtlar kilitli olarak listelenir.
+        </p>
+        {error && (
+          <p className="mt-3 rounded-lg border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-[12px] text-[#ff9a9a]">
+            {error}
+          </p>
+        )}
+      </Panel>
+
+      <Panel
+        title="Mesajlar"
+        sub="En yeni 200 mesaj. Şifreli olmayan eski kayıtlar doğrudan görünür."
+        action={
+          result ? (
+            <div className="flex items-center gap-2">
+              <Badge tone="green">{result.opened} açıldı</Badge>
+              {result.locked > 0 && <Badge tone="red">{result.locked} kilitli</Badge>}
+            </div>
+          ) : undefined
+        }
+        flush
+      >
+        {!result ? (
+          <EmptyState title="Henüz çözülmedi" body="Kullanıcı seçip anahtar kodunu girdiğinde mesajlar burada listelenir." />
+        ) : result.messages.length === 0 ? (
+          <EmptyState title="Mesaj yok" body="Bu kullanıcının sohbetlerinde kayıtlı mesaj bulunamadı." />
+        ) : (
+          <ul className="divide-y divide-white/6">
+            {result.messages.map((m) => (
+              <li key={m.id} className="grid gap-1 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] tracking-[0.06em] text-mist uppercase">
+                    {m.sender} · {m.time}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {m.mine && <Badge tone="neutral">kullanıcı</Badge>}
+                    {m.encrypted ? <Badge tone="green">şifreli</Badge> : <Badge tone="amber">düz metin</Badge>}
+                  </span>
+                </div>
+                <p className={cx("text-[13px]", m.text ? "text-paper" : "text-mist italic")}>
+                  {m.text ?? "Kilitli: anahtar bu mesajı çözemiyor."}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

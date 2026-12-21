@@ -104,6 +104,7 @@ export type ModuleKey =
   | "moderation"
   | "rooms"
   | "messages"
+  | "decrypt"
   | "games"
   | "wallet"
   | "notifications"

@@ -70,3 +70,40 @@ export function useAgoraUsage() {
 
   return { rows, status, error, reload: load };
 }
+
+export type DecryptedMessage = {
+  id: string;
+  conversation: string;
+  sender: string;
+  mine: boolean;
+  time: string;
+  encrypted: boolean;
+  text: string | null;
+};
+
+export type DecryptResult = {
+  messages: DecryptedMessage[];
+  opened: number;
+  locked: number;
+};
+
+/** Mesaj çözme ucu; anahtar kodu sunucuya gider, tarayıcıda saklanmaz. */
+export async function decryptMessages(
+  userId: string,
+  code: string,
+): Promise<DecryptResult> {
+  const response = await fetch(`${ADMIN_API_BASE}/decrypt-messages`, {
+    method: "POST",
+    headers: { ...authHeaders(), "content-type": "application/json" },
+    cache: "no-store",
+    credentials: "same-origin",
+    body: JSON.stringify({ userId, code }),
+  });
+  const body = (await response.json().catch(() => ({}))) as Partial<DecryptResult> & { error?: string };
+  if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+  return {
+    messages: body.messages ?? [],
+    opened: body.opened ?? 0,
+    locked: body.locked ?? 0,
+  };
+}

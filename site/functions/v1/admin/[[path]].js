@@ -1,5 +1,5 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
-import { alertsSince, safeLive, setUserBan } from "../../_live.js";
+import { alertsSince, decryptUserMessages, safeLive, setUserBan } from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -125,6 +125,26 @@ export async function onRequest({ request, env, params, data }) {
   if (method === "GET" && path === "me") return json({ email });
   if (method === "GET" && path === "bootstrap") return json(await bootstrap(env, email));
   if (method === "GET" && path === "agora-usage") return json(await agoraUsage(env));
+
+  // Mesaj çözme: yalnızca doğru anahtar kodu verildiğinde içerik açılır ve her
+  // deneme denetim kaydına yazılır.
+  if (method === "POST" && path === "decrypt-messages") {
+    const userId = String(body?.userId ?? "");
+    const code = String(body?.code ?? "");
+    if (!/^[0-9a-fA-F-]{36}$/.test(userId)) return json({ error: "Geçersiz kullanıcı" }, 400);
+    if (code.trim().length < 8) return json({ error: "Anahtar kodu en az 8 karakter olmalı." }, 400);
+    const result = await decryptUserMessages(env, userId, code.trim());
+    await audit(
+      env,
+      request,
+      email,
+      result.ok ? `mesaj çözme denemesi (${result.opened}/${result.messages.length} açıldı)` : "mesaj çözme başarısız",
+      userId,
+      "critical",
+    );
+    if (!result.ok) return json({ error: result.error ?? "Çözme başarısız" }, 502);
+    return json(result);
+  }
 
   if (method === "GET" && path === "reports/new") {
     const after = new URL(request.url).searchParams.get("after") ?? "1970-01-01T00:00:00Z";
