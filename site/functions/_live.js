@@ -221,14 +221,23 @@ export async function setUserBan(env, userId, banned) {
  * Yönetici tarafından bir kullanıcıya jeton yükler.
  * Bakiye ve coin_ledger aynı ifadede güncellenir; panel denetim kaydı da yazar.
  */
-export async function grantCoins(env, { target, amount, reason }) {
+export async function grantCoins(env, { target, amount, reason, actor, confirm }) {
   if (!env.NEON_DATABASE_URL) return { ok: false, error: "NEON_DATABASE_URL tanımlı değil" };
+  if (confirm !== true) {
+    return { ok: false, error: "Jeton yüklemesi için ikinci onay gerekli." };
+  }
+  const maxGrant = Math.min(100000, Math.max(1, Number(env.ADMIN_COIN_GRANT_MAX) || 25000));
+  const dailyLimit = Math.min(1000000, Math.max(1, Number(env.ADMIN_COIN_DAILY_LIMIT) || 100000));
   const value = Number(amount);
-  if (!Number.isInteger(value) || value <= 0 || value > 100000) {
-    return { ok: false, error: "Jeton miktarı 1-100000 arasında tam sayı olmalı." };
+  if (!Number.isInteger(value) || value <= 0 || value > maxGrant) {
+    return { ok: false, error: `Jeton miktarı 1-${maxGrant} arasında tam sayı olmalı.` };
   }
   const key = String(target ?? "").trim();
   if (!key) return { ok: false, error: "Kullanıcı kimliği veya kullanıcı adı gerekli." };
+  const rawNote = String(reason ?? "").trim();
+  if (rawNote.length < 3) {
+    return { ok: false, error: "Denetim için en az 3 karakterlik bir yükleme notu yaz." };
+  }
   try {
     const { neon } = await import("@neondatabase/serverless");
     const sql = neon(env.NEON_DATABASE_URL);
@@ -240,7 +249,20 @@ export async function grantCoins(env, { target, amount, reason }) {
         );
     const user = rows[0];
     if (!user) return { ok: false, error: "Kullanıcı bulunamadı." };
-    const note = String(reason ?? "Yönetici jeton yüklemesi").trim().slice(0, 180) || "Yönetici jeton yüklemesi";
+    const note = rawNote.slice(0, 180);
+    const dailyRows = await sql.query(
+      `select coalesce(sum(delta), 0)::int as total
+       from coin_ledger
+       where kind = 'admin' and delta > 0
+         and created_at >= date_trunc('day', now())`,
+    );
+    const usedToday = Number(dailyRows[0]?.total) || 0;
+    if (usedToday + value > dailyLimit) {
+      return {
+        ok: false,
+        error: `Günlük yönetici jeton limiti aşıldı. Kalan: ${Math.max(0, dailyLimit - usedToday)}.`,
+      };
+    }
     const updated = await sql.query(
       `with upd as (
          update profiles set coins = coins + $2::int where id = $1::uuid returning id, coins
@@ -259,6 +281,88 @@ export async function grantCoins(env, { target, amount, reason }) {
       amount: value,
       coins: row?.coins ?? null,
       reason: note,
+      dailyUsed: usedToday + value,
+      dailyLimit,
+    };
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).slice(0, 180) };
+  }
+}
+
+/** Kullanıcı itirazlarını yönetici incelemesi için listeler. */
+export async function moderationAppeals(env) {
+  if (!env.NEON_DATABASE_URL) return { items: [] };
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(env.NEON_DATABASE_URL);
+    const rows = await sql.query(
+      `select ap.id, ap.body, ap.status, ap.created_at,
+              al.category, al.severity, al.excerpt,
+              p.handle, p.display_name
+       from moderation_appeals ap
+       join moderation_alerts al on al.id = ap.alert_id
+       join profiles p on p.id = ap.user_id
+       where ap.status = 'pending'
+       order by ap.created_at asc
+       limit 100`,
+    );
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        body: row.body,
+        status: row.status,
+        createdAt: row.created_at,
+        category: row.category,
+        severity: row.severity,
+        excerpt: row.excerpt,
+        handle: row.handle,
+        name: row.display_name,
+      })),
+    };
+  } catch (error) {
+    return { items: [], error: String(error?.message ?? error).slice(0, 180) };
+  }
+}
+
+/** Bir kullanıcı itirazını kabul eder veya reddeder. */
+export async function reviewModerationAppeal(env, { id, status, note }) {
+  if (!env.NEON_DATABASE_URL) return { ok: false, error: "NEON_DATABASE_URL tanımlı değil" };
+  if (!/^[0-9a-fA-F-]{36}$/.test(String(id ?? ""))) {
+    return { ok: false, error: "Geçersiz itiraz kimliği." };
+  }
+  if (!["approved", "rejected"].includes(status)) {
+    return { ok: false, error: "Geçersiz itiraz kararı." };
+  }
+  const reviewerNote = String(note ?? "").trim().slice(0, 500);
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(env.NEON_DATABASE_URL);
+    const rows = await sql.query(
+      `with reviewed as (
+         update moderation_appeals
+         set status = $2::text,
+             reviewer_note = nullif($3::text, ''),
+             reviewed_at = now(),
+             updated_at = now()
+         where id = $1::uuid and status = 'pending'
+         returning alert_id, user_id, status
+       ), resolved_alert as (
+         update moderation_alerts al
+         set status = 'resolved'
+         from reviewed r
+         where al.id = r.alert_id and $2::text = 'approved'
+       )
+       select alert_id, user_id, status from reviewed`,
+      [id, status, reviewerNote],
+    );
+    const row = rows[0];
+    if (!row) return { ok: false, error: "İtiraz bulunamadı veya daha önce sonuçlandırıldı." };
+    return {
+      ok: true,
+      alertId: row.alert_id,
+      userId: row.user_id,
+      status: row.status,
+      note: reviewerNote,
     };
   } catch (error) {
     return { ok: false, error: String(error?.message ?? error).slice(0, 180) };

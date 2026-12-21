@@ -83,17 +83,32 @@ jobs:
             echo "::warning::SUPABASE_PUBLISHABLE_KEY is not configured; auth will report a configuration error in this build."
           fi
 
-      - name: Build Release APK
+      - name: Build Split ABI APKs
         working-directory: ${{ steps.find.outputs.project_dir }}
         run: |
-          flutter build apk --release \
+          flutter build apk --release --split-per-abi \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Upload APK
+      - name: Build App Bundle
+        working-directory: ${{ steps.find.outputs.project_dir }}
+        run: |
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Upload Split APKs
         uses: actions/upload-artifact@v4
         with:
-          name: Flutter-Android-Release
+          name: Flutter-Android-ABI-APKs
           path: |
             ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flutter-Android-App-Bundle
+          path: |
+            ${{ steps.find.outputs.project_dir }}/build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14

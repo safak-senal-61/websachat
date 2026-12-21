@@ -1188,7 +1188,7 @@ extension _SocialScreens on _DesignPageState {
   void _wireNotifications(_H h) {
     final n = _qm('notifications');
     var items = [for (final i in _asList(n['items'])) _asMap(i)];
-    const room = {'gift', 'room'};
+    const room = {'room'};
     if (_notifTab == 'Etkileşimler') {
       items = [
         for (final i in items)
@@ -1215,11 +1215,16 @@ extension _SocialScreens on _DesignPageState {
     );
     void open(Map<String, dynamic> i) {
       final ref0 = _s(i['ref']);
+      final actor = _s(i['actor_id']);
       switch (_s(i['kind'])) {
         case 'follow' || 'friend':
-          if (ref0.isNotEmpty) _push('/profile?u=$ref0');
+          if ((actor.isNotEmpty ? actor : ref0).isNotEmpty) {
+            _push('/profile?u=${actor.isNotEmpty ? actor : ref0}');
+          }
         case 'like' || 'comment':
           if (ref0.isNotEmpty) _push('/post?id=$ref0');
+        case 'gift':
+          if (actor.isNotEmpty) _push('/profile?u=$actor');
         default:
           context.go('/rooms');
       }

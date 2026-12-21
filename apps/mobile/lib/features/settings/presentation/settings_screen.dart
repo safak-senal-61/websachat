@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/appearance_sheet.dart';
 import '../../social/data/media_uploader.dart';
 import '../data/app_settings.dart';
@@ -43,6 +47,14 @@ class SettingsScreen extends ConsumerWidget {
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
+          IconButton(
+            tooltip: 'Ayarlarda ara',
+            onPressed: () => _openSearch(
+              context,
+              _searchEntries(context, ref, name: name),
+            ),
+            icon: const Icon(Icons.search_rounded),
+          ),
           IconButton(
             tooltip: 'Profili düzenle',
             onPressed: () => context.push('/profile-edit'),
@@ -181,6 +193,14 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push('/notifications'),
               ),
               _SettingsRow(
+                icon: Icons.redeem_rounded,
+                title: 'Hediye koleksiyonum',
+                subtitle: 'Aldığın hediyeler, adetler ve nadirlik seviyeleri',
+                onTap: () => context.push(
+                  '/gift-collection?name=${Uri.encodeComponent(name)}',
+                ),
+              ),
+              _SettingsRow(
                 icon: Icons.block_outlined,
                 title: 'Engellenen hesaplar',
                 subtitle: 'Engeli kaldır veya listeyi kontrol et',
@@ -223,6 +243,32 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ]),
             const SizedBox(height: 22),
+            _sectionTitle(context, 'Ayarlar ve yedekleme'),
+            const SizedBox(height: 8),
+            _sectionCard(context, [
+              _SettingsRow(
+                icon: Icons.manage_search_rounded,
+                title: 'Ayarlarda ara',
+                subtitle: 'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
+                onTap: () => _openSearch(
+                  context,
+                  _searchEntries(context, ref, name: name),
+                ),
+              ),
+              _SettingsRow(
+                icon: Icons.file_upload_outlined,
+                title: 'Tercihleri dışa aktar',
+                subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
+                onTap: () => _exportPreferences(context, ref),
+              ),
+              _SettingsRow(
+                icon: Icons.settings_backup_restore_rounded,
+                title: 'Yedekten geri yükle',
+                subtitle: 'Panodaki Websachat ayar yedeğini uygula',
+                onTap: () => _importPreferences(context, ref),
+              ),
+            ]),
+            const SizedBox(height: 22),
             _sectionTitle(context, 'Gizlilik ve destek'),
             const SizedBox(height: 8),
             _sectionCard(context, [
@@ -231,6 +277,12 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Gizlilik ve güvenlik',
                 subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
                 onTap: () => context.push('/safety'),
+              ),
+              _SettingsRow(
+                icon: Icons.history_rounded,
+                title: 'Moderasyon geçmişi',
+                subtitle: 'Engellenen mesajlar, inceleme durumu ve itiraz',
+                onTap: () => context.push('/moderation-history'),
               ),
               _SettingsRow(
                 icon: Icons.gavel_outlined,
@@ -499,6 +551,237 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  List<_SettingsSearchEntry> _searchEntries(
+    BuildContext context,
+    WidgetRef ref, {
+    required String name,
+  }) => [
+    _SettingsSearchEntry(
+      icon: Icons.person_outline_rounded,
+      title: 'Profil bilgileri',
+      subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
+      onTap: () => context.push('/profile-edit'),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.account_balance_wallet_outlined,
+      title: 'Cüzdan ve jetonlar',
+      subtitle: 'Bakiye, harcamalar ve jeton hareketleri',
+      onTap: () => context.push('/wallet'),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.notifications_none_rounded,
+      title: 'Bildirimler',
+      subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
+      onTap: () => context.push('/notifications'),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.redeem_rounded,
+      title: 'Hediye koleksiyonum',
+      subtitle: 'Alınan hediyeler ve nadirlik seviyeleri',
+      onTap: () => context.push(
+        '/gift-collection?name=${Uri.encodeComponent(name)}',
+      ),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.block_outlined,
+      title: 'Engellenen hesaplar',
+      subtitle: 'Engellenen kullanıcıları yönet',
+      onTap: () => _showBlocks(context, ref),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.palette_outlined,
+      title: 'Görünüm ve tema',
+      subtitle: 'Sistem, açık veya koyu tema',
+      onTap: () => showAppearanceSheet(context),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.shield_outlined,
+      title: 'Gizlilik ve güvenlik',
+      subtitle: 'Şikâyet ve güvenlik araçları',
+      onTap: () => context.push('/safety'),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.history_rounded,
+      title: 'Moderasyon geçmişi',
+      subtitle: 'Engellenen mesajlar ve itiraz durumu',
+      onTap: () => context.push('/moderation-history'),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.gavel_outlined,
+      title: 'Topluluk kuralları',
+      subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
+      onTap: () => _showRules(context),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.help_outline_rounded,
+      title: 'Yardım merkezi',
+      subtitle: 'Sorun giderme ve destek yolları',
+      onTap: () => _showHelp(context),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.file_upload_outlined,
+      title: 'Tercihleri dışa aktar',
+      subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
+      onTap: () => _exportPreferences(context, ref),
+    ),
+    _SettingsSearchEntry(
+      icon: Icons.settings_backup_restore_rounded,
+      title: 'Yedekten geri yükle',
+      subtitle: 'Panodaki ayar yedeğini uygula',
+      onTap: () => _importPreferences(context, ref),
+    ),
+  ];
+
+  Future<void> _openSearch(
+    BuildContext context,
+    List<_SettingsSearchEntry> entries,
+  ) async {
+    final selected = await showSearch<_SettingsSearchEntry?>(
+      context: context,
+      delegate: _SettingsSearchDelegate(
+        entries: entries,
+        searchTheme: Theme.of(context),
+      ),
+    );
+    if (selected != null && context.mounted) selected.onTap();
+  }
+
+  Future<void> _exportPreferences(BuildContext context, WidgetRef ref) async {
+    final settings = ref.read(appSettingsProvider);
+    final prefs = ref.read(sharedPreferencesProvider);
+    final backup = <String, Object?>{
+      'app': 'websachat',
+      'version': 1,
+      'exported_at': DateTime.now().toUtc().toIso8601String(),
+      'theme': prefs.getString(ThemeModeController.preferenceKey) ?? 'system',
+      'settings': <String, Object?>{
+        'gift_animations': settings.giftAnimations,
+        'gift_confirm': settings.giftConfirm,
+        'navigation_badge': settings.navigationBadge,
+      },
+    };
+    final encoded = const JsonEncoder.withIndent('  ').convert(backup);
+    await Clipboard.setData(ClipboardData(text: encoded));
+    if (!context.mounted) return;
+    await _resultDialog(
+      context,
+      title: 'Tercihler dışa aktarıldı',
+      body: 'Tema ve uygulama tercihleri panoya kopyalandı. '
+          'Bu metni güvenli bir yerde saklayabilirsin.',
+    );
+  }
+
+  Future<void> _importPreferences(BuildContext context, WidgetRef ref) async {
+    Map<String, dynamic> backup;
+    try {
+      final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = clipboard?.text?.trim() ?? '';
+      if (text.isEmpty) {
+        if (context.mounted) {
+          await _resultDialog(
+            context,
+            title: 'Yedek bulunamadı',
+            body: 'Önce dışa aktardığın ayar metnini panoya kopyala.',
+            error: true,
+          );
+        }
+        return;
+      }
+      final decoded = jsonDecode(text);
+      if (decoded is! Map || decoded['app'] != 'websachat') {
+        throw const FormatException();
+      }
+      backup = Map<String, dynamic>.from(decoded);
+    } on Object {
+      if (context.mounted) {
+        await _resultDialog(
+          context,
+          title: 'Geçersiz yedek',
+          body: 'Panodaki metin geçerli bir Websachat ayar yedeği değil.',
+          error: true,
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Yedekten geri yükle'),
+        content: const Text(
+          'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
+          'Mevcut tercihler değişecek.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Geri yükle'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+    final settings = backup['settings'];
+    if (settings is Map) {
+      final notifier = ref.read(appSettingsProvider.notifier);
+      if (settings['gift_animations'] is bool) {
+        await notifier.setGiftAnimations(settings['gift_animations'] as bool);
+      }
+      if (settings['gift_confirm'] is bool) {
+        await notifier.setGiftConfirm(settings['gift_confirm'] as bool);
+      }
+      if (settings['navigation_badge'] is bool) {
+        await notifier.setNavigationBadge(settings['navigation_badge'] as bool);
+      }
+    }
+    final theme = backup['theme']?.toString();
+    if (theme != null) {
+      final mode = switch (theme) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+      await ref.read(themeModeProvider.notifier).setMode(mode);
+    }
+    if (context.mounted) {
+      await _resultDialog(
+        context,
+        title: 'Yedek geri yüklendi',
+        body: 'Tema ve uygulama tercihleri bu cihaza uygulandı.',
+      );
+    }
+  }
+
+  Future<void> _resultDialog(
+    BuildContext context, {
+    required String title,
+    required String body,
+    bool error = false,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            style: error
+                ? FilledButton.styleFrom(
+                    backgroundColor: dialogContext.colors.error,
+                  )
+                : null,
+            child: const Text('Tamam'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(appQueryProvider(AppQuery('me')));
     ref.invalidate(appQueryProvider(AppQuery('wallet')));
@@ -682,6 +965,94 @@ class SettingsScreen extends ConsumerWidget {
       return rest == 0 ? '$hours sa' : '$hours sa $rest dk';
     }
     return '$safe dk';
+  }
+}
+
+class _SettingsSearchEntry {
+  const _SettingsSearchEntry({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+}
+
+class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
+  _SettingsSearchDelegate({
+    required this.entries,
+    required this.searchTheme,
+  }) : super(searchFieldLabel: 'Ayarlarda ara');
+
+  final List<_SettingsSearchEntry> entries;
+  final ThemeData searchTheme;
+
+  @override
+  ThemeData appBarTheme(BuildContext context) => searchTheme;
+
+  @override
+  List<Widget>? buildActions(BuildContext context) => [
+    if (query.isNotEmpty)
+      IconButton(
+        tooltip: 'Temizle',
+        onPressed: () => query = '',
+        icon: const Icon(Icons.close_rounded),
+      ),
+  ];
+
+  @override
+  Widget? buildLeading(BuildContext context) => IconButton(
+    tooltip: 'Geri',
+    onPressed: () => close(context, null),
+    icon: const BackButtonIcon(),
+  );
+
+  @override
+  Widget buildResults(BuildContext context) => _results(context);
+
+  @override
+  Widget buildSuggestions(BuildContext context) => _results(context);
+
+  Widget _results(BuildContext context) {
+    final normalized = query.trim().toLowerCase();
+    final found = [
+      for (final entry in entries)
+        if (normalized.isEmpty ||
+            entry.title.toLowerCase().contains(normalized) ||
+            entry.subtitle.toLowerCase().contains(normalized))
+          entry,
+    ];
+    if (found.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Aramanla eşleşen ayar bulunamadı.',
+            textAlign: TextAlign.center,
+            style: searchTheme.textTheme.bodyMedium,
+          ),
+        ),
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: found.length,
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 56),
+      itemBuilder: (_, index) {
+        final entry = found[index];
+        return ListTile(
+          leading: Icon(entry.icon),
+          title: Text(entry.title),
+          subtitle: Text(entry.subtitle),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => close(context, entry),
+        );
+      },
+    );
   }
 }
 

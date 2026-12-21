@@ -1,5 +1,13 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
-import { alertsSince, decryptUserMessages, grantCoins, safeLive, setUserBan } from "../../_live.js";
+import {
+  alertsSince,
+  decryptUserMessages,
+  grantCoins,
+  moderationAppeals,
+  reviewModerationAppeal,
+  safeLive,
+  setUserBan,
+} from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -126,11 +134,38 @@ export async function onRequest({ request, env, params, data }) {
   if (method === "GET" && path === "bootstrap") return json(await bootstrap(env, email));
   if (method === "GET" && path === "agora-usage") return json(await agoraUsage(env));
 
+  if (method === "GET" && path === "moderation/appeals") {
+    return json(await moderationAppeals(env));
+  }
+
+  if (method === "POST" && path === "moderation/appeals/review") {
+    const id = String(body?.id ?? "").trim();
+    const status = String(body?.status ?? "").trim();
+    const note = String(body?.note ?? "").trim();
+    const result = await reviewModerationAppeal(env, { id, status, note });
+    await audit(
+      env,
+      request,
+      email,
+      result.ok ? `moderasyon itirazı ${status === "approved" ? "kabul" : "ret"}` : "moderasyon itirazı incelenemedi",
+      result.ok ? result.userId : id,
+      result.ok ? "warning" : "info",
+    );
+    if (!result.ok) return json({ error: result.error ?? "İtiraz incelenemedi." }, 400);
+    return json(result);
+  }
+
   if (method === "POST" && path === "coins/grant") {
     const target = String(body?.target ?? "").trim();
     const amount = Number(body?.amount);
     const reason = String(body?.reason ?? "").trim();
-    const result = await grantCoins(env, { target, amount, reason });
+    const result = await grantCoins(env, {
+      target,
+      amount,
+      reason,
+      actor: email,
+      confirm: body?.confirm === true,
+    });
     await audit(
       env,
       request,
