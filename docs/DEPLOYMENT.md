@@ -21,6 +21,7 @@ Hiçbiri repoda tutulmaz.
 | `RTK_APP_ID`, `CALL_PRIMARY_PROVIDER`, `CALL_MONTHLY_LIMIT_MINUTES` | var | RealtimeKit uygulaması, birincil sağlayıcı (`realtimekit`/`agora`), aylık dakika sınırı |
 | `RTK_API_TOKEN` | secret | Realtime Admin API token'ı |
 | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` | secret | Agora konsolundan (isteğe bağlı; yoksa yalnızca RealtimeKit kullanılır) |
+| `MESSAGE_ENCRYPTION_KEY` | secret | Mesaj şifreleme anahtarı; `openssl rand -base64 32` ile üretilir. Boşsa mesajlar düz metin kalır. |
 | `SUPABASE_URL`, `SUPABASE_JWT_AUDIENCE` | var | `wrangler.jsonc` |
 | `CORS_ALLOWED_ORIGINS` | var | Web istemci kaynakları, virgülle ayrılmış. Boş = hiçbir tarayıcı kaynağına izin yok. Mobil (Flutter) CORS gerektirmez. |
 
@@ -51,6 +52,7 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put RTK_API_TOKEN
 npx wrangler secret put AGORA_APP_ID
 npx wrangler secret put AGORA_APP_CERTIFICATE
+npx wrangler secret put MESSAGE_ENCRYPTION_KEY
 ```
 
 3. `main` dalına push veya Actions > workers-api > Run workflow (deploy işaretli). Workflow: fmt, native test, wasm clippy, `worker-build --release`, boyut kontrolü, `wrangler deploy`.

@@ -7,12 +7,13 @@ use serde_json::Value;
 
 use crate::{
     handlers::{Ctx, Reply},
+    moderation,
     neon::{DbError, Param},
     platform::log_error,
 };
 use websachat_core::error::ApiError;
 
-const MIGRATIONS: [&str; 14] = [
+const MIGRATIONS: [&str; 15] = [
     include_str!("../../api/migrations/0001_core_schema.sql"),
     include_str!("../../api/migrations/0002_calls.sql"),
     include_str!("../../api/migrations/0003_messaging.sql"),
@@ -27,10 +28,11 @@ const MIGRATIONS: [&str; 14] = [
     include_str!("../../api/migrations/0012_message_audio_meta.sql"),
     include_str!("../../api/migrations/0013_dm_message_actions.sql"),
     include_str!("../../api/migrations/0014_gifts_wallet_stats.sql"),
+    include_str!("../../api/migrations/0015_message_encryption_moderation.sql"),
 ];
 
 /// Must match the comment placed on `app_rpc` at the end of the latest migration.
-const SCHEMA_VERSION: &str = "v13";
+const SCHEMA_VERSION: &str = "v14";
 
 thread_local! {
     static READY: Cell<bool> = const { Cell::new(false) };
@@ -127,11 +129,28 @@ pub async fn app_rpc(ctx: &Ctx<'_>, name: &str, args: Value) -> Result<Reply, Ap
         return Ok(error_reply(404, "Bilinmeyen işlem."));
     }
     ensure_schema(ctx).await?;
-    let args = if args.is_object() {
+    let mut args = if args.is_object() {
         args
     } else {
         Value::Object(Default::default())
     };
+    let moderation_source = match name {
+        "dm_send" | "dm_edit" => Some("messages"),
+        "room_message" => Some("room_messages"),
+        _ => None,
+    };
+    if let Some(source) = moderation_source {
+        if let Some(body) = args.get("body").and_then(Value::as_str).map(str::to_owned) {
+            moderation::gate(ctx, uid, source, &body).await?;
+        }
+    }
+    // Internal argument: the message key never comes from the client.
+    if let Value::Object(map) = &mut args {
+        map.insert(
+            "_message_key".to_string(),
+            Value::String(ctx.message_key.to_string()),
+        );
+    }
     let result = ctx
         .db
         .query_one(

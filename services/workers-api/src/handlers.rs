@@ -17,6 +17,7 @@ use websachat_core::{
 use crate::{
     auth::SupabaseAuth,
     db::Db,
+    moderation,
     neon::{DbError, Param, Row},
     platform::{log_error, now_ms, random_uuid},
     r2::Media,
@@ -418,8 +419,9 @@ pub async fn send_message(
     if !member {
         return Err(ApiError::NotFound("Sohbet bulunamadı."));
     }
-    // Gövde veritabanı fonksiyonunda şifrelenir; regex taraması şifrelemeden
-    // önce düz metin üzerinde yapılır ve uyarı kaydı üretir.
+    // Moderasyon düz metin üzerinde çalışır; gövde veritabanı fonksiyonunda
+    // şifrelenir ve yalnızca çözülebilir hali istemciye döner.
+    moderation::gate(ctx, user_id, "messages", text).await?;
     let row = ctx
         .db
         .query_one(

@@ -3,6 +3,8 @@ DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neon
 SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 SUPABASE_JWT_AUDIENCE=authenticated
 CORS_ALLOWED_ORIGINS=http://localhost:3000
+# AES-256 direct-message encryption. Generate with: openssl rand -base64 32
+MESSAGE_ENCRYPTION_KEY=
 # Only needed for media uploads (S3-compatible R2 token):
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=

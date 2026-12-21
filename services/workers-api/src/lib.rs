@@ -13,6 +13,7 @@ pub mod cors;
 mod db;
 mod handlers;
 pub mod hub;
+mod moderation;
 pub mod neon;
 mod platform;
 mod r2;
