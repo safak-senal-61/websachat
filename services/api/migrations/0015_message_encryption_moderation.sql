@@ -89,6 +89,8 @@ begin
 end
 $$
 -- @@
+drop function if exists chat_send_message(uuid, uuid, text, text)
+-- @@
 create or replace function chat_send_message(
     cid uuid,
     uid uuid,
