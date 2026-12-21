@@ -16,6 +16,7 @@ pub mod hub;
 mod moderation;
 pub mod neon;
 mod platform;
+mod push;
 mod r2;
 pub mod route;
 

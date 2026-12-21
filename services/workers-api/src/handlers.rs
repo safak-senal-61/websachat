@@ -19,7 +19,8 @@ use crate::{
     db::Db,
     moderation,
     neon::{DbError, Param, Row},
-    platform::{log_error, now_ms, random_uuid},
+    platform::{log_error, log_warn, now_ms, random_uuid},
+    push::PushConfig,
     r2::Media,
 };
 
@@ -37,6 +38,8 @@ pub struct Ctx<'a> {
     pub authorization: Option<String>,
     /// Sunucu tarafı mesaj şifreleme anahtarı; boşsa şifreleme devre dışı.
     pub message_key: &'a str,
+    /// OneSignal push ayarları; tanımlı değilse bildirim gönderilmez.
+    pub push: Option<&'a PushConfig>,
 }
 
 pub struct Reply {
@@ -435,6 +438,9 @@ pub async fn send_message(
         )
         .await
         .map_err(db_internal)?;
+    if let Some(push) = ctx.push {
+        notify_new_message(ctx, push, conversation_id, user_id).await;
+    }
     Reply::json(
         201,
         &ChatMessageDto {
@@ -443,6 +449,49 @@ pub async fn send_message(
             is_mine: true,
         },
     )
+}
+
+/// Yeni mesaj bildirimi en iyi çaba esaslıdır: burada oluşan hata mesaj
+/// gönderimini bozmaz, yalnızca uyarı olarak loglanır. Mesaj metni gizlilik
+/// gereği bildirime eklenmez.
+async fn notify_new_message(
+    ctx: &Ctx<'_>,
+    push: &PushConfig,
+    conversation_id: Uuid,
+    sender_id: Uuid,
+) {
+    let rows = match ctx
+        .db
+        .query(
+            "select cm.user_id::text as user_id,
+                    coalesce((select p.display_name from profiles p where p.id = $2::uuid), 'Websachat') as sender
+             from conversation_members cm
+             where cm.conversation_id = $1::uuid and cm.user_id <> $2::uuid",
+            &[Param::from(conversation_id), Param::from(sender_id)],
+        )
+        .await
+    {
+        Ok(rows) => rows,
+        Err(error) => {
+            log_error(&format!("push recipient lookup failed: {error}"));
+            return;
+        }
+    };
+    let recipients: Vec<String> = rows
+        .iter()
+        .filter_map(|row| row.text("user_id").ok())
+        .collect();
+    if recipients.is_empty() {
+        return;
+    }
+    let sender = rows
+        .first()
+        .and_then(|row| row.text("sender").ok())
+        .unwrap_or_else(|| "Websachat".to_string());
+    let body = format!("{sender} yeni bir mesaj gönderdi.");
+    if let Err(error) = push.send_push(&recipients, "Yeni mesaj", &body).await {
+        log_warn(&format!("push notification failed: {error}"));
+    }
 }
 
 pub async fn mark_conversation_read(
