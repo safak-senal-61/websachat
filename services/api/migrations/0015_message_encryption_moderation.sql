@@ -16,6 +16,8 @@ begin
 end
 $$
 -- @@
+drop function if exists chat_decrypt(text, text)
+-- @@
 create or replace function chat_decrypt(body text, key text) returns text
 language plpgsql as $$
 begin
