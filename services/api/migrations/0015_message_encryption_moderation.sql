@@ -118,6 +118,8 @@ begin
 end
 $$
 -- @@
+drop function if exists rpc_dm_list(uuid, jsonb)
+-- @@
 create or replace function rpc_dm_list(uid uuid, a jsonb) returns jsonb
 language plpgsql as $$
 declare k text := coalesce(a ->> '_message_key', '');
@@ -138,6 +140,8 @@ begin
           and exists (select 1 from messages m where m.conversation_id = cm.conversation_id)) x);
 end
 $$
+-- @@
+drop function if exists rpc_dm_thread(uuid, jsonb)
 -- @@
 create or replace function rpc_dm_thread(uid uuid, a jsonb) returns jsonb
 language plpgsql as $$
@@ -176,6 +180,8 @@ begin
         ) m));
 end
 $$
+-- @@
+drop function if exists rpc_dm_send(uuid, jsonb)
 -- @@
 create or replace function rpc_dm_send(uid uuid, a jsonb) returns jsonb
 language plpgsql as $$
@@ -217,6 +223,8 @@ begin
     return rpc_dm_thread(uid, a);
 end
 $$
+-- @@
+drop function if exists rpc_dm_edit(uuid, jsonb)
 -- @@
 create or replace function rpc_dm_edit(uid uuid, a jsonb) returns jsonb
 language plpgsql as $$
