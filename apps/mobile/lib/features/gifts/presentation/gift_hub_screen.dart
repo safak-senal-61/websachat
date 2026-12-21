@@ -233,7 +233,7 @@ class GiftHubScreen extends ConsumerWidget {
         ),
       ),
     );
-    if (selected == null) return;
+    if (selected == null || !context.mounted) return;
     await _toggleWishlist(context, ref, selected.id);
   }
 
