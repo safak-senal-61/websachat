@@ -34,7 +34,7 @@ pub async fn gate(ctx: &Ctx<'_>, uid: Uuid, source: &str, body: &str) -> Result<
         .unwrap_or(false)
     {
         return Err(ApiError::Validation(
-            "Mesaj uygunsuz ifade içerdiği için gönderilemedi. Moderasyon ekibine bildirildi.",
+            "Mesaj tehdit veya hakaret içerdiği için gönderilemedi. Moderasyon ekibine bildirildi.",
         ));
     }
     Ok(())

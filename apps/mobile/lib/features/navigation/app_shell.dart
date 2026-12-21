@@ -47,10 +47,6 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.navigationShell;
-    // Another member's profile is a detail route with its own design bar.
-    if (GoRouterState.of(context).uri.queryParameters['u'] != null) {
-      return shell;
-    }
     final unread = ref.watch(unreadMessagesProvider);
     final showBadge = ref.watch(appSettingsProvider).navigationBadge;
     return PopScope<Object?>(

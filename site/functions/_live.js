@@ -217,6 +217,54 @@ export async function setUserBan(env, userId, banned) {
   }
 }
 
+/**
+ * Yönetici tarafından bir kullanıcıya jeton yükler.
+ * Bakiye ve coin_ledger aynı ifadede güncellenir; panel denetim kaydı da yazar.
+ */
+export async function grantCoins(env, { target, amount, reason }) {
+  if (!env.NEON_DATABASE_URL) return { ok: false, error: "NEON_DATABASE_URL tanımlı değil" };
+  const value = Number(amount);
+  if (!Number.isInteger(value) || value <= 0 || value > 100000) {
+    return { ok: false, error: "Jeton miktarı 1-100000 arasında tam sayı olmalı." };
+  }
+  const key = String(target ?? "").trim();
+  if (!key) return { ok: false, error: "Kullanıcı kimliği veya kullanıcı adı gerekli." };
+  try {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(env.NEON_DATABASE_URL);
+    const rows = /^[0-9a-fA-F-]{36}$/.test(key)
+      ? await sql.query("select id, handle, coins from profiles where id = $1::uuid", [key])
+      : await sql.query(
+          "select id, handle, coins from profiles where lower(handle) = lower(ltrim($1, '@')) limit 1",
+          [key],
+        );
+    const user = rows[0];
+    if (!user) return { ok: false, error: "Kullanıcı bulunamadı." };
+    const note = String(reason ?? "Yönetici jeton yüklemesi").trim().slice(0, 180) || "Yönetici jeton yüklemesi";
+    const updated = await sql.query(
+      `with upd as (
+         update profiles set coins = coins + $2::int where id = $1::uuid returning id, coins
+       ), log as (
+         insert into coin_ledger (user_id, delta, reason, kind)
+         select id, $2::int, $3::text, 'admin' from upd
+       )
+       select id, coins from upd`,
+      [user.id, value, `Admin: ${note}`],
+    );
+    const row = updated[0];
+    return {
+      ok: true,
+      userId: user.id,
+      handle: user.handle,
+      amount: value,
+      coins: row?.coins ?? null,
+      reason: note,
+    };
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).slice(0, 180) };
+  }
+}
+
 /** Neon + Supabase verisini okur; bağlantı yoksa null. */
 export async function liveData(env) {
   if (!env.NEON_DATABASE_URL) return null;

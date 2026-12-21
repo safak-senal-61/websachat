@@ -635,8 +635,6 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         ),
       );
     }
-    if (a == 's25' && _params['u'] != null) return _otherProfileFooter();
-    if (a == 's25' && _params['u'] == null) return _ownProfileFooter();
     if (a == 's17' && _postMediaId != null) return _postMediaFooter();
     if (_busy) return _spinner();
     return null;

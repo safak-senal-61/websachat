@@ -1,15 +1,5 @@
 part of 'pages.dart';
 
-FigmaNode? _findNode(FigmaNode? root, String id) {
-  if (root == null) return null;
-  if (root.id == id) return root;
-  for (final c in root.children) {
-    final found = _findNode(c, id);
-    if (found != null) return found;
-  }
-  return null;
-}
-
 extension _AccountScreens on _DesignPageState {
   // ---- onboarding and auth -----------------------------------------------
 
@@ -116,169 +106,476 @@ extension _AccountScreens on _DesignPageState {
   void _wireProfile(_H h) {
     final uid = _params['u'];
     final self = uid == null;
-    final me = _qm('me');
-    final prof = self ? me : _qm('profile_get', {'user_id': uid});
-    final posts = _ql('posts_by', self ? const {} : {'user_id': uid});
-    final name = _s(prof['name']);
-    final extraPost = _findNode(_extra['s16'], '2:1232');
-    final extraRoom = _findNode(_extra['s06'], '2:1611');
+    final prof = self ? _qm('me') : _qm('profile_get', {'user_id': uid});
+    if (!self) h.hide.add('2:1056');
+    h.replace['2:409'] = (_) => _profileBody(self: self, uid: uid, prof: prof);
+  }
 
-    h.list(
-      '2:409',
-      FigmaList(
-        templates: const [0],
-        from: 0,
-        items: prof.isEmpty
-            ? const []
-            : [
-                FigmaItem(
-                  seed: name,
-                  avatarUrl: _mediaUrl(_s(prof['avatar_media_id'])),
-                  texts: [
-                    name,
-                    _handle(prof),
-                    'SV. ${_s(prof['level'], '1')}',
-                    _s(prof['bio']).isEmpty
-                        ? 'Henüz bir açıklama yok.'
-                        : _s(prof['bio']),
-                    _coins(prof['posts'] as num? ?? 0),
-                    'Gönderi',
-                    _coins(prof['followers'] as num? ?? 0),
-                    'Takipçi',
-                    _coins(prof['following'] as num? ?? 0),
-                    'Takip',
-                  ],
-                ),
-              ],
-      ),
-    );
+  Widget _profileBody({
+    required bool self,
+    required String? uid,
+    required Map<String, dynamic> prof,
+  }) {
+    if (prof.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 72),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final posts = [
+      for (final p in _ql('posts_by', self ? const {} : {'user_id': uid}))
+        _asMap(p),
+    ];
+    final name = _s(prof['name'], 'Kullanıcı');
+    final handle = _handle(prof);
+    final bio = _s(prof['bio']).trim();
     final followed = prof['followed'] == true;
-    h.list(
-      '2:409',
-      FigmaList(
-        templates: const [1],
-        from: 1,
-        items: [
-          FigmaItem(
-            texts: self
-                ? const ['Profili düzenle', 'Paylaş']
-                : [followed ? 'Takibi bırak' : 'Takip et', 'Mesaj'],
-            taps: self
-                ? {
-                    'Profili düzenle': () => _push('/profile-edit'),
-                    'Paylaş': () => _copy(_share),
-                  }
-                : {
-                    'Profili düzenle': () =>
-                        _act('follow_toggle', {'user_id': uid}),
-                    'Paylaş': () => _openDm(uid),
-                  },
+    final blocked = prof['blocked'] == true;
+    final rooms = self ? [for (final r in _asList(prof['rooms'])) _asMap(r)] : const <Map<String, dynamic>>[];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _profileAvatar(
+                prof['avatar_media_id'],
+                name,
+                78,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$handle  ·  SV. ${_s(prof['level'], '1')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .58),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _profileStats(prof),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-    final myRooms = self ? _asList(me['rooms']) : const [];
-    h.list(
-      '2:409',
-      FigmaList(
-        templates: const [2],
-        from: 2,
-        items: [
-          for (final r in myRooms.take(1))
-            FigmaItem(
-              seed: null,
-              texts: [
-                _s(_asMap(r)['title']),
-                'Odan  ·  Seviye ${_level(_asMap(r)['level'] as num? ?? 1)}',
+          if (bio.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              bio,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .78),
+                height: 1.35,
+                fontSize: 13.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          _profileActions(
+            self: self,
+            uid: uid,
+            prof: prof,
+            followed: followed,
+            blocked: blocked,
+            hasPosts: posts.isNotEmpty,
+          ),
+          if (rooms.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _profileRoomCard(rooms.first),
+          ],
+          const SizedBox(height: 22),
+          _profileTabs(),
+          const SizedBox(height: 14),
+          if (_profileTab == 'Gönderiler')
+            posts.isEmpty
+                ? _profileEmpty('Henüz gönderi yok.')
+                : _profilePostGrid(posts)
+          else if (_profileTab == 'Videolar')
+            _profileEmpty('Henüz video yok.')
+          else if (rooms.isEmpty)
+            _profileEmpty(self ? 'Henüz odan yok.' : 'Oda listesi yalnızca sahibine görünür.')
+          else
+            Column(
+              children: [
+                for (final room in rooms)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.graphic_eq_rounded, color: _lime),
+                    title: Text(_s(room['title'], 'Oda')),
+                    subtitle: Text('Seviye ${_level(room['level'] as num? ?? 1)}'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _push('/room-manage?id=${_asMap(room)['id']}'),
+                  ),
               ],
-              onTap: () => _push('/room-manage?id=${_asMap(r)['id']}'),
             ),
         ],
       ),
     );
-    h.list(
-      '2:1493',
-      FigmaList(
-        templates: const [0, 1],
-        from: 0,
-        to: 3,
-        items: _chips(
-          const ['Gönderiler', 'Videolar', 'Odalar'],
-          _profileTab,
-          (l) => _set(() => _profileTab = l),
-        ),
-      ),
-    );
-    final extras = [?extraPost, ?extraRoom];
-    final base = 5;
-    if (_profileTab == 'Gönderiler') {
-      h.list(
-        '2:409',
-        FigmaList(
-          templates: [base],
-          from: 4,
-          extras: extras,
-          empty: 'Henüz gönderi yok.',
-          items: extraPost == null
-              ? const []
-              : [
-                  for (final p in posts)
-                    FigmaItem(
-                      dropMedia: true,
-                      seed: _s(_asMap(_asMap(p)['author'])['name']),
-                      texts: [
-                        _s(_asMap(_asMap(p)['author'])['name']),
-                        '${_handle(_asMap(_asMap(p)['author']))}  ·  ${_ago(_asMap(p)['created_at'])}',
-                        _s(_asMap(p)['body']),
-                      ],
-                      onTap: () => _push('/post?id=${_asMap(p)['id']}'),
-                    ),
-                ],
-        ),
-      );
-    } else if (_profileTab == 'Odalar' && self && extraRoom != null) {
-      h.list(
-        '2:409',
-        FigmaList(
-          templates: [base + 1],
-          from: 4,
-          extras: extras,
-          empty: 'Henüz odan yok.',
-          items: [
-            for (final r in myRooms)
-              FigmaItem(
-                texts: [
-                  _s(_asMap(r)['title']),
-                  'Seviye ${_level(_asMap(r)['level'] as num? ?? 1)}',
-                  '',
-                ],
-                onTap: () => _push('/room-manage?id=${_asMap(r)['id']}'),
-              ),
-          ],
-        ),
-      );
-    } else {
-      h.list(
-        '2:409',
-        FigmaList(
-          templates: const [4],
-          from: 4,
-          empty: _profileTab == 'Videolar'
-              ? 'Henüz video yok.'
-              : 'Oda listesi yalnızca sahibine görünür.',
-          items: const [],
-        ),
-      );
-    }
   }
 
-  Widget _ownProfileFooter() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+  Widget _profileAvatar(Object? mediaId, String name, double size) {
+    final image = _avatarImage(mediaId);
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [_lime, _pink, _lime.withValues(alpha: .35)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: ClipOval(
+        child: image == null
+            ? ColoredBox(
+                color: const Color(0xFF2A253B),
+                child: Center(
+                  child: Text(
+                    _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                    style: const TextStyle(
+                      color: _lime,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              )
+            : Image(
+                image: image,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => ColoredBox(
+                  color: const Color(0xFF2A253B),
+                  child: Center(
+                    child: Text(
+                      _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                      style: const TextStyle(
+                        color: _lime,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _profileStats(Map<String, dynamic> prof) => Row(
+    children: [
+      _profileStat(_coins(prof['posts'] as num? ?? 0), 'Gönderi'),
+      _profileStat(_coins(prof['followers'] as num? ?? 0), 'Takipçi'),
+      _profileStat(_coins(prof['following'] as num? ?? 0), 'Takip'),
+    ],
+  );
+
+  Widget _profileStat(String value, String label) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            color: Colors.white.withValues(alpha: .5),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _profileActions({
+    required bool self,
+    required String? uid,
+    required Map<String, dynamic> prof,
+    required bool followed,
+    required bool blocked,
+    required bool hasPosts,
+  }) {
+    final name = Uri.encodeComponent(_s(prof['name'], 'Profil'));
+    if (self) {
+      return Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => _push('/profile-edit'),
+              icon: const Icon(Icons.edit_outlined, size: 17),
+              label: const Text('Profili düzenle'),
+              style: FilledButton.styleFrom(
+                backgroundColor: _lime,
+                foregroundColor: const Color(0xFF15131D),
+                minimumSize: const Size(0, 42),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            tooltip: 'Profili paylaş',
+            onPressed: () => _copy(_share),
+            icon: const Icon(Icons.ios_share_rounded, size: 19),
+          ),
+          if (hasPosts)
+            PopupMenuButton<String>(
+              tooltip: 'Daha fazla',
+              onSelected: (value) {
+                if (value == 'manage') _managePostsSheet();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'manage',
+                  child: Text('Gönderileri yönet'),
+                ),
+              ],
+            ),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                onPressed: () => _act('follow_toggle', {'user_id': uid}),
+                style: FilledButton.styleFrom(
+                  backgroundColor: followed ? const Color(0xFF2A253B) : _lime,
+                  foregroundColor: followed ? Colors.white : const Color(0xFF15131D),
+                  minimumSize: const Size(0, 42),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: Text(followed ? 'Takibi bırak' : 'Takip et'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _openDm(uid!),
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                label: const Text('Mesaj'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              tooltip: 'Hediye gönder',
+              onPressed: () => _push('/gifts?to=$uid&name=$name'),
+              icon: const Icon(Icons.card_giftcard_rounded, size: 20),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Diğer işlemler',
+              onSelected: (value) async {
+                if (value == 'block') {
+                  final r = await _act('block_toggle', {'user_id': uid});
+                  if (r is Map && r['blocked'] == true) _showNotice('Engellendi.');
+                } else if (value == 'report') {
+                  _push('/safety?u=$uid&kind=user');
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'block',
+                  child: Text(blocked ? 'Engeli kaldır' : 'Engelle'),
+                ),
+                const PopupMenuItem(
+                  value: 'report',
+                  child: Text('Şikâyet et'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _profileRoomCard(Map<String, dynamic> room) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => _push('/room-manage?id=${room['id']}'),
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF211E2D),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: .06)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                colors: [_pink.withValues(alpha: .85), _lime.withValues(alpha: .7)],
+              ),
+            ),
+            child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _s(room['title'], 'Oda'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'Odan  ·  Seviye ${_level(room['level'] as num? ?? 1)}',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .55),
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, size: 19),
+        ],
+      ),
+    ),
+  );
+
+  Widget _profileTabs() => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: const Color(0xFF211E2D),
+      borderRadius: BorderRadius.circular(13),
+    ),
+    child: Row(
+      children: [
+        for (final tab in const ['Gönderiler', 'Videolar', 'Odalar'])
+          Expanded(
+            child: GestureDetector(
+              onTap: () => _set(() => _profileTab = tab),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: _profileTab == tab ? _lime : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  tab,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: _profileTab == tab
+                        ? const Color(0xFF15131D)
+                        : Colors.white.withValues(alpha: .62),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _profileEmpty(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 28),
     child: Center(
-      child: TextButton.icon(
-        onPressed: _managePostsSheet,
-        icon: const Icon(Icons.tune_rounded, size: 18),
-        label: const Text('Gönderileri yönet'),
+      child: Text(
+        message,
+        style: TextStyle(color: Colors.white.withValues(alpha: .5)),
+      ),
+    ),
+  );
+
+  Widget _profilePostGrid(List<Map<String, dynamic>> posts) => GridView.builder(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    padding: EdgeInsets.zero,
+    itemCount: posts.length,
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 3,
+      crossAxisSpacing: 3,
+      mainAxisSpacing: 3,
+      childAspectRatio: 1,
+    ),
+    itemBuilder: (_, index) {
+      final post = posts[index];
+      final media = _asList(post['media']);
+      final mediaId = media.isEmpty ? '' : _s(_asMap(media.first)['id']);
+      final url = mediaId.isEmpty ? null : _mediaUrl(mediaId);
+      final body = _s(post['body']).trim();
+      return InkWell(
+        onTap: () => _push('/post?id=${post['id']}'),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: url != null
+              ? Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => _profileTextTile(body),
+                )
+              : _profileTextTile(body),
+        ),
+      );
+    },
+  );
+
+  Widget _profileTextTile(String body) => Container(
+    padding: const EdgeInsets.all(8),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFF312B48), Color(0xFF211E2D)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    child: Center(
+      child: Text(
+        body.isEmpty ? 'Gönderi' : body,
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 11.5, height: 1.25),
       ),
     ),
   );
@@ -332,42 +629,6 @@ extension _AccountScreens on _DesignPageState {
                     ),
                 ],
               ),
-      ),
-    );
-  }
-
-  Widget _otherProfileFooter() {
-    final uid = _params['u']!;
-    final prof = _qm('profile_get', {'user_id': uid});
-    final blocked = prof['blocked'] == true;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        children: [
-          TextButton(
-            onPressed: () => _push(
-              '/gifts?to=$uid&name=${Uri.encodeComponent(_s(prof['name']))}',
-            ),
-            child: const Text('Hediye gönder', style: TextStyle(color: _lime)),
-          ),
-          TextButton(
-            onPressed: () async {
-              final r = await _act('block_toggle', {'user_id': uid});
-              if (r is Map && r['blocked'] == true) _showNotice('Engellendi.');
-            },
-            child: Text(
-              blocked ? 'Engeli kaldır' : 'Engelle',
-              style: const TextStyle(color: _pink),
-            ),
-          ),
-          TextButton(
-            onPressed: () => _push('/safety?u=$uid&kind=user'),
-            child: const Text('Şikâyet et', style: TextStyle(color: _pink)),
-          ),
-          TextButton(onPressed: _back, child: const Text('Geri')),
-        ],
       ),
     );
   }

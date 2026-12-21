@@ -160,8 +160,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's25',
                   params: state.uri.queryParameters,
-                  showBottomBar: state.uri.queryParameters['u'] != null,
+                  showBottomBar: false,
                   key: ValueKey('s25\${state.uri}'),
+                ),
+              ),
+              // Member profiles stay in the profile branch so every screen
+              // keeps the same floating navigation instead of opening a new
+              // page layer above the app.
+              GoRoute(
+                path: '/user',
+                builder: (_, state) => DesignPage(
+                  's25',
+                  params: state.uri.queryParameters,
+                  showBottomBar: false,
+                  key: ValueKey('user:${state.uri}'),
                 ),
               ),
             ],
@@ -266,20 +278,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           's18',
           params: state.uri.queryParameters,
           key: ValueKey('s18\${state.uri}'),
-        ),
-      ),
-      GoRoute(
-        path: '/user',
-        pageBuilder: (_, state) => MaterialPage(
-          key: ValueKey(
-            'user:${state.uri.queryParameters['u'] ?? ''}:${state.pageKey.value}',
-          ),
-          child: DesignPage(
-            's25',
-            params: state.uri.queryParameters,
-            showBottomBar: true,
-            key: ValueKey('s25:${state.uri}:${state.pageKey.value}'),
-          ),
         ),
       ),
       GoRoute(

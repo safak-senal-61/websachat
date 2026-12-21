@@ -10,7 +10,7 @@ import math
 import os
 from dataclasses import dataclass
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 BASE = 512
 SS = 2
@@ -221,7 +221,6 @@ def draw_rose(im, d, p):
 
 def draw_heart(im, d, p):
     POLY(d, heart_points(256, 246, 184), p.c("primary"))
-    E(d, 202, 184, 25, 16, WHITE[:3] + (85,))
 
 
 def draw_star(im, d, p):
@@ -575,6 +574,19 @@ MOTIFS = [
 ]
 
 
+def polish_gift(image: Image.Image) -> Image.Image:
+    """Add a soft floor shadow without introducing a background."""
+    alpha = image.getchannel("A")
+    shadow = Image.new("RGBA", image.size, TRANSPARENT)
+    shadow.paste((0, 0, 0, 115), (0, 12), alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+    canvas = Image.new("RGBA", image.size, TRANSPARENT)
+    canvas.alpha_composite(shadow)
+    canvas.alpha_composite(image)
+
+    return canvas
+
+
 def render_gift(motif, theme):
     palette = theme_palette(motif["key"], theme)
     image = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
@@ -594,7 +606,7 @@ def render_gift(motif, theme):
             ((BASE - image.width) // 2, (BASE - image.height) // 2),
         )
         image = normalized
-    return image
+    return polish_gift(image)
 
 
 def build_catalog():
