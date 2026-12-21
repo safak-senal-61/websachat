@@ -91,7 +91,17 @@ pub async fn health(ctx: &Ctx<'_>) -> Result<Reply, ApiError> {
         .query_one("select 1 as ok", &[])
         .await
         .map_err(unavailable)?;
-    crate::app_rpc::ensure_schema(ctx).await?;
+    if let Err(error) = crate::app_rpc::ensure_schema_db(ctx).await {
+        log_error(&format!("schema health failure: {error}"));
+        return Reply::json(
+            500,
+            &serde_json::json!({
+                "status": "schema_error",
+                "database": "up",
+                "detail": error.to_string(),
+            }),
+        );
+    }
     Reply::json(
         200,
         &HealthResponse {
