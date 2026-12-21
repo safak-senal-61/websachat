@@ -17,3 +17,6 @@ RTK_APP_ID=
 RTK_API_TOKEN=
 CALL_PRIMARY_PROVIDER=realtimekit
 CALL_MONTHLY_LIMIT_MINUTES=9000
+# Push bildirimleri (OneSignal). İkisi de boşsa bildirim gönderilmez.
+ONESIGNAL_APP_ID=
+ONESIGNAL_REST_API_KEY=

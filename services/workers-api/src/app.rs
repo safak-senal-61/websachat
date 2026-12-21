@@ -21,6 +21,7 @@ use crate::{
     handlers::{self, Ctx, Reply},
     neon::NeonTarget,
     platform::{log_error, log_warn},
+    push::PushConfig,
     r2::Media,
     route::{self, Resolved, Route},
 };
@@ -122,6 +123,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             );
             let media = build_media(&env);
             let calls_config = CallsConfig::from_env(&env);
+            let push_config = PushConfig::from_env(&env);
             let ctx = Ctx {
                 calls: &calls_config,
                 db: &db,
@@ -129,6 +131,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                 media: media.as_ref(),
                 authorization,
                 message_key: &config.message_key,
+                push: push_config.as_ref(),
             };
             dispatch(route, &ctx, &url, content_type.as_deref(), &body).await
         }
