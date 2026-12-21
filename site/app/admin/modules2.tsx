@@ -260,8 +260,19 @@ export function WalletPanel() {
       setGrantError("Kullanıcı kimliği veya kullanıcı adı yaz.");
       return;
     }
-    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) {
-      setGrantError("Jeton miktarı 1-100000 arasında tam sayı olmalı.");
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 25000) {
+      setGrantError("Jeton miktarı 1-25000 arasında tam sayı olmalı.");
+      return;
+    }
+    if (grantReason.trim().length < 3) {
+      setGrantError("Denetim için en az 3 karakterlik bir not yaz.");
+      return;
+    }
+    if (
+      !window.confirm(
+        `${grantTarget.trim()} hesabına ${nf(amount)} jeton yüklenecek. Bu işlemi onaylıyor musun?`,
+      )
+    ) {
       return;
     }
     const result = await grantCoins(grantTarget.trim(), amount, grantReason.trim());
@@ -317,7 +328,7 @@ export function WalletPanel() {
 
       <Panel
         title="Kullanıcıya jeton yükle"
-        sub="UUID veya @kullanıcıadı ile hedef seç; bakiye ve jeton defteri birlikte güncellenir."
+        sub="UUID veya @kullanıcıadı ile hedef seç. İşlem ikinci onayla yapılır; tek seferde en fazla 25.000, günde toplam 100.000 jeton."
       >
         <div className="grid gap-3 lg:grid-cols-[1.4fr_0.55fr_1fr_auto]">
           <label className="grid gap-1.5">
@@ -342,7 +353,7 @@ export function WalletPanel() {
             <input
               type="number"
               min={1}
-              max={100000}
+              max={25000}
               step={1}
               value={grantAmount}
               onChange={(e) => setGrantAmount(e.target.value)}
@@ -871,17 +882,33 @@ export function AuditLog() {
   const [sev, setSev] = useState<"all" | "info" | "warning" | "critical">("all");
   const [actor, setActor] = useState("all");
   const [day, setDay] = useState("all");
+  const [kind, setKind] = useState("all");
 
   const actors = Array.from(new Set(AUDIT.map((a) => a.actor)));
   const days = Array.from(new Set(AUDIT.map((a) => a.time.split(" ").slice(0, 2).join(" "))));
   const dayOf = (time: string) => time.split(" ").slice(0, 2).join(" ");
   const isSystem = (name: string) => !name.startsWith("@");
+  const kindOf = (action: string) => {
+    const value = action.toLowerCase();
+    if (value.includes("jeton") || value.includes("coin") || value.includes("yükle")) return "coins";
+    if (
+      value.includes("ban") ||
+      value.includes("moder") ||
+      value.includes("içerik") ||
+      value.includes("mesaj") ||
+      value.includes("sustur")
+    ) return "moderation";
+    if (value.includes("ekip") || value.includes("rol") || value.includes("davet")) return "team";
+    if (value.includes("özellik") || value.includes("yayın") || value.includes("ayar") || value.includes("duyuru")) return "content";
+    return "other";
+  };
 
   const rows = AUDIT.filter((a) => {
     const text = `${a.actor} ${a.action} ${a.target} ${a.ip}`.toLowerCase();
     return (
       (sev === "all" || a.severity === sev) &&
       (actor === "all" || a.actor === actor) &&
+      (kind === "all" || kindOf(a.action) === kind) &&
       (!q || text.includes(q.toLowerCase())) &&
       (day === "all" || dayOf(a.time) === day)
     );
@@ -934,6 +961,19 @@ export function AuditLog() {
               {isSystem(a) ? `${a} (sistem)` : a}
             </option>
           ))}
+        </select>
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+          aria-label="İşlem türüne göre filtrele"
+          className="rounded-xl border border-white/10 bg-[#0a1524] px-3 py-2.5 text-[12.5px] outline-none focus:border-cyan/40"
+        >
+          <option value="all">Tüm işlem türleri</option>
+          <option value="coins">Jeton işlemleri</option>
+          <option value="moderation">Moderasyon</option>
+          <option value="team">Ekip ve roller</option>
+          <option value="content">İçerik ve ayarlar</option>
+          <option value="other">Diğer</option>
         </select>
         <select
           value={day}

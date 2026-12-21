@@ -95,6 +95,12 @@ export const saveRecord = (kind: Kind, id: string, patch: object) =>
   write(`/records/${kind}/${encodeURIComponent(id)}`, "PATCH", patch);
 export const createRecord = (kind: Kind, body: object) => write(`/records/${kind}`, "POST", body);
 export const grantCoins = (target: string, amount: number, reason: string) =>
-  write("/coins/grant", "POST", { target, amount, reason });
+  write("/coins/grant", "POST", { target, amount, reason, confirm: true });
+export const moderationAppeals = () => request("/moderation/appeals");
+export const reviewModerationAppeal = (
+  id: string,
+  status: "approved" | "rejected",
+  note: string,
+) => write("/moderation/appeals/review", "POST", { id, status, note });
 export const deleteRecord = (kind: Kind, id: string) =>
   write(`/records/${kind}/${encodeURIComponent(id)}`, "DELETE");

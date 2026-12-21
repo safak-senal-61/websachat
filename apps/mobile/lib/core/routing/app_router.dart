@@ -7,7 +7,9 @@ import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/calls/presentation/video_match_screen.dart';
+import '../../features/gifts/presentation/gift_collection_screen.dart';
 import '../../features/gifts/presentation/gift_screen.dart';
+import '../../features/moderation/presentation/moderation_history_screen.dart';
 import '../../features/navigation/app_shell.dart';
 import '../../features/social/presentation/dm_chat_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
@@ -250,6 +252,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           params: state.uri.queryParameters,
           key: ValueKey('s14\${state.uri}'),
         ),
+      ),
+      GoRoute(
+        path: '/gift-collection',
+        builder: (_, state) => GiftCollectionScreen(
+          userId: state.uri.queryParameters['u'] ?? '',
+          name: state.uri.queryParameters['name'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/moderation-history',
+        builder: (_, _) => const ModerationHistoryScreen(),
       ),
       GoRoute(
         path: '/gifts',

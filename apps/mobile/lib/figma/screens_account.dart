@@ -132,6 +132,10 @@ extension _AccountScreens on _DesignPageState {
     final followed = prof['followed'] == true;
     final blocked = prof['blocked'] == true;
     final rooms = self ? [for (final r in _asList(prof['rooms'])) _asMap(r)] : const <Map<String, dynamic>>[];
+    final giftCollection = _qm(
+      'gift_collection',
+      self ? const {} : {'user_id': uid},
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       child: Column(
@@ -201,6 +205,15 @@ extension _AccountScreens on _DesignPageState {
             blocked: blocked,
             hasPosts: posts.isNotEmpty,
           ),
+          if (_asList(giftCollection['items']).isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _profileGiftCollection(
+              self: self,
+              uid: uid,
+              name: name,
+              collection: giftCollection,
+            ),
+          ],
           if (rooms.isNotEmpty) ...[
             const SizedBox(height: 14),
             _profileRoomCard(rooms.first),
@@ -230,6 +243,113 @@ extension _AccountScreens on _DesignPageState {
                   ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileGiftCollection({
+    required bool self,
+    required String? uid,
+    required String name,
+    required Map<String, dynamic> collection,
+  }) {
+    final items = [for (final item in _asList(collection['items'])) _asMap(item)];
+    if (items.isEmpty) return const SizedBox.shrink();
+    final unique = _s(collection['total_unique'], '${items.length}');
+    final total = _s(collection['total_received'], '${items.length}');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF211E2D),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: .07)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.redeem_rounded, color: _pink, size: 19),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Hediye koleksiyonu',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      '$unique farklı · $total hediye',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .5),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  final query = self
+                      ? 'name=${Uri.encodeComponent(name)}'
+                      : 'u=$uid&name=${Uri.encodeComponent(name)}';
+                  _push('/gift-collection?$query');
+                },
+                child: const Text('Tümü'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length > 8 ? 8 : items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, index) {
+                final item = items[index];
+                final asset = _s(item['asset']);
+                final count = item['count'] as num? ?? 1;
+                return Container(
+                  width: 76,
+                  padding: const EdgeInsets.fromLTRB(6, 5, 6, 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .035),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: Colors.white.withValues(alpha: .06)),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: asset.isEmpty
+                            ? const Icon(Icons.card_giftcard_rounded, color: _pink, size: 28)
+                            : Image.asset(
+                                asset,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.card_giftcard_rounded,
+                                  color: _pink,
+                                  size: 28,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '×${_coins(count)}',
+                        style: const TextStyle(
+                          color: _lime,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );

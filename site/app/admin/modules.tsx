@@ -37,7 +37,7 @@ import {
   tdCx,
   thCx,
 } from "./ui";
-import { saveRecord } from "./store";
+import { moderationAppeals, reviewModerationAppeal, saveRecord } from "./store";
 import { useQueueStream } from "./live";
 import {
   bandLabel,
@@ -664,6 +664,18 @@ function SearchIcon() {
 
 /* ------------------------------ Moderation ----------------------------- */
 
+type ModerationAppeal = {
+  id: string;
+  body: string;
+  status: string;
+  createdAt: string;
+  category: string;
+  severity: string;
+  excerpt: string;
+  handle: string;
+  name: string;
+};
+
 const clockNow = () =>
   new Date().toLocaleTimeString("tr-TR", {
     hour: "2-digit",
@@ -677,6 +689,27 @@ export function Moderation() {
   const [incoming, setIncoming] = useState(0);
   const [aged, setAged] = useState<number[]>(REPORTS.map(() => 0));
   const [auto, setAuto] = useState(true);
+  const [appeals, setAppeals] = useState<ModerationAppeal[]>([]);
+  const [appealNotice, setAppealNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    void moderationAppeals()
+      .then((data) => {
+        if (Array.isArray(data?.items)) setAppeals(data.items as ModerationAppeal[]);
+      })
+      .catch(() => setAppealNotice("İtirazlar yüklenemedi."));
+  }, []);
+
+  const decideAppeal = async (id: string, status: "approved" | "rejected") => {
+    const result = await reviewModerationAppeal(id, status, status === "approved" ? "İtiraz kabul edildi." : "İtiraz reddedildi.");
+    if (!result || result.error) {
+      setAppealNotice(String(result?.error ?? "İtiraz kaydedilemedi."));
+      return;
+    }
+    setAppeals((prev) => prev.filter((appeal) => appeal.id !== id));
+    setAppealNotice(status === "approved" ? "İtiraz kabul edildi." : "İtiraz reddedildi.");
+    window.setTimeout(() => setAppealNotice(null), 4000);
+  };
 
   // Yeni raporlar SSE akışından gelir; akış tanımlı değilse panel beklemede kalır.
   const streamStatus = useQueueStream((payload) => {
@@ -795,6 +828,48 @@ export function Moderation() {
           </div>
         }
       />
+
+      {appeals.length > 0 && (
+        <Panel
+          title="Kullanıcı itirazları"
+          sub="İtirazları incele; kabul edilen kayıt kullanıcı geçmişinde kapatılır."
+        >
+          <div className="grid gap-3">
+            {appealNotice && (
+              <p className="rounded-xl border border-cyan/25 bg-cyan/[0.07] px-3 py-2 text-[11.5px] text-cyan">
+                {appealNotice}
+              </p>
+            )}
+            {appeals.map((appeal) => (
+              <article key={appeal.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="amber">{appeal.category}</Badge>
+                  <span className="font-mono text-[10.5px] text-mist">@{appeal.handle}</span>
+                  <span className="ml-auto text-[10.5px] text-mist">{appeal.name}</span>
+                </div>
+                <p className="mt-2 text-[12px] text-paper/75">{appeal.excerpt}</p>
+                <p className="mt-2 rounded-lg bg-[#0a1524] px-3 py-2 text-[12px] text-cyan">{appeal.body}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void decideAppeal(appeal.id, "approved")}
+                    className="rounded-lg border border-lime/30 bg-lime/10 px-3 py-1.5 text-[11.5px] font-semibold text-lime"
+                  >
+                    İtirazı kabul et
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void decideAppeal(appeal.id, "rejected")}
+                    className="rounded-lg border border-red-300/25 bg-red-300/[0.07] px-3 py-1.5 text-[11.5px] font-semibold text-red-200"
+                  >
+                    Reddet
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </Panel>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <div className="grid gap-3">
