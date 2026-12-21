@@ -141,6 +141,33 @@ class SessionController extends Notifier<Session?> {
     }
   }
 
+  /// Şifre sıfırlama bağlantısındaki kısa ömürlü token ile yeni şifre belirler.
+  /// Token'ı e-postadaki bağlantı taşır; istemci yalnızca Supabase'e iletir.
+  Future<void> applyPasswordReset({
+    required String accessToken,
+    required String password,
+  }) async {
+    _ensureConfigured();
+    final token = accessToken.trim();
+    if (token.isEmpty) {
+      throw const AuthFailure(
+        'Sıfırlama bağlantısı geçersiz. Uygulamadan yeni bir e-posta iste.',
+      );
+    }
+    final response = await client.put(
+      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/user'),
+      headers: {
+        'apikey': ApiConfig.supabasePublishableKey,
+        'authorization': 'Bearer $token',
+        'content-type': 'application/json',
+      },
+      body: jsonEncode({'password': password}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthFailure(_authMessage(response, 'Şifre güncellenemedi.'));
+    }
+  }
+
   Future<void> signOut() async {
     await ref.read(sharedPreferencesProvider).remove(_sessionKey);
     state = null;

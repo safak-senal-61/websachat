@@ -183,13 +183,20 @@ class _SentState extends StatelessWidget {
         Text('E-postanı kontrol et', style: context.text.displaySmall),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          '$email adresine kayıtlıysa bir sıfırlama bağlantısı gönderildi.',
+          '$email adresine kayıtlıysa bir sıfırlama bağlantısı gönderildi. '
+          'Bağlantıyı açıp yeni şifreni belirle, sonra uygulamada giriş yap.',
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
           label: 'Girişe dön',
           onPressed: () => context.go('/login'),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'E-posta gelmezse spam klasörüne bak ya da support@websachat.com adresine yaz.',
+          textAlign: TextAlign.center,
+          style: context.text.labelSmall?.copyWith(color: colors.textDisabled),
         ),
       ],
     );
