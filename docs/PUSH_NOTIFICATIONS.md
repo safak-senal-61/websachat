@@ -4,93 +4,80 @@
 (`POST https://api.onesignal.com/notifications`) doğrudan çağırır. SDK veya ek
 bağımlılık yoktur; istek Worker'ın kendi `fetch`'i ile gider.
 
-## Ne zaman bildirim gider
+## Mimari: veritabanı olayları → kuyruk → OneSignal
 
-- Bir sohbete mesaj gönderildiğinde (`POST /v1/conversations/{id}/messages`),
-  o sohbetin diğer üyelerine "Yeni mesaj" bildirimi gönderilir.
-- Bildirim en iyi çaba esaslıdır: OneSignal hata dönerse mesaj gönderimi yine
-  `201` döner, hata yalnızca loglanır.
-- Gizlilik: bildirimde mesaj metni yer almaz, yalnızca
-  "<gönderen> yeni bir mesaj gönderdi." yazısı gider. Mesaj gövdeleri zaten
-  veritabanında şifreli tutulur.
+Uygulama sosyal olayları `app_rpc` üzerinden SQL fonksiyonlarıyla işliyor ve
+mesajları `app_rpc('dm_send')` ile gönderiyor. Bu yüzden bildirimler HTTP
+uçlarında değil, veritabanı satırlarında yakalanır:
+
+| Kaynak | Tetikleyici | Bildirim |
+|---|---|---|
+| `notifications` tablosu | `push_outbox_notification` | takip, beğeni, yorum, arkadaşlık isteği/kabulü, hediye |
+| `messages` tablosu | `push_outbox_message` | sohbetin diğer üyelerine "yeni mesaj" |
+
+Tetikleyiciler satırları `push_outbox` kuyruğuna kopyalar. Worker, `app_rpc`
+yanıtından ve `POST /v1/conversations/{id}/messages` işleminden sonra kuyruğu
+boşaltır: aynı başlık ve gövdeyi paylaşan alıcılar tek OneSignal isteğinde
+toplanır, `external_id` olarak Supabase kullanıcı kimliği kullanılır.
+
+## Davranış ve sınırlar
+
+- En fazla 10 bildirim tek istekte boşaltılır; aynı isolate'te iki boşaltma
+  arası en az 5 saniyedir (Neon sorgu bütçesini korur).
+- En iyi çaba: OneSignal hata dönerse satır yine işaretlenir, böylece eski bir
+  bildirim yeni bildirimleri sonsuza kadar engellemez. Gönderilemeyen bildirim
+  kaybolur, mesaj/aksiyon isteği bozulmaz.
+- Mesaj metni bildirime konmaz; yalnızca "<gönderen> yeni bir mesaj gönderdi."
+  gider. Mesaj gövdeleri veritabanında şifreli kalır.
+- Kuyruk tablosu ve tetikleyiciler ilk kullanımda `push.rs` içindeki DDL ile
+  oluşturulur. Oluşturma başarısız olursa yalnızca `push outbox setup failed`
+  uyarısı loglanır; uygulamanın diğer uçları çalışmaya devam eder. Bu nesneler
+  `services/api/migrations` zincirine eklenmedi; kalıcı hale getirmek
+  istendiğinde ayrı bir migration olarak taşınabilir.
+- Aynı olay iki kaynaktan gelebilir (ör. sohbete gönderilen hediye hem `gift`
+  hem `message` satırı üretir); bu durumda iki bildirim gidebilir.
+- Web push / tarayıcı bildirimi kapsam dışı; yalnızca mobil uygulama hedeflenir.
 
 ## Gerekli ayarlar
 
 | Ad | Tür | Açıklama |
 |---|---|---|
-| `ONESIGNAL_APP_ID` | var (gizli değil) | OneSignal panelinde Settings > Keys & IDs |
-| `ONESIGNAL_REST_API_KEY` | secret | Aynı ekrandaki App API key; `Authorization: Key <anahtar>` olarak kullanılır |
+| `ONESIGNAL_APP_ID` | var (gizli değil) | `wrangler.jsonc` içindeki `vars` bloğunda |
+| `ONESIGNAL_REST_API_KEY` | secret | OneSignal Settings > Keys & IDs, App API key |
 | `ONESIGNAL_API_URL` | opsiyonel var | Varsayılan `https://api.onesignal.com/notifications` |
 
 `ONESIGNAL_APP_ID` veya `ONESIGNAL_REST_API_KEY` boşsa push tamamen devre dışı
-kalır; Worker'ın geri kalanı aynı çalışır.
+kalır; tetikleyiciler yine satır yazar ama Worker kuyruğu boşaltmaz.
 
-### App ID
-
-`services/workers-api/wrangler.jsonc` içindeki `vars` bloğuna eklenebilir
-(gizli bilgi değildir) ya da Cloudflare panelinden değişken olarak tanımlanır.
-
-### REST API anahtarı (secret)
-
-Anahtar düz metin olarak repoya yazılmaz. İki yol var:
+Secret ekleme:
 
 ```bash
-# Repo kökünde, wrangler oturumu açıkken:
 cd services/workers-api
 npx wrangler secret put ONESIGNAL_REST_API_KEY
 ```
 
 veya Cloudflare panelinde **Workers & Pages > websachat-api > Settings >
-Variables and Secrets > Add > Secret** ile `ONESIGNAL_REST_API_KEY` eklenir.
-
-Secret eklendikten sonra yeni bir deploy gerekmez; Worker bir sonraki istekte
-değeri okur.
+Variables and Secrets > Add > Secret**.
 
 ## Mobil uygulama tarafı
 
-Sunucu, kullanıcıyı OneSignal `external_id` ile hedefler ve bu değer Supabase
-kullanıcı kimliğidir (`auth.users.id`). Bu eşleşme olmadan bildirim kimseye
-ulaşmaz; uygulamanın OneSignal SDK'sı ile oturum açması gerekir.
-
-`apps/mobile/pubspec.yaml`:
-
-```yaml
-dependencies:
-  onesignal_flutter: ^5.3.0
-```
-
-Uygulama açılışında (Supabase oturumu kurulduktan sonra):
-
-```dart
-import 'package:onesignal_flutter/onesignal_flutter.dart';
-
-Future<void> initPush(String supabaseUserId) async {
-  OneSignal.initialize('ONESIGNAL_APP_ID');
-  // Sunucu bu kimliği external_id olarak hedefliyor.
-  await OneSignal.login(supabaseUserId);
-  await OneSignal.Notifications.requestPermission(true);
-}
-
-// Oturum kapanırken:
-// OneSignal.logout();
-```
-
-Android tarafında OneSignal için `google-services.json` ve FCM yapılandırması,
-iOS tarafında APNs anahtarı OneSignal panelinde tanımlanmalıdır. Bu adımlar
-uygulama derlemesi gerektirdiği için bu değişiklikte uygulanmadı.
+Sunucu kullanıcıyı OneSignal `external_id` ile hedefler; bu değer Supabase
+kullanıcı kimliğidir. `main` dalında OneSignal SDK'sı yok; `onesignal-integration`
+dalında `OneSignal.login(session.userId)` şeklinde hazır duruyor. O kod
+birleşmezse cihaz kaydı oluşmaz ve bildirim kimseye ulaşmaz.
 
 ## Test
 
-1. OneSignal panelinde **Test Users** segmentine test bildirimi göndererek
-   uygulamanın cihaza ulaştığını doğrula.
-2. `ONESIGNAL_APP_ID` ve secret tanımlıyken iki hesapla bir sohbette mesaj
-   gönder; diğer hesabın cihazına "Yeni mesaj" bildirimi düşmeli.
-3. Worker loglarında `push notification failed` satırı varsa OneSignal yanıt
-   kodu ve kısa hata metni oradadır; anahtar loglanmaz.
+1. OneSignal panelinden **Test Users** segmentine test bildirimi gönder.
+2. İki hesapla takip/beğeni/mesaj üret; diğer hesabın cihazına bildirim düşmeli.
+3. Worker loglarında `push notification failed` veya `push outbox setup failed`
+   satırı varsa hata nedeni oradadır; anahtar loglanmaz.
+4. Kuyruk kontrolü (Neon SQL): `select kind, count(*) from push_outbox
+   where sent_at is null group by kind;`
 
 ## Kapsam dışı
 
-- `services/api` (Axum) hedefi bu değişiklikte push göndermiyor; yalnızca
-  Cloudflare Workers hedefi güncellendi.
-- Arama, takip ve beğeni bildirimleri henüz bağlı değil. Aynı `PushConfig`
-  üzerinden eklenebilir.
+- `services/api` (Axum) hedefi bu değişiklikte push göndermiyor.
+- Uygulama içi bildirim merkezi ekranı ve okundu durumu bu değişiklikte
+  düzenlenmedi; `notifications` tablosundaki veri hazır.
+- Arama bildirimleri (gelen arama / cevapsız arama) henüz bağlı değil.

@@ -165,11 +165,17 @@ pub async fn app_rpc(ctx: &Ctx<'_>, name: &str, args: Value) -> Result<Reply, Ap
         )
         .await;
     match result {
-        Ok(row) => Ok(Reply {
-            status: 200,
-            body: row.text("result").map_err(internal)?,
-            cache_control: None,
-        }),
+        Ok(row) => {
+            let body = row.text("result").map_err(internal)?;
+            if let Some(push) = ctx.push {
+                push.drain(ctx.db).await;
+            }
+            Ok(Reply {
+                status: 200,
+                body,
+                cache_control: None,
+            })
+        }
         Err(DbError::Query { message, .. }) => match parse_app_error(&message) {
             Some((status, text)) => Ok(error_reply(status, &text)),
             None => Err(internal(DbError::Query {
