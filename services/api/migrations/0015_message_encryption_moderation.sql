@@ -7,6 +7,8 @@
 
 create extension if not exists pgcrypto
 -- @@
+drop function if exists chat_encrypt(text, text)
+-- @@
 create or replace function chat_encrypt(body text, key text) returns text
 language plpgsql as $$
 begin
