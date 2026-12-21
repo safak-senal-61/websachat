@@ -18,6 +18,10 @@ class ApiConfig {
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
   );
+  static const oneSignalAppId = String.fromEnvironment(
+    'ONESIGNAL_APP_ID',
+    defaultValue: 'd0accb6f-9e09-4899-9524-8a7fa802f922',
+  );
 
   static bool get hasSupabasePublishableKey =>
       supabasePublishableKey.trim().isNotEmpty;
