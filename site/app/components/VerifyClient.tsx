@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type VerifyState =
   | { status: "checking" }
-  | { status: "ok"; kind: string }
+  | { status: "ok"; kind: string; token?: string }
   | { status: "error"; reason: "expired" | "missing" };
 
 function parseHash(hash: string): URLSearchParams {
@@ -36,7 +36,8 @@ export default function VerifyClient() {
 
     if (tokenInHash || tokenInQuery) {
       const kind = hash.get("type") || query.get("type") || "signup";
-      setState({ status: "ok", kind });
+      const accessToken = hash.get("access_token") ?? undefined;
+      setState({ status: "ok", kind, token: accessToken });
       // Keep the token out of the address bar and history.
       window.history.replaceState(null, "", window.location.pathname);
       return;
@@ -65,6 +66,7 @@ export default function VerifyClient() {
 
   if (state.status === "ok") {
     const isRecovery = state.kind === "recovery";
+    const token = state.token;
     return (
       <main className="verify-wrap">
         <section className="verify-card">
@@ -82,10 +84,25 @@ export default function VerifyClient() {
           </h1>
           <p>
             {isRecovery
-              ? "Uygulamaya dönüp yeni şifreni belirleyebilirsin."
+              ? token
+                ? "Aşağıdaki düğmeyle uygulamada yeni şifreni belirle. Bağlantı tek kullanımlıktır."
+                : "Uygulama açıldığında sıfırlama ekranından yeni şifreni belirleyebilirsin."
               : "Hesabın artık hazır. Uygulamaya dönüp e-posta ve şifrenle giriş yapabilirsin."}
           </p>
-          <a className="verify-btn" href="websachat://app/login">
+          {isRecovery && token ? (
+            <a
+              className="verify-btn"
+              href={`websachat://app/reset-password?access_token=${encodeURIComponent(token)}`}
+            >
+              Uygulamada şifre belirle
+            </a>
+          ) : null}
+          <a
+            className={
+              isRecovery && token ? "verify-btn verify-btn-ghost" : "verify-btn"
+            }
+            href="websachat://app/login"
+          >
             Uygulamaya dön
           </a>
           <small>Bu sayfayı kapatabilirsin.</small>

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/notifications/one_signal_host.dart';
+import 'core/routing/deep_link_host.dart';
 import 'core/routing/app_router.dart';
 import 'features/calls/presentation/incoming_call_host.dart';
 import 'core/theme/app_theme.dart';
@@ -25,7 +26,9 @@ class WebsachatApp extends ConsumerWidget {
       themeAnimationCurve: Curves.easeOutCubic,
       routerConfig: router,
       builder: (context, child) => OneSignalHost(
-        child: IncomingCallHost(child: child ?? const SizedBox.shrink()),
+        child: DeepLinkHost(
+          child: IncomingCallHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

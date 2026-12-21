@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/calls/presentation/video_match_screen.dart';
@@ -11,6 +12,7 @@ import '../../features/gifts/presentation/gift_collection_screen.dart';
 import '../../features/gifts/presentation/gift_screen.dart';
 import '../../features/moderation/presentation/moderation_history_screen.dart';
 import '../../features/navigation/app_shell.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/social/presentation/dm_chat_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -333,11 +335,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/notifications',
-        builder: (_, state) => DesignPage(
-          's24',
-          params: state.uri.queryParameters,
-          key: ValueKey('s24\${state.uri}'),
-        ),
+        builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/profile-edit',
@@ -378,6 +376,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, state) =>
+            ResetPasswordScreen(accessToken: state.uri.queryParameters['access_token']),
       ),
       GoRoute(
         path: '/calls',
