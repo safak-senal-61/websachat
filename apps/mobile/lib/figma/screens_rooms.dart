@@ -52,7 +52,7 @@ extension _RoomScreens on _DesignPageState {
   void _openGift(Map<String, dynamic> room) {
     final owner = _asMap(room['owner']);
     _push(
-      '/gifts?to=${owner['id']}&room=$_roomId&name=${Uri.encodeComponent(_s(owner['name']))}',
+      '/gifts?to=${owner['id']}&room=$_roomId&context=room&name=${Uri.encodeComponent(_s(owner['name']))}',
     );
   }
 

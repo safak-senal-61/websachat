@@ -11,6 +11,7 @@ import '../../calls/data/call_invites.dart';
 import '../../calls/domain/call_mode.dart';
 import '../../calls/presentation/call_controller.dart';
 import '../../calls/presentation/call_failure_text.dart';
+import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../../social/data/media_uploader.dart';
 
@@ -103,6 +104,20 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
         'emoji': emoji,
       });
     }
+  }
+
+  void _openGiftPicker() {
+    final peer = _current;
+    final peerId = peer?['id']?.toString() ?? '';
+    if (peerId.isEmpty) return;
+    showGiftPicker(
+      context,
+      toUserId: peerId,
+      toName: peer?['name']?.toString() ?? 'Kullanıcı',
+      conversationId: _conversationId,
+      giftContext: 'video_match',
+      onSent: _refreshChat,
+    );
   }
 
   Future<void> _loadCandidates() async {
@@ -348,6 +363,12 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
           onPressed: () => context.pop(),
         ),
         actions: [
+          if (peer != null)
+            IconButton(
+              tooltip: 'Hediye gönder',
+              icon: const Icon(Icons.card_giftcard_rounded),
+              onPressed: _openGiftPicker,
+            ),
           if (peer != null)
             IconButton(
               tooltip: 'Şikayet Et',
@@ -866,6 +887,12 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                         ),
                       const Spacer(),
                       IconButton.filledTonal(
+                        tooltip: 'Hediye gönder',
+                        onPressed: peer == null ? null : _openGiftPicker,
+                        icon: const Icon(Icons.card_giftcard_rounded),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton.filledTonal(
                         tooltip: 'Şikayet Et',
                         onPressed: peer == null
                             ? null
@@ -1062,6 +1089,15 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 ),
                                 onPressed: ctrl.switchCamera,
                                 icon: const Icon(Icons.cameraswitch_outlined),
+                              ),
+                              IconButton.filledTonal(
+                                style: IconButton.styleFrom(
+                                  backgroundColor:
+                                      Colors.black.withValues(alpha: 0.45),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: peer == null ? null : _openGiftPicker,
+                                icon: const Icon(Icons.card_giftcard_rounded),
                               ),
                               IconButton.filled(
                                 style: IconButton.styleFrom(

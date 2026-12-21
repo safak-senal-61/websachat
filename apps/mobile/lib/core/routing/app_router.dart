@@ -7,9 +7,11 @@ import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
 import '../../features/calls/presentation/video_match_screen.dart';
+import '../../features/gifts/presentation/gift_screen.dart';
 import '../../features/navigation/app_shell.dart';
 import '../../features/social/presentation/dm_chat_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import '../../figma/pages.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../auth/session_controller.dart';
@@ -239,11 +241,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/gifts',
-        builder: (_, state) => DesignPage(
-          's15',
-          params: state.uri.queryParameters,
-          key: ValueKey('s15\${state.uri}'),
-        ),
+        builder: (_, state) {
+          final query = state.uri.queryParameters;
+          return GiftScreen(
+            toUserId: query['to'] ?? '',
+            toName: query['name'] ?? 'Hediye',
+            roomId: query['room'],
+            conversationId: query['conversation'],
+            giftContext: query['context'] ?? 'profile',
+          );
+        },
       ),
       GoRoute(
         path: '/post-new',
@@ -347,11 +354,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/settings',
-        builder: (_, state) => DesignPage(
-          's29',
-          params: state.uri.queryParameters,
-          key: ValueKey('s29\${state.uri}'),
-        ),
+        builder: (_, _) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/safety',

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app/app_api.dart';
 import '../../core/widgets/floating_navigation.dart';
 import '../realtime/realtime_client.dart';
+import '../settings/data/app_settings.dart';
 import '../social/data/social_repository.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -51,6 +52,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       return shell;
     }
     final unread = ref.watch(unreadMessagesProvider);
+    final showBadge = ref.watch(appSettingsProvider).navigationBadge;
     return PopScope<Object?>(
       canPop: shell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
@@ -62,7 +64,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           selectedIndex: shell.currentIndex,
           onSelected: (index) => shell.goBranch(index),
           onCreate: null,
-          unreadCount: unread,
+          unreadCount: showBadge ? unread : 0,
         ),
       ),
     );

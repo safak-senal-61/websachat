@@ -39,6 +39,7 @@ flutter:
     - assets/figma/
     - assets/figma/svg/
     - assets/figma/img/
+    - assets/gifts/
 
   fonts:
     - family: Inter

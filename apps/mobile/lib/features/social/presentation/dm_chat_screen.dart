@@ -17,6 +17,7 @@ import '../../calls/data/call_invites.dart';
 import '../../calls/domain/call_mode.dart';
 import '../../calls/presentation/call_controller.dart';
 import '../../calls/presentation/call_failure_text.dart';
+import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../data/media_uploader.dart';
 import 'photo_crop_screen.dart';
@@ -232,6 +233,23 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       replyToMessageId: replyToId,
       text: m['body']?.toString() ?? '',
       metadata: meta,
+    );
+  }
+
+  void _openGiftPicker() {
+    final peerId = _peer['id']?.toString() ?? '';
+    if (peerId.isEmpty) return;
+    final peerName = _peer['name']?.toString() ?? 'Sohbet';
+    showGiftPicker(
+      context,
+      toUserId: peerId,
+      toName: peerName,
+      conversationId: widget.conversationId,
+      giftContext: 'chat',
+      onSent: () {
+        _notifyPeer();
+        _loadThread(silent: true, force: true);
+      },
     );
   }
 
@@ -695,6 +713,11 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Hediye gönder',
+            icon: const Icon(Icons.card_giftcard_rounded),
+            onPressed: _peer['id'] == null ? null : _openGiftPicker,
+          ),
           IconButton(
             tooltip: 'Sesli ara',
             icon: const Icon(Icons.call_outlined),
