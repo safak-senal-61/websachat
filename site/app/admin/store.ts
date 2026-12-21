@@ -94,5 +94,7 @@ async function write(path: string, method: string, body?: unknown) {
 export const saveRecord = (kind: Kind, id: string, patch: object) =>
   write(`/records/${kind}/${encodeURIComponent(id)}`, "PATCH", patch);
 export const createRecord = (kind: Kind, body: object) => write(`/records/${kind}`, "POST", body);
+export const grantCoins = (target: string, amount: number, reason: string) =>
+  write("/coins/grant", "POST", { target, amount, reason });
 export const deleteRecord = (kind: Kind, id: string) =>
   write(`/records/${kind}/${encodeURIComponent(id)}`, "DELETE");

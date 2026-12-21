@@ -1,5 +1,5 @@
 import { KINDS, audit, clock, json, newId, stamp, upsert } from "../../_shared.js";
-import { alertsSince, decryptUserMessages, safeLive, setUserBan } from "../../_live.js";
+import { alertsSince, decryptUserMessages, grantCoins, safeLive, setUserBan } from "../../_live.js";
 
 const parse = (r) => ({ ...JSON.parse(r.data), _created: r.created_at });
 
@@ -125,6 +125,23 @@ export async function onRequest({ request, env, params, data }) {
   if (method === "GET" && path === "me") return json({ email });
   if (method === "GET" && path === "bootstrap") return json(await bootstrap(env, email));
   if (method === "GET" && path === "agora-usage") return json(await agoraUsage(env));
+
+  if (method === "POST" && path === "coins/grant") {
+    const target = String(body?.target ?? "").trim();
+    const amount = Number(body?.amount);
+    const reason = String(body?.reason ?? "").trim();
+    const result = await grantCoins(env, { target, amount, reason });
+    await audit(
+      env,
+      request,
+      email,
+      result.ok ? `jeton yüklendi (+${result.amount})` : "jeton yükleme başarısız",
+      result.ok ? result.userId : target,
+      result.ok ? "warning" : "info",
+    );
+    if (!result.ok) return json({ error: result.error ?? "Jeton yüklenemedi." }, 400);
+    return json(result);
+  }
 
   // Mesaj çözme: yalnızca doğru anahtar kodu verildiğinde içerik açılır ve her
   // deneme denetim kaydına yazılır.

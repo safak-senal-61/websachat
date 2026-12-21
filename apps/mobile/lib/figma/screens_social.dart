@@ -366,38 +366,284 @@ extension _SocialScreens on _DesignPageState {
   // ---- s16 feed ------------------------------------------------------------------
 
   void _wireFeed(_H h) {
+    h.names['plus'] = () => _push('/post-new');
+    h.replace['2:373'] = (_) => _feedBody();
+  }
+
+  Widget _feedBody() {
     final posts = [
       for (final p in _ql('feed', {'mode': _feedMode})) _asMap(p),
     ];
-    h.list(
-      '2:1187',
-      FigmaList(
-        templates: const [0, 1],
-        from: 0,
-        to: 2,
-        items: _chips(
-          const ['Takip ettiklerin', 'Senin için'],
-          _feedMode == 'following' ? 'Takip ettiklerin' : 'Senin için',
-          (l) => _set(
-            () => _feedMode = l == 'Takip ettiklerin' ? 'following' : 'foryou',
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF211E2D),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Row(
+                children: [
+                  for (final item in const [
+                    ('Takip ettiklerin', 'following'),
+                    ('Senin için', 'foryou'),
+                  ])
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => _set(() => _feedMode = item.$2),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _feedMode == item.$2
+                                ? _lime
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            item.$1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _feedMode == item.$2
+                                  ? const Color(0xFF15131D)
+                                  : Colors.white.withValues(alpha: .62),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
+          if (posts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 52),
+              child: Center(
+                child: Text(
+                  _feedMode == 'following'
+                      ? 'Takip ettiklerinden henüz gönderi yok.'
+                      : 'Henüz gönderi yok. İlkini sen paylaş.',
+                  style: TextStyle(color: Colors.white.withValues(alpha: .5)),
+                ),
+              ),
+            )
+          else
+            for (final post in posts) _feedPost(post),
+        ],
+      ),
+    );
+  }
+
+  Widget _feedPost(Map<String, dynamic> post) {
+    final author = _asMap(post['author']);
+    final media = _asList(post['media']);
+    final first = media.isEmpty ? const <String, dynamic>{} : _asMap(media.first);
+    final mediaUrl = media.isEmpty ? null : _mediaUrl(_s(first['id']));
+    final body = _s(post['body']).trim();
+    final id = _s(post['id']);
+    final header = _feedHeader(author, post['created_at'], overMedia: mediaUrl != null);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: InkWell(
+        onTap: () => _push('/post?id=$id'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (mediaUrl != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: AspectRatio(
+                  aspectRatio: 4 / 5,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        mediaUrl,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => const ColoredBox(
+                          color: Color(0xFF2A253B),
+                          child: Center(
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.white38,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.center,
+                            colors: [Color(0xB3000000), Color(0x00000000)],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        top: 10,
+                        child: header,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                child: header,
+              ),
+            if (body.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  mediaUrl == null ? 8 : 10,
+                  16,
+                  6,
+                ),
+                child: Text(
+                  body,
+                  maxLines: 5,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    height: 1.35,
+                    fontSize: 13.8,
+                    color: Colors.white.withValues(alpha: mediaUrl == null ? .9 : .8),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => _act('post_like', {'post_id': id}),
+                    icon: Icon(
+                      post['liked'] == true
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 18,
+                      color: post['liked'] == true ? _pink : null,
+                    ),
+                    label: Text('${post['likes'] ?? 0}'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _openComments(id),
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                    label: Text('${post['comments'] ?? 0}'),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Paylaş',
+                    onPressed: () => _copy('$_share?p=$id'),
+                    icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
-    h.hide.add('2:1192');
-    h.list(
-      '2:373',
-      FigmaList(
-        templates: const [3],
-        from: 3,
-        to: 5,
-        empty: _feedMode == 'following'
-            ? 'Takip ettiklerinden henüz gönderi yok.'
-            : 'Henüz gönderi yok. İlkini sen paylaş.',
-        items: [for (final p in posts) _postItem(p)],
-      ),
+  }
+
+  Widget _feedHeader(
+    Map<String, dynamic> author,
+    Object? createdAt, {
+    required bool overMedia,
+  }) {
+    final name = _s(author['name'], 'Kullanıcı');
+    final avatar = _avatarImage(author['avatar_media_id']);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 29,
+          height: 29,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: .75)),
+          ),
+          child: ClipOval(
+            child: avatar == null
+                ? ColoredBox(
+                    color: const Color(0xFF2A253B),
+                    child: Center(
+                      child: Text(
+                        _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: _lime,
+                        ),
+                      ),
+                    ),
+                  )
+                : Image(
+                    image: avatar,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => ColoredBox(
+                      color: const Color(0xFF2A253B),
+                      child: Center(
+                        child: Text(
+                          _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _lime,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: overMedia ? Colors.white : null,
+                  shadows: overMedia
+                      ? const [Shadow(color: Colors.black54, blurRadius: 4)]
+                      : null,
+                ),
+              ),
+              Text(
+                '${_handle(author)}  ·  ${_ago(createdAt)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: overMedia
+                      ? Colors.white.withValues(alpha: .78)
+                      : Colors.white.withValues(alpha: .48),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
-    h.names['plus'] = () => _push('/post-new');
   }
 
   // ---- s17 new post -----------------------------------------------------------------
@@ -593,6 +839,7 @@ extension _SocialScreens on _DesignPageState {
   // ---- s19 messages -------------------------------------------------------------------------
 
   void _wireMessages(_H h) {
+    h.hide.add('2:1321');
     final convs = [for (final c in _ql('dm_list')) _asMap(c)];
     final q = _search.text.trim().toLowerCase();
     var list = convs;

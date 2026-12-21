@@ -26,7 +26,7 @@ import {
   type Role,
   type TeamMember,
 } from "./data";
-import { SETTINGS, createRecord, saveRecord } from "./store";
+import { SETTINGS, createRecord, grantCoins, saveRecord } from "./store";
 import {
   AreaChart,
   Badge,
@@ -230,6 +230,11 @@ export function WalletPanel() {
   const [refundId, setRefundId] = useState<string | null>(null);
   const [reason, setReason] = useState("Kullanıcı talebi");
   const [done, setDone] = useState<string | null>(null);
+  const [grantTarget, setGrantTarget] = useState("");
+  const [grantAmount, setGrantAmount] = useState("100");
+  const [grantReason, setGrantReason] = useState("Admin jeton yüklemesi");
+  const [grantMessage, setGrantMessage] = useState<string | null>(null);
+  const [grantError, setGrantError] = useState<string | null>(null);
 
   const rows = list.filter((t) => filter === "all" || t.status === filter);
   const pending = list.filter((t) => t.status === "pending").length;
@@ -245,6 +250,33 @@ export function WalletPanel() {
     setDone(`${target.id} iade edildi · ${reason}`);
     setRefundId(null);
     window.setTimeout(() => setDone(null), 4000);
+  };
+
+  const applyGrant = async () => {
+    setGrantMessage(null);
+    setGrantError(null);
+    const amount = Number(grantAmount);
+    if (!grantTarget.trim()) {
+      setGrantError("Kullanıcı kimliği veya kullanıcı adı yaz.");
+      return;
+    }
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) {
+      setGrantError("Jeton miktarı 1-100000 arasında tam sayı olmalı.");
+      return;
+    }
+    const result = await grantCoins(grantTarget.trim(), amount, grantReason.trim());
+    if (!result) {
+      setGrantError("Jeton yüklenemedi. Sunucu bağlantısını kontrol et.");
+      return;
+    }
+    if (result.error) {
+      setGrantError(String(result.error));
+      return;
+    }
+    const handle = result.handle ? `@${result.handle}` : grantTarget.trim();
+    const balance = result.coins == null ? "" : ` · yeni bakiye ${nf(Number(result.coins))}`;
+    setGrantMessage(`${handle} hesabına +${nf(amount)} jeton yüklendi${balance}`);
+    setGrantTarget("");
   };
 
   const exportCsv = () =>
@@ -282,6 +314,70 @@ export function WalletPanel() {
           hint={`${refunded.length} işlem`}
         />
       </div>
+
+      <Panel
+        title="Kullanıcıya jeton yükle"
+        sub="UUID veya @kullanıcıadı ile hedef seç; bakiye ve jeton defteri birlikte güncellenir."
+      >
+        <div className="grid gap-3 lg:grid-cols-[1.4fr_0.55fr_1fr_auto]">
+          <label className="grid gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Kullanıcı</span>
+            <input
+              value={grantTarget}
+              onChange={(e) => setGrantTarget(e.target.value)}
+              list="admin-coin-users"
+              placeholder="@kullaniciadi veya UUID"
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            />
+            <datalist id="admin-coin-users">
+              {MEMBERS.slice(0, 300).map((member) => (
+                <option key={member.id} value={member.handle || member.id}>
+                  {member.name} · {member.handle}
+                </option>
+              ))}
+            </datalist>
+          </label>
+          <label className="grid gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Jeton</span>
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              step={1}
+              value={grantAmount}
+              onChange={(e) => setGrantAmount(e.target.value)}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-mist uppercase">Not</span>
+            <input
+              value={grantReason}
+              onChange={(e) => setGrantReason(e.target.value.slice(0, 180))}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] outline-none focus:border-cyan/40"
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={() => void applyGrant()}
+              className="h-[42px] w-full rounded-xl bg-gradient-to-r from-lime to-cyan px-4 text-[12.5px] font-bold text-[#101b08] lg:w-auto"
+            >
+              Jeton yükle
+            </button>
+          </div>
+        </div>
+        {grantMessage && (
+          <p className="mt-3 flex items-center gap-2 rounded-xl border border-lime/25 bg-lime/[0.07] px-3 py-2 text-[11.5px] text-lime">
+            <Check size={13} /> {grantMessage}
+          </p>
+        )}
+        {grantError && (
+          <p className="mt-3 rounded-xl border border-red-300/25 bg-red-300/[0.07] px-3 py-2 text-[11.5px] text-red-200">
+            {grantError}
+          </p>
+        )}
+      </Panel>
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Panel title="Gelir eğrisi" sub="Son 30 gün, ₺">

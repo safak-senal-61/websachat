@@ -13,10 +13,7 @@ import 'package:record/record.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
-import '../../calls/data/call_invites.dart';
-import '../../calls/domain/call_mode.dart';
-import '../../calls/presentation/call_controller.dart';
-import '../../calls/presentation/call_failure_text.dart';
+import '../../../core/network/api_client.dart';
 import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../data/media_uploader.dart';
@@ -57,6 +54,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
 
   String? _replyToId;
   String? _replyPreview;
+  String? _chatNotice;
+  bool _noticeIsModeration = false;
+  Timer? _noticeTimer;
 
   String get _myId => ref.read(sessionControllerProvider)?.userId ?? 'me';
 
@@ -112,6 +112,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     _recordTimer?.cancel();
+    _noticeTimer?.cancel();
     _rtSub?.cancel();
     _ampSub?.cancel();
     _recorder.dispose();
@@ -163,9 +164,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     } on Object catch (e) {
       if (!silent && mounted) {
         setState(() => _loading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+        _showSendError(e);
       }
     }
   }
@@ -263,6 +262,36 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     }
   }
 
+  void _showChatNotice(String message, {bool moderation = false}) {
+    _noticeTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _chatNotice = message;
+      _noticeIsModeration = moderation;
+    });
+    _noticeTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) {
+        setState(() {
+          _chatNotice = null;
+          _noticeIsModeration = false;
+        });
+      }
+    });
+  }
+
+  void _showSendError(Object error) {
+    final moderation = error is ApiException &&
+        (error.message?.toLowerCase().contains('tehdit') == true ||
+            error.message?.toLowerCase().contains('hakaret') == true ||
+            error.message?.toLowerCase().contains('uygunsuz') == true);
+    _showChatNotice(
+      moderation
+          ? '*** Mesaj gönderilmedi. Tehdit veya hakaret içeren mesajlar moderasyon ekibine bildirildi.'
+          : appErrorText(error),
+      moderation: moderation,
+    );
+  }
+
   Future<void> _sendText(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty || widget.conversationId.isEmpty) return;
@@ -284,9 +313,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+        _showSendError(e);
       }
     }
   }
@@ -326,9 +353,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+        _showSendError(e);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -340,11 +365,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     final hasPerm = await _recorder.hasPermission();
     if (!hasPerm) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sesli mesaj için mikrofon izni gerekli.'),
-          ),
-        );
+        _showChatNotice('Sesli mesaj için mikrofon izni gerekli.');
       }
       return;
     }
@@ -414,9 +435,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+        _showSendError(e);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -462,9 +481,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                   Navigator.pop(ctx);
                   await Clipboard.setData(ClipboardData(text: msg.text));
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Mesaj kopyalandı.')),
-                    );
+                    _showChatNotice('Mesaj kopyalandı.');
                   }
                 },
               ),
@@ -545,9 +562,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       await _loadThread(silent: true, force: true);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(appErrorText(e))));
+        _showSendError(e);
       }
     }
   }
@@ -595,35 +610,6 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         ),
       ),
     );
-  }
-
-  Future<void> _startCall(CallMode mode) async {
-    final peerId = _peer['id']?.toString() ?? '';
-    if (_busy || peerId.isEmpty) return;
-    setState(() => _busy = true);
-    try {
-      final ctrl = ref.read(callControllerProvider.notifier);
-      if (ref.read(callControllerProvider).room != null) {
-        await ctrl.end();
-        ctrl.reset();
-      }
-      await ctrl.host(mode);
-      final st = ref.read(callControllerProvider);
-      final err = failureText(st.failure);
-      if (err != null || st.room == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(err ?? 'Arama başlatılamadı.')),
-          );
-        }
-        ctrl.reset();
-        return;
-      }
-      await ref.read(callInvitesProvider).ring(peerId, st.room!);
-      if (mounted) context.push('/room');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   @override
@@ -712,28 +698,55 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
             ],
           ),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Hediye gönder',
-            icon: const Icon(Icons.card_giftcard_rounded),
-            onPressed: _peer['id'] == null ? null : _openGiftPicker,
-          ),
-          IconButton(
-            tooltip: 'Sesli ara',
-            icon: const Icon(Icons.call_outlined),
-            onPressed: () => _startCall(CallMode.voice),
-          ),
-          IconButton(
-            tooltip: 'Görüntülü ara',
-            icon: const Icon(Icons.videocam_outlined),
-            onPressed: () => _startCall(CallMode.video),
-          ),
-        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                if (_chatNotice != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _noticeIsModeration
+                          ? const Color(0x99B3263D)
+                          : const Color(0xCC2A253B),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: _noticeIsModeration
+                            ? Colors.redAccent.withValues(alpha: .55)
+                            : Colors.white.withValues(alpha: .08),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _noticeIsModeration
+                              ? Icons.shield_outlined
+                              : Icons.info_outline_rounded,
+                          size: 17,
+                          color: _noticeIsModeration
+                              ? Colors.white
+                              : Colors.white70,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _chatNotice!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              height: 1.3,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: Chat(
                     currentUserId: _myId,
@@ -1020,6 +1033,15 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                       tooltip: 'Ekle',
                       onPressed: _busy ? null : _openAttachmentMenu,
                       icon: const Icon(Icons.add_rounded, size: 24),
+                    ),
+                    IconButton(
+                      tooltip: 'Hediye gönder',
+                      onPressed: _peer['id'] == null ? null : _openGiftPicker,
+                      icon: Icon(
+                        Icons.card_giftcard_rounded,
+                        size: 21,
+                        color: lime,
+                      ),
                     ),
                     Expanded(
                       child: TextField(
