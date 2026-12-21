@@ -21,11 +21,7 @@ pub async fn gate(ctx: &Ctx<'_>, uid: Uuid, source: &str, body: &str) -> Result<
         .db
         .query_one(
             "select app_moderation_check($1::uuid, $2::text, $3::text)::text as result",
-            &[
-                Param::from(uid),
-                Param::from(source),
-                Param::from(body),
-            ],
+            &[Param::from(uid), Param::from(source), Param::from(body)],
         )
         .await
         .map_err(internal)?;
