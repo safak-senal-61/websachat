@@ -8,8 +8,7 @@ class OneSignalService {
 
   bool _initialized = false;
   String? _externalId;
-  void Function(String? subscriptionId)? _pushSubscriptionHandler;
-  void Function(OSPushSubscriptionChangedState state)? _pushSubscriptionObserver;
+  bool _clickListenerAttached = false;
 
   bool get isInitialized => _initialized;
 
@@ -57,16 +56,25 @@ class OneSignalService {
     OneSignal.Debug.setLogLevel(level);
   }
 
-  Future<bool> requestPermission() async {
+  bool get hasPermission =>
+      _initialized && OneSignal.Notifications.permission;
+
+  /// Asks the OS for notification permission only when it has not been granted
+  /// yet, so returning users are never prompted twice.
+  Future<bool> requestPermissionIfNeeded() async {
     if (!_initialized) return false;
-    return OneSignal.Notifications.requestPermission(true);
+    if (OneSignal.Notifications.permission) return true;
+    return OneSignal.Notifications.requestPermission(false);
   }
 
-  void addPushSubscriptionObserver(void Function(String? subscriptionId) handler) {
-    _pushSubscriptionHandler = handler;
-    _pushSubscriptionObserver ??= (state) {
-      _pushSubscriptionHandler?.call(state.current.id);
-    };
-    OneSignal.User.pushSubscription.addObserver(_pushSubscriptionObserver!);
+  /// Fires when the user taps a push notification. The callback receives the
+  /// notification payload so callers can decide where to navigate.
+  void addClickListener(void Function(Map<String, dynamic> data) handler) {
+    if (!_initialized || _clickListenerAttached) return;
+    _clickListenerAttached = true;
+    OneSignal.Notifications.addClickListener((event) {
+      final data = event.notification.additionalData;
+      handler(data ?? const <String, dynamic>{});
+    });
   }
 }
