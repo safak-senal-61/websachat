@@ -56,8 +56,8 @@ abstract final class AppTheme {
       splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: RouteTransitionsBuilder(),
-          TargetPlatform.iOS: RouteTransitionsBuilder(),
+          TargetPlatform.android: PerRouteTransitions(),
+          TargetPlatform.iOS: PerRouteTransitions(),
         },
       ),
       visualDensity: VisualDensity.standard,

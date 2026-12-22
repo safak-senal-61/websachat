@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Rota adına göre farklı sayfa geçişi seçer; her ekran aynı animasyonu
 /// kullanmaz.
-class RouteTransitionsBuilder extends PageTransitionsBuilder {
-  const RouteTransitionsBuilder();
+class PerRouteTransitions extends PageTransitionsBuilder {
+  const PerRouteTransitions();
 
   static const _slideUp = {
     '/gifts',
