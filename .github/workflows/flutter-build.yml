@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Build APK and AAB
+    name: Build Release APK
     runs-on: ubuntu-latest
 
     env:
@@ -80,35 +80,59 @@ jobs:
         shell: bash
         run: |
           if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::warning::SUPABASE_PUBLISHABLE_KEY is not configured; auth will report a configuration error in this build."
+            echo "::error::SUPABASE_PUBLISHABLE_KEY is not configured; refusing to build an APK that cannot authenticate."
+            exit 1
           fi
 
-      - name: Build Split ABI APKs
+      - name: Build Release APK
         working-directory: ${{ steps.find.outputs.project_dir }}
         run: |
-          flutter build apk --release --split-per-abi \
+          flutter build apk --release \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Build App Bundle
-        working-directory: ${{ steps.find.outputs.project_dir }}
+      - name: Name Release APK
+        shell: bash
         run: |
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          APK_DIR="${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk"
+          cp "$APK_DIR/app-release.apk" "$APK_DIR/websachat-release.apk"
+          ls -lh "$APK_DIR/websachat-release.apk"
 
-      - name: Upload Split APKs
+      - name: Launch APK on emulator
+        id: smoke
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -x
+            APK="${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/app-release.apk"
+            adb install -r "$APK"
+            adb shell am start -W -n com.websachat.websachat/.MainActivity || true
+            sleep 25
+            adb shell pidof com.websachat.websachat || echo "PROCESS_NOT_RUNNING"
+            adb logcat -d -v threadtime > "${{ github.workspace }}/logcat.txt" || true
+
+      - name: Upload Logcat
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Flutter-Android-ABI-APKs
-          path: |
-            ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: error
-          retention-days: 14
+          name: emulator-logcat
+          path: ${{ github.workspace }}/logcat.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
-      - name: Upload App Bundle
+      - name: Report emulator result
+        if: steps.smoke.outcome == 'failure'
+        shell: bash
+        run: echo "::warning::APK emulator launch test failed; download the emulator-logcat artifact for the crash trace."
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Flutter-Android-App-Bundle
-          path: |
-            ${{ steps.find.outputs.project_dir }}/build/app/outputs/bundle/release/*.aab
+          name: websachat-release-apk
+          path: ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/websachat-release.apk
           if-no-files-found: error
           retention-days: 14
