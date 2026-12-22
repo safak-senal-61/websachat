@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/app/app_api.dart';
 import '../../../core/media/media_image.dart';
 import '../data/media_uploader.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
 
 /// Followers / following list of a profile.
 class FollowListScreen extends ConsumerStatefulWidget {
@@ -95,7 +96,7 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
       body: rows == null
           ? Center(
               child: _error == null
-                  ? const CircularProgressIndicator(color: _lime)
+                  ? const ShimmerSkeleton(rows: 7)
                   : Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(_error!, textAlign: TextAlign.center),

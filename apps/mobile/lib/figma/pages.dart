@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -19,7 +19,9 @@ import '../core/network/api_client.dart';
 import '../core/network/http_client.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/appearance_sheet.dart';
+import '../core/widgets/double_tap_like.dart';
 import '../core/widgets/inline_notice.dart';
+import '../core/widgets/shimmer_skeleton.dart';
 import '../features/calls/data/call_engine.dart';
 import '../features/calls/data/call_invites.dart';
 import '../features/calls/domain/call_mode.dart';
@@ -275,6 +277,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   void _soon(String what) => _showNotice('$what yakında.');
 
+  bool _loadingNow = false;
+
   dynamic _q(String fn, [Map<String, dynamic> args = const {}]) {
     final query = AppQuery(fn, args);
     final result = ref.watch(appQueryProvider(query));
@@ -284,7 +288,9 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         if (mounted) _showNotice(error);
       });
     }
-    return result.value ?? cachedQueryResult(query);
+    final value = result.value ?? cachedQueryResult(query);
+    if (value == null && result.isLoading) _loadingNow = true;
+    return value;
   }
 
   Map<String, dynamic> _qm(String fn, [Map<String, dynamic> args = const {}]) {
@@ -534,6 +540,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
   Future<void> _completeOnboarding() async {
     await ref
         .read(sharedPreferencesProvider)
@@ -563,9 +570,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     h.names.addAll({
       'back': _back,
       'bell': () => _push('/notifications'),
-      'search': () => _asset == 's19'
-          ? _push('/friends')
-          : context.go('/discover/rooms'),
+      'search': () =>
+          _asset == 's19' ? _push('/friends') : context.go('/discover/rooms'),
       'gear': () => _push('/settings'),
       'share': () {
         final postId = _params['id'];
@@ -686,13 +692,40 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     _ => null,
   };
 
+  Widget _withSkeleton(Widget screen, bool loading) {
+    final top = MediaQuery.paddingOf(context).top + 58;
+    return Stack(
+      children: [
+        screen,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          top: top,
+          child: IgnorePointer(
+            ignoring: !loading,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: loading
+                  ? const ShimmerSkeleton(key: ValueKey('skeleton'))
+                  : const SizedBox.shrink(key: ValueKey('content')),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(callControllerProvider);
     final message = _error ?? _notice;
+    _loadingNow = false;
+    final hooks = _hooks();
+    final skeleton = _loadingNow;
     final screen = FigmaScreen(
       _asset,
-      hooks: _hooks(),
+      hooks: hooks,
       footer: _footer(),
       notice: message == null ? null : InlineNotice(message: message),
       showBottomBar: widget.showBottomBar,
@@ -705,12 +738,9 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _leaveRoomUi();
         },
-        child: screen,
+        child: _withSkeleton(screen, skeleton),
       );
     }
-    return screen.animate().fadeIn(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOut,
-    );
+    return _withSkeleton(screen, skeleton);
   }
 }

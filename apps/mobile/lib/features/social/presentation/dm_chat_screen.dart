@@ -28,6 +28,7 @@ import '../data/media_uploader.dart';
 import 'photo_crop_screen.dart';
 import 'voice_message_bubble.dart';
 import '../../../core/media/media_image.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
 
 class DmChatScreen extends ConsumerStatefulWidget {
   const DmChatScreen({super.key, required this.conversationId});
@@ -96,7 +97,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     _inputCtrl.addListener(_onInputChanged);
     _rtSub = ref.read(realtimeClientProvider).messages.listen((msg) {
       final p = msg.payload;
-      if (p is! Map || p['conversation_id']?.toString() != widget.conversationId) {
+      if (p is! Map ||
+          p['conversation_id']?.toString() != widget.conversationId) {
         return;
       }
       if (p['kind'] == 'dm_notify') {
@@ -248,7 +250,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     Map<String, dynamic> m,
     Map<String, dynamic> peer,
   ) async {
-    final id = m['id']?.toString() ?? '${DateTime.now().microsecondsSinceEpoch}';
+    final id =
+        m['id']?.toString() ?? '${DateTime.now().microsecondsSinceEpoch}';
     final mine = m['mine'] == true;
     final authorId = mine ? _myId : (peer['id']?.toString() ?? 'peer');
     final createdAt =
@@ -355,7 +358,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   }
 
   void _showSendError(Object error) {
-    final moderation = error is ApiException &&
+    final moderation =
+        error is ApiException &&
         (error.message?.toLowerCase().contains('tehdit') == true ||
             error.message?.toLowerCase().contains('hakaret') == true ||
             error.message?.toLowerCase().contains('uygunsuz') == true);
@@ -717,361 +721,375 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         if (!didPop && _emojiOpen) setState(() => _emojiOpen = false);
       },
       child: Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
-            ref.invalidate(appQueryProvider(AppQuery('dm_list')));
-            context.go('/messages');
-          },
-        ),
-        titleSpacing: 0,
-        title: InkWell(
-          onTap: _peer['id'] == null
-              ? null
-              : () => context.push('/member?u=${_peer['id']}'),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: const Color(0xFF2D2742),
-                backgroundImage: peerAvatarUrl != null
-                    ? mediaImageProvider(peerAvatarUrl)
-                    : null,
-                child: peerAvatarUrl == null
-                    ? Text(
-                        peerName.isEmpty ? '?' : peerName[0].toUpperCase(),
-                        style: const TextStyle(color: lime),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      peerName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: _peerTyping
-                          ? Row(
-                              key: const ValueKey('typing'),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'yazıyor',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: lime,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                _TypingDots(color: lime, size: 4),
-                              ],
-                            )
-                          : Row(
-                              key: ValueKey(_isPeerOnline),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_isPeerOnline)
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    margin: const EdgeInsets.only(right: 5),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF4ADE80),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                Text(
-                                  _isPeerOnline
-                                      ? 'Şu an aktif'
-                                      : (peerHandle.isEmpty
-                                            ? ''
-                                            : '@$peerHandle'),
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: Colors.white60,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        backgroundColor: bg,
+        appBar: AppBar(
+          backgroundColor: surface,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
+              ref.invalidate(appQueryProvider(AppQuery('dm_list')));
+              context.go('/messages');
+            },
           ),
-        ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
+          titleSpacing: 0,
+          title: InkWell(
+            onTap: _peer['id'] == null
+                ? null
+                : () => context.push('/member?u=${_peer['id']}'),
+            child: Row(
               children: [
-                if (_chatNotice != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _noticeIsModeration
-                          ? const Color(0x99B3263D)
-                          : const Color(0xCC2A253B),
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: _noticeIsModeration
-                            ? Colors.redAccent.withValues(alpha: .55)
-                            : Colors.white.withValues(alpha: .08),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _noticeIsModeration
-                              ? Icons.shield_outlined
-                              : Icons.info_outline_rounded,
-                          size: 17,
-                          color: _noticeIsModeration
-                              ? Colors.white
-                              : Colors.white70,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _chatNotice!,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.3,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                Expanded(
-                  child: Chat(
-                    currentUserId: _myId,
-                    chatController: _chatCtrl,
-                    theme: theme,
-                    backgroundColor: bg,
-                    resolveUser: (id) async =>
-                        User(id: id, name: id == _myId ? 'Sen' : peerName),
-                    onMessageSend: _sendText,
-                    onMessageLongPress: (_, msg, {required details, required index}) =>
-                        _onLongPressMessage(msg),
-                    builders: Builders(
-                      chatAnimatedListBuilder: (_, itemBuilder) =>
-                          ChatAnimatedList(
-                            scrollController: _scrollCtrl,
-                            itemBuilder: itemBuilder,
-                            bottomPadding: 12,
-                          ),
-                      emptyChatListBuilder: (_) => const Center(
-                        child: Text(
-                          'Henüz mesaj yok. Merhaba de!',
-                          style: TextStyle(color: Colors.white60),
-                        ),
-                      ),
-                      chatMessageBuilder:
-                          (
-                            _,
-                            msg,
-                            index,
-                            animation,
-                            child, {
-                            isRemoved,
-                            required isSentByMe,
-                            groupStatus,
-                          }) => _SwipeTimestampWrapper(
-                            time: msg.createdAt,
-                            edited: msg.metadata?['edited'] == true,
-                            isSentByMe: isSentByMe,
-                            onSwipeReply: () => _startReply(msg),
-                            child: ChatMessage(
-                              message: msg,
-                              index: index,
-                              animation: animation,
-                              isRemoved: isRemoved,
-                              groupStatus: groupStatus,
-                              child: child,
-                            ),
-                          ),
-                      textMessageBuilder:
-                          (_, msg, index, {required isSentByMe, groupStatus}) {
-                            final replyPrev =
-                                msg.metadata?['reply_preview']?.toString();
-                            return SimpleTextMessage(
-                              message: msg,
-                              index: index,
-                              showTime: false,
-                              showStatus: false,
-                              topWidget:
-                                  replyPrev != null && replyPrev.isNotEmpty
-                                  ? Container(
-                                      margin: const EdgeInsets.only(bottom: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.14,
-                                        ),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border(
-                                          left: BorderSide(
-                                            color: isSentByMe ? bg : lime,
-                                            width: 2.5,
-                                          ),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        replyPrev,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: isSentByMe
-                                              ? bg.withValues(alpha: 0.8)
-                                              : Colors.white70,
-                                        ),
-                                      ),
-                                    )
-                                  : null,
-                            );
-                          },
-                      audioMessageBuilder:
-                          (_, msg, _, {required isSentByMe, groupStatus}) =>
-                              VoiceMessageBubble(
-                                mediaId: msg.source,
-                                duration: msg.duration,
-                                isSentByMe: isSentByMe,
-                                waveform: msg.waveform,
-                              ),
-                      imageMessageBuilder:
-                          (_, msg, _, {required isSentByMe, groupStatus}) =>
-                              GestureDetector(
-                                onTap: msg.source.isEmpty
-                                    ? null
-                                    : () => showDialog<void>(
-                                        context: context,
-                                        builder: (_) => Dialog(
-                                          backgroundColor: Colors.black,
-                                          child: InteractiveViewer(
-                                            child: mediaImage(msg.source),
-                                          ),
-                                        ),
-                                      ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: msg.source.isEmpty
-                                      ? const SizedBox(
-                                          width: 180,
-                                          height: 140,
-                                          child: Center(
-                                            child: Icon(Icons.broken_image),
-                                          ),
-                                        )
-                                      : mediaImage(
-                                          msg.source,
-                                          width: 220,
-                                          height: 220,
-                                          fit: BoxFit.cover,
-                                        ),
-                                ),
-                              ),
-                      composerBuilder: (_) => const SizedBox.shrink(),
-                    ),
-                  ),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: const Color(0xFF2D2742),
+                  backgroundImage: peerAvatarUrl != null
+                      ? mediaImageProvider(peerAvatarUrl)
+                      : null,
+                  child: peerAvatarUrl == null
+                      ? Text(
+                          peerName.isEmpty ? '?' : peerName[0].toUpperCase(),
+                          style: const TextStyle(color: lime),
+                        )
+                      : null,
                 ),
-                if (_replyPreview != null)
-                  Container(
-                    width: double.infinity,
-                    color: surface,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                    child: Row(
-                      children: [
-                        Container(width: 3, height: 28, color: lime),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _replyPreview!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12.5,
-                            ),
-                          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        peerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () => setState(() {
-                            _replyToId = null;
-                            _replyPreview = null;
-                          }),
-                        ),
-                      ],
-                    ),
-                  ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.bottomLeft,
-                  child: _peerTyping
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: surface,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
+                      ),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: _peerTyping
+                            ? Row(
+                                key: const ValueKey('typing'),
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    '$peerName yazıyor',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white70,
+                                  const Text(
+                                    'yazıyor',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: lime,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  _TypingDots(color: lime, size: 5),
+                                  const SizedBox(width: 4),
+                                  _TypingDots(color: lime, size: 4),
                                 ],
+                              )
+                            : Row(
+                                key: ValueKey(_isPeerOnline),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_isPeerOnline)
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      margin: const EdgeInsets.only(right: 5),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF4ADE80),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  Text(
+                                    _isPeerOnline
+                                        ? 'Şu an aktif'
+                                        : (peerHandle.isEmpty
+                                              ? ''
+                                              : '@$peerHandle'),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Colors.white60,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: _loading
+            ? const ShimmerSkeleton(rows: 7)
+            : Column(
+                children: [
+                  if (_chatNotice != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _noticeIsModeration
+                            ? const Color(0x99B3263D)
+                            : const Color(0xCC2A253B),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: _noticeIsModeration
+                              ? Colors.redAccent.withValues(alpha: .55)
+                              : Colors.white.withValues(alpha: .08),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _noticeIsModeration
+                                ? Icons.shield_outlined
+                                : Icons.info_outline_rounded,
+                            size: 17,
+                            color: _noticeIsModeration
+                                ? Colors.white
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _chatNotice!,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.3,
+                                color: Colors.white,
                               ),
                             ),
                           ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                _buildComposer(surface, lime, bg),
-                if (_emojiOpen) _buildEmojiPanel(surface, lime),
-              ],
-            ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: Chat(
+                      currentUserId: _myId,
+                      chatController: _chatCtrl,
+                      theme: theme,
+                      backgroundColor: bg,
+                      resolveUser: (id) async =>
+                          User(id: id, name: id == _myId ? 'Sen' : peerName),
+                      onMessageSend: _sendText,
+                      onMessageLongPress: (
+                        _,
+                        msg, {
+                        required details,
+                        required index,
+                      }) => _onLongPressMessage(msg),
+                      builders: Builders(
+                        chatAnimatedListBuilder: (_, itemBuilder) =>
+                            ChatAnimatedList(
+                              scrollController: _scrollCtrl,
+                              itemBuilder: itemBuilder,
+                              bottomPadding: 12,
+                            ),
+                        emptyChatListBuilder: (_) => const Center(
+                          child: Text(
+                            'Henüz mesaj yok. Merhaba de!',
+                            style: TextStyle(color: Colors.white60),
+                          ),
+                        ),
+                        chatMessageBuilder:
+                            (
+                              _,
+                              msg,
+                              index,
+                              animation,
+                              child, {
+                              isRemoved,
+                              required isSentByMe,
+                              groupStatus,
+                            }) => _SwipeTimestampWrapper(
+                              time: msg.createdAt,
+                              edited: msg.metadata?['edited'] == true,
+                              isSentByMe: isSentByMe,
+                              onSwipeReply: () => _startReply(msg),
+                              child: ChatMessage(
+                                message: msg,
+                                index: index,
+                                animation: animation,
+                                isRemoved: isRemoved,
+                                groupStatus: groupStatus,
+                                child: child,
+                              ),
+                            ),
+                        textMessageBuilder:
+                            (
+                              _,
+                              msg,
+                              index, {
+                              required isSentByMe,
+                              groupStatus,
+                            }) {
+                              final replyPrev = msg.metadata?['reply_preview']
+                                  ?.toString();
+                              return SimpleTextMessage(
+                                message: msg,
+                                index: index,
+                                showTime: false,
+                                showStatus: false,
+                                topWidget:
+                                    replyPrev != null && replyPrev.isNotEmpty
+                                    ? Container(
+                                        margin: const EdgeInsets.only(
+                                          bottom: 6,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.14,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border(
+                                            left: BorderSide(
+                                              color: isSentByMe ? bg : lime,
+                                              width: 2.5,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          replyPrev,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: isSentByMe
+                                                ? bg.withValues(alpha: 0.8)
+                                                : Colors.white70,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                              );
+                            },
+                        audioMessageBuilder:
+                            (_, msg, _, {required isSentByMe, groupStatus}) =>
+                                VoiceMessageBubble(
+                                  mediaId: msg.source,
+                                  duration: msg.duration,
+                                  isSentByMe: isSentByMe,
+                                  waveform: msg.waveform,
+                                ),
+                        imageMessageBuilder:
+                            (_, msg, _, {required isSentByMe, groupStatus}) =>
+                                GestureDetector(
+                                  onTap: msg.source.isEmpty
+                                      ? null
+                                      : () => showDialog<void>(
+                                          context: context,
+                                          builder: (_) => Dialog(
+                                            backgroundColor: Colors.black,
+                                            child: InteractiveViewer(
+                                              child: mediaImage(msg.source),
+                                            ),
+                                          ),
+                                        ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: msg.source.isEmpty
+                                        ? const SizedBox(
+                                            width: 180,
+                                            height: 140,
+                                            child: Center(
+                                              child: Icon(Icons.broken_image),
+                                            ),
+                                          )
+                                        : mediaImage(
+                                            msg.source,
+                                            width: 220,
+                                            height: 220,
+                                            fit: BoxFit.cover,
+                                          ),
+                                  ),
+                                ),
+                        composerBuilder: (_) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  if (_replyPreview != null)
+                    Container(
+                      width: double.infinity,
+                      color: surface,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                      child: Row(
+                        children: [
+                          Container(width: 3, height: 28, color: lime),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _replyPreview!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () => setState(() {
+                              _replyToId = null;
+                              _replyPreview = null;
+                            }),
+                          ),
+                        ],
+                      ),
+                    ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    alignment: Alignment.bottomLeft,
+                    child: _peerTyping
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '$peerName yazıyor',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _TypingDots(color: lime, size: 5),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  _buildComposer(surface, lime, bg),
+                  if (_emojiOpen) _buildEmojiPanel(surface, lime),
+                ],
+              ),
       ),
     );
   }
@@ -1203,10 +1221,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                     IconButton(
                       tooltip: 'Emoji',
                       onPressed: _toggleEmoji,
-                      icon: const Icon(
-                        Icons.emoji_emotions_outlined,
-                        size: 22,
-                      ),
+                      icon: const Icon(Icons.emoji_emotions_outlined, size: 22),
                     ),
                     Expanded(
                       child: TextField(

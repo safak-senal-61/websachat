@@ -1,9 +1,9 @@
-import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'route_transitions.dart';
 
 abstract final class AppTheme {
   static final ThemeData light = _build(
@@ -56,12 +56,8 @@ abstract final class AppTheme {
       splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: SharedAxisPageTransitionsBuilder(
-            transitionType: SharedAxisTransitionType.horizontal,
-          ),
-          TargetPlatform.iOS: SharedAxisPageTransitionsBuilder(
-            transitionType: SharedAxisTransitionType.horizontal,
-          ),
+          TargetPlatform.android: PerRouteTransitions(),
+          TargetPlatform.iOS: PerRouteTransitions(),
         },
       ),
       visualDensity: VisualDensity.standard,

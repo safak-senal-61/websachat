@@ -6,6 +6,7 @@ import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
 
 /// Bildirim merkezi: sosyal etkileşimler tek listede, okunmamışlar öne çıkar.
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -87,10 +88,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             _filters(unread),
             const SizedBox(height: AppSpacing.sm),
             if (async.isLoading && items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.giant),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SizedBox(height: 420, child: ShimmerSkeleton(rows: 6))
             else if (async.hasError && items.isEmpty)
               _placeholder(
                 icon: Icons.wifi_off_rounded,
@@ -113,8 +111,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 body: switch (_filter) {
                   _Filter.unread => 'Yeni bir beğeni, yorum ya da takip geldiğinde burada görünür.',
                   _Filter.social => 'Biri gönderini beğendiğinde, yorum yaptığında ya da seni takip ettiğinde burada görünür.',
-                  _Filter.gifts => 'Sana hediye gönderildiğinde burada görünür.',
-                  _Filter.all => 'Sosyal etkileşimler ve hediyeler burada toplanır.',
+                  _Filter.gifts =>
+                    'Sana hediye gönderildiğinde burada görünür.',
+                  _Filter.all =>
+                    'Sosyal etkileşimler ve hediyeler burada toplanır.',
                 },
               )
             else
@@ -166,9 +166,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(appQueryProvider(_query));
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appErrorText(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(appErrorText(error))));
       }
     } finally {
       if (mounted) setState(() => _marking = false);
@@ -180,8 +179,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ref0 = _text(item['ref']);
     final target = switch (kind) {
       'like' || 'comment' => ref0.isEmpty ? null : '/post?id=$ref0',
-      'follow' || 'friend' || 'friend_request' =>
-        ref0.isEmpty ? null : '/profile?u=$ref0',
+      'follow' ||
+      'friend' ||
+      'friend_request' => ref0.isEmpty ? null : '/profile?u=$ref0',
       'gift' => ref0.isEmpty ? '/gifts' : '/profile?u=$ref0',
       _ => null,
     };

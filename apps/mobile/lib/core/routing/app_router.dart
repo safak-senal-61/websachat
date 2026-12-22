@@ -198,10 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Older links keep working; rooms itself lives in the discover shell
       // branch so it always uses the floating navigation.
       GoRoute(path: '/rooms', redirect: (_, _) => '/discover/rooms'),
-      GoRoute(
-        path: '/match',
-        builder: (_, _) => const VideoMatchScreen(),
-      ),
+      GoRoute(path: '/match', builder: (_, _) => const VideoMatchScreen()),
       GoRoute(
         path: '/room-view',
         builder: (_, state) => DesignPage(
@@ -327,6 +324,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/chat',
         pageBuilder: (_, state) => MaterialPage(
+          name: '/chat',
           key: ValueKey(
             'chat:${state.uri.queryParameters['c'] ?? ''}:${state.pageKey.value}',
           ),
@@ -390,10 +388,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: ValueKey('s28\${state.uri}'),
         ),
       ),
-      GoRoute(
-        path: '/settings',
-        builder: (_, _) => const SettingsScreen(),
-      ),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/safety',
         builder: (_, state) => DesignPage(
@@ -408,9 +403,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/password-code',
-        builder: (_, state) => PasswordCodeScreen(
-          email: state.uri.queryParameters['email'] ?? '',
-        ),
+        builder: (_, state) =>
+            PasswordCodeScreen(email: state.uri.queryParameters['email'] ?? ''),
       ),
       GoRoute(
         path: '/signup-code',
@@ -422,8 +416,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (_, state) =>
-            ResetPasswordScreen(accessToken: state.uri.queryParameters['access_token']),
+        builder: (_, state) => ResetPasswordScreen(
+          accessToken: state.uri.queryParameters['access_token'],
+        ),
       ),
       GoRoute(
         path: '/calls',

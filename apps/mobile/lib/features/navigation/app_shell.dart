@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app/app_api.dart';
 import '../../core/widgets/floating_navigation.dart';
 import '../realtime/realtime_client.dart';
+import '../gifts/domain/gift.dart';
+import '../gifts/presentation/gift_celebration.dart';
 import '../settings/data/app_settings.dart';
 import '../social/data/social_repository.dart';
 
@@ -33,6 +35,10 @@ class _AppShellState extends ConsumerState<AppShell>
     );
     _rtSub = ref.read(realtimeClientProvider).messages.listen((msg) {
       final payload = msg.payload;
+      if (payload is Map && payload['kind'] == 'gift_fx') {
+        _playIncomingGift(payload);
+        return;
+      }
       if (payload is Map && payload['kind'] == 'dm_notify') {
         ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
         ref.invalidate(appQueryProvider(AppQuery('dm_list')));
@@ -44,6 +50,19 @@ class _AppShellState extends ConsumerState<AppShell>
         }
       }
     });
+  }
+
+  void _playIncomingGift(Map<dynamic, dynamic> payload) {
+    if (!ref.read(appSettingsProvider).giftAnimations) return;
+    final raw = payload['gift'];
+    if (raw is! Map) return;
+    final gift = Gift.fromMap(Map<String, dynamic>.from(raw));
+    final qty = (payload['qty'] as num?)?.toInt() ?? 1;
+    final from = payload['from']?.toString() ?? 'Biri';
+    final to = payload['to']?.toString() ?? '';
+    final room = payload['scope'] == 'room';
+    final caption = room && to.isNotEmpty ? '$from → $to' : '$from gönderdi';
+    showGiftCelebration(context, gift: gift, qty: qty, caption: caption);
   }
 
   @override

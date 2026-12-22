@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../realtime/realtime_client.dart';
 import '../../settings/data/app_settings.dart';
 import '../domain/gift.dart';
 import 'gift_celebration.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
 
 Future<bool?> showGiftPicker(
   BuildContext context, {
@@ -98,7 +102,9 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
     try {
       final res = await ref.read(appApiProvider).call('gift_catalog');
       if (!mounted) return;
-      final map = res is Map ? Map<String, dynamic>.from(res) : const <String, dynamic>{};
+      final map = res is Map
+          ? Map<String, dynamic>.from(res)
+          : const <String, dynamic>{};
       final raw = map['gifts'];
       final gifts = raw is List
           ? raw
@@ -215,7 +221,9 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       }
       final res = await ref.read(appApiProvider).call('gift_send', args);
       if (!mounted) return;
-      final map = res is Map ? Map<String, dynamic>.from(res) : const <String, dynamic>{};
+      final map = res is Map
+          ? Map<String, dynamic>.from(res)
+          : const <String, dynamic>{};
       setState(() {
         _coins = (map['coins'] as num?)?.toInt() ?? (_coins - total);
         _sending = false;
@@ -225,8 +233,14 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       ref.invalidate(appQueryProvider(AppQuery('me')));
       ref.invalidate(appQueryProvider(AppQuery('stats')));
 
+      unawaited(_shareEffect(gift, _qty));
       if (ref.read(appSettingsProvider).giftAnimations) {
-        showGiftCelebration(context, gift: gift, qty: _qty);
+        showGiftCelebration(
+          context,
+          gift: gift,
+          qty: _qty,
+          caption: 'Sen → ${widget.toName}',
+        );
       } else {
         _notice('${gift.name} × $_qty gönderildi.');
       }
@@ -240,11 +254,52 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
     }
   }
 
+  /// Efekti diğer tarafa canlı iletir: DM ve görüntülü eşleşmede yalnızca
+  /// alıcıya, sesli odada odadaki herkese.
+  Future<void> _shareEffect(Gift gift, int qty) async {
+    final me = cachedQueryResult(AppQuery('me'));
+    final myMap = me is Map ? me : const <String, dynamic>{};
+    final myId = myMap['id']?.toString() ?? '';
+    final myName = myMap['name']?.toString().trim().isNotEmpty == true
+        ? myMap['name'].toString().trim()
+        : 'Biri';
+    final rt = ref.read(realtimeClientProvider);
+    final room = widget.roomId ?? '';
+    final payload = <String, dynamic>{
+      'kind': 'gift_fx',
+      'gift': {'id': gift.id, 'name': gift.name, 'asset': gift.asset},
+      'qty': qty,
+      'from': myName,
+      'to': widget.toName,
+      'scope': room.isNotEmpty ? 'room' : 'private',
+    };
+    try {
+      if (room.isNotEmpty) {
+        final res = await ref.read(appApiProvider).call('room_poll', {
+          'room_id': room,
+        });
+        final members = res is Map ? res['members'] : null;
+        final ids = <String>{};
+        if (members is List) {
+          for (final m in members) {
+            final user = m is Map ? m['user'] : null;
+            final id = user is Map ? user['id']?.toString() ?? '' : '';
+            if (id.isNotEmpty && id != myId) ids.add(id);
+          }
+        }
+        rt.broadcast(ids.toList(), payload);
+      } else if (widget.toUserId.isNotEmpty) {
+        rt.send(widget.toUserId, payload);
+      }
+    } on Object {
+      // Canlı efekt başarısız olsa da hediye gönderildi.
+    }
+  }
+
   void _notice(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -260,9 +315,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             if (widget.showTitle) _title(context),
             _recipient(context),
             if (_loading)
-              const Expanded(
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const Expanded(child: ShimmerSkeleton(rows: 5))
             else if (_error != null)
               Expanded(
                 child: Center(
@@ -389,10 +442,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.titleSmall,
                   ),
-                  Text(
-                    'Hediye gönderimi',
-                    style: context.text.labelSmall,
-                  ),
+                  Text('Hediye gönderimi', style: context.text.labelSmall),
                 ],
               ),
             ),
@@ -447,9 +497,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             selectedColor: context.colors.strong,
             backgroundColor: context.colors.card,
             side: BorderSide(
-              color: selected
-                  ? context.colors.strong
-                  : context.colors.border,
+              color: selected ? context.colors.strong : context.colors.border,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(99),
@@ -509,10 +557,8 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                   child: Image.asset(
                     gift.asset,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.card_giftcard_rounded,
-                      color: colors.accent,
-                    ),
+                    errorBuilder: (_, _, _) =>
+                        Icon(Icons.card_giftcard_rounded, color: colors.accent),
                   ),
                 ),
                 const SizedBox(width: 8),

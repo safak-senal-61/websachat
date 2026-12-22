@@ -12,7 +12,9 @@ extension _SocialScreens on _DesignPageState {
     final a = _asMap(p['author']);
     final id = _s(p['id']);
     final media = _asList(p['media']);
-    final firstMedia = media.isEmpty ? const <String, dynamic>{} : _asMap(media.first);
+    final firstMedia = media.isEmpty
+        ? const <String, dynamic>{}
+        : _asMap(media.first);
     final mediaUrl = media.isEmpty ? null : _mediaUrl(_s(firstMedia['id']));
     final mine = _s(a['id']) == _s(_qm('me')['id']);
     final taps = <String, VoidCallback>{
@@ -140,8 +142,11 @@ extension _SocialScreens on _DesignPageState {
                           CircleAvatar(
                             radius: 16,
                             backgroundColor: _lime,
-                            backgroundImage: _avatarImage(author['avatar_media_id']),
-                            child: _avatarImage(author['avatar_media_id']) == null
+                            backgroundImage: _avatarImage(
+                              author['avatar_media_id'],
+                            ),
+                            child:
+                                _avatarImage(author['avatar_media_id']) == null
                                 ? Text(_first(_s(author['name'], '?')))
                                 : null,
                           ),
@@ -178,37 +183,54 @@ extension _SocialScreens on _DesignPageState {
                           padding: const EdgeInsets.only(bottom: 6),
                           child: Text(
                             error!,
-                            style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                            style: TextStyle(
+                              color: Theme.of(ctx).colorScheme.error,
+                            ),
                           ),
                         ),
                       Expanded(
                         child: comments.isEmpty
-                            ? const Center(child: Text('Henüz yorum yok. İlk yorumu sen yaz.'))
+                            ? const Center(
+                                child: Text(
+                                  'Henüz yorum yok. İlk yorumu sen yaz.',
+                                ),
+                              )
                             : ListView.separated(
                                 itemCount: comments.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 12),
                                 itemBuilder: (_, index) {
                                   final c = comments[index];
                                   final ca = _asMap(c['author']);
                                   return Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       CircleAvatar(
                                         radius: 15,
                                         backgroundColor: _lime,
-                                        backgroundImage: _avatarImage(ca['avatar_media_id']),
-                                        child: _avatarImage(ca['avatar_media_id']) == null
+                                        backgroundImage: _avatarImage(
+                                          ca['avatar_media_id'],
+                                        ),
+                                        child:
+                                            _avatarImage(
+                                                  ca['avatar_media_id'],
+                                                ) ==
+                                                null
                                             ? Text(_first(_s(ca['name'], '?')))
                                             : null,
                                       ),
                                       const SizedBox(width: 9),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               '${_s(ca['name'], 'Kullanıcı')}  ·  ${_ago(c['created_at'])}',
-                                              style: const TextStyle(fontWeight: FontWeight.w600),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(_s(c['body'])),
@@ -225,7 +247,9 @@ extension _SocialScreens on _DesignPageState {
                         controller: controller,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => add(),
-                        decoration: const InputDecoration(hintText: 'Yorum yaz…'),
+                        decoration: const InputDecoration(
+                          hintText: 'Yorum yaz…',
+                        ),
                       ),
                     ],
                   ),
@@ -301,17 +325,25 @@ extension _SocialScreens on _DesignPageState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Gönderiyi düzenle', style: Theme.of(ctx).textTheme.titleMedium),
+                  Text(
+                    'Gönderiyi düzenle',
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller,
                     minLines: 3,
                     maxLines: 8,
                     maxLength: 2200,
-                    decoration: const InputDecoration(hintText: 'Gönderi metni'),
+                    decoration: const InputDecoration(
+                      hintText: 'Gönderi metni',
+                    ),
                   ),
                   if (error != null)
-                    Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                    Text(
+                      error!,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                    ),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: () async {
@@ -350,8 +382,14 @@ extension _SocialScreens on _DesignPageState {
         title: const Text('Gönderiyi sil'),
         content: const Text('Bu gönderi profilinden kaldırılacak. Emin misin?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sil'),
+          ),
         ],
       ),
     );
@@ -445,18 +483,27 @@ extension _SocialScreens on _DesignPageState {
   Widget _feedPost(Map<String, dynamic> post) {
     final author = _asMap(post['author']);
     final media = _asList(post['media']);
-    final first = media.isEmpty ? const <String, dynamic>{} : _asMap(media.first);
+    final first = media.isEmpty
+        ? const <String, dynamic>{}
+        : _asMap(media.first);
     final mediaUrl = media.isEmpty ? null : _mediaUrl(_s(first['id']));
     final body = _s(post['body']).trim();
     final id = _s(post['id']);
-    final header = _feedHeader(author, post['created_at'], overMedia: mediaUrl != null);
+    final header = _feedHeader(
+      author,
+      post['created_at'],
+      overMedia: mediaUrl != null,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (mediaUrl != null)
-              ClipRRect(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (mediaUrl != null)
+            DoubleTapLike(
+              liked: post['liked'] == true,
+              onLike: () => _act('post_like', {'post_id': id}),
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: AspectRatio(
                   aspectRatio: 1,
@@ -486,23 +533,22 @@ extension _SocialScreens on _DesignPageState {
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 10,
-                        right: 10,
-                        top: 10,
-                        child: header,
-                      ),
+                      Positioned(left: 10, right: 10, top: 10, child: header),
                     ],
                   ),
                 ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-                child: header,
               ),
-            if (body.isNotEmpty)
-              Padding(
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+              child: header,
+            ),
+          if (body.isNotEmpty)
+            DoubleTapLike(
+              liked: post['liked'] == true,
+              onLike: () => _act('post_like', {'post_id': id}),
+              child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   4,
                   mediaUrl == null ? 8 : 10,
@@ -516,40 +562,43 @@ extension _SocialScreens on _DesignPageState {
                   style: TextStyle(
                     height: 1.35,
                     fontSize: 13.8,
-                    color: Colors.white.withValues(alpha: mediaUrl == null ? .9 : .8),
+                    color: Colors.white.withValues(
+                      alpha: mediaUrl == null ? .9 : .8,
+                    ),
                   ),
                 ),
               ),
-            Padding(
-              padding: EdgeInsets.zero,
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _act('post_like', {'post_id': id}),
-                    icon: Icon(
-                      post['liked'] == true
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 18,
-                      color: post['liked'] == true ? _pink : null,
-                    ),
-                    label: Text('${post['likes'] ?? 0}'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _openComments(id),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
-                    label: Text('${post['comments'] ?? 0}'),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Paylaş',
-                    onPressed: () => _copy(_postLink(id)),
-                    icon: const Icon(Icons.ios_share_rounded, size: 18),
-                  ),
-                ],
-              ),
             ),
-          ],
+          Padding(
+            padding: EdgeInsets.zero,
+            child: Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => _act('post_like', {'post_id': id}),
+                  icon: Icon(
+                    post['liked'] == true
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: 18,
+                    color: post['liked'] == true ? _pink : null,
+                  ),
+                  label: Text('${post['likes'] ?? 0}'),
+                ),
+                TextButton.icon(
+                  onPressed: () => _openComments(id),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  label: Text('${post['comments'] ?? 0}'),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Paylaş',
+                  onPressed: () => _copy(_postLink(id)),
+                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -590,7 +639,9 @@ extension _SocialScreens on _DesignPageState {
                     color: const Color(0xFF2A253B),
                     child: Center(
                       child: Text(
-                        _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                        _first(name).isEmpty
+                            ? '?'
+                            : _first(name)[0].toUpperCase(),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -607,7 +658,9 @@ extension _SocialScreens on _DesignPageState {
                       color: const Color(0xFF2A253B),
                       child: Center(
                         child: Text(
-                          _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
+                          _first(name).isEmpty
+                              ? '?'
+                              : _first(name)[0].toUpperCase(),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -712,8 +765,13 @@ extension _SocialScreens on _DesignPageState {
                 radius: n.w / 2,
                 backgroundColor: _lime,
                 child: Text(
-                  _first(myName).isEmpty ? '?' : _first(myName)[0].toUpperCase(),
-                  style: const TextStyle(color: Color(0xFF15131D), fontWeight: FontWeight.w700),
+                  _first(myName).isEmpty
+                      ? '?'
+                      : _first(myName)[0].toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFF15131D),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             )
@@ -722,7 +780,10 @@ extension _SocialScreens on _DesignPageState {
               backgroundColor: _lime,
               child: Text(
                 _first(myName).isEmpty ? '?' : _first(myName)[0].toUpperCase(),
-                style: const TextStyle(color: Color(0xFF15131D), fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: Color(0xFF15131D),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
     );
@@ -761,6 +822,7 @@ extension _SocialScreens on _DesignPageState {
         if (_postMediaBusy) return;
         _set(() => _postMediaId = null);
       }
+
       h.ids['2:1256'] = removePhoto;
       h.labels['Kaldır'] = removePhoto;
     }
@@ -823,9 +885,7 @@ extension _SocialScreens on _DesignPageState {
           for (final c in comments)
             FigmaItem(
               seed: _s(_asMap(c['author'])['name']),
-              avatarUrl: _mediaUrl(
-                _s(_asMap(c['author'])['avatar_media_id']),
-              ),
+              avatarUrl: _mediaUrl(_s(_asMap(c['author'])['avatar_media_id'])),
               texts: [
                 _s(_asMap(c['author'])['name']),
                 _ago(c['created_at']),
@@ -1007,7 +1067,9 @@ extension _SocialScreens on _DesignPageState {
               seed: _s(peer['name']),
               variant: m['mine'] == true ? 1 : 0,
               texts: [
-                m['kind'] == 'audio' ? '🎤 Sesli mesaj (Dinlemek için dokun)' : _s(m['body']),
+                m['kind'] == 'audio'
+                    ? '🎤 Sesli mesaj (Dinlemek için dokun)'
+                    : _s(m['body']),
                 _clock(m['created_at']),
               ],
               onTap: m['kind'] == 'audio' && _s(m['media_id']).isNotEmpty
@@ -1050,7 +1112,9 @@ extension _SocialScreens on _DesignPageState {
           IconButton(
             tooltip: _recordingVoice ? 'Kaydı durdur ve gönder' : 'Sesli mesaj',
             icon: Icon(
-              _recordingVoice ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+              _recordingVoice
+                  ? Icons.stop_circle_rounded
+                  : Icons.mic_none_rounded,
               color: _recordingVoice ? Colors.redAccent : null,
               size: 22,
             ),
@@ -1085,7 +1149,20 @@ extension _SocialScreens on _DesignPageState {
   }
 
   Future<void> _openEmojiPicker() async {
-    const emojis = ['😀', '😂', '😍', '🔥', '❤️', '👏', '🎉', '🙌', '😭', '😎', '🥳', '👍'];
+    const emojis = [
+      '😀',
+      '😂',
+      '😍',
+      '🔥',
+      '❤️',
+      '👏',
+      '🎉',
+      '🙌',
+      '😭',
+      '😎',
+      '🥳',
+      '👍',
+    ];
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: _surface,
@@ -1125,8 +1202,12 @@ extension _SocialScreens on _DesignPageState {
         return;
       }
       final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      final path =
+          '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await recorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path: path,
+      );
       if (mounted) _set(() => _recordingVoice = true);
       return;
     }
@@ -1260,10 +1341,10 @@ extension _SocialScreens on _DesignPageState {
         ],
       ),
     );
-    h.labels['Bugün|Tümünü okundu işaretle'] =
-        () => _act('notifications_read', const {});
-    h.labels['Tümünü okundu işaretle'] =
-        () => _act('notifications_read', const {});
+    h.labels['Bugün|Tümünü okundu işaretle'] = () =>
+        _act('notifications_read', const {});
+    h.labels['Tümünü okundu işaretle'] = () =>
+        _act('notifications_read', const {});
   }
 
   // ---- s27 friends ------------------------------------------------------------------------------------
@@ -1364,9 +1445,9 @@ extension _SocialScreens on _DesignPageState {
         ],
       ),
     );
-    h.labels['Davet bağlantısını paylaş'] = () =>
-        _copy(_share);
+    h.labels['Davet bağlantısını paylaş'] = () => _copy(_share);
   }
+
   Widget _postMediaFooter() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
     child: Row(
@@ -1381,12 +1462,9 @@ extension _SocialScreens on _DesignPageState {
                 ? Icons.crop_free_rounded
                 : Icons.crop_rounded,
           ),
-          label: Text(
-            _postFit == 'contain' ? 'Kırp ve doldur' : 'Tam sığdır',
-          ),
+          label: Text(_postFit == 'contain' ? 'Kırp ve doldur' : 'Tam sığdır'),
         ),
       ],
     ),
   );
-
 }
