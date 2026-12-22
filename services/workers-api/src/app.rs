@@ -7,7 +7,10 @@ use serde::de::DeserializeOwned;
 use worker::{Env, Headers, Request, Response, Result};
 
 use websachat_core::{
-    dto::{CreatePostRequest, CreateUploadRequest, SendMessageRequest, UpsertProfileRequest},
+    dto::{
+        CreatePostRequest, CreateUploadRequest, PasswordCodeRequest, PasswordVerifyRequest,
+        SendMessageRequest, UpsertProfileRequest,
+    },
     error::ApiError,
 };
 
@@ -18,6 +21,7 @@ use crate::{
     config::{self, Config},
     cors,
     db::Db,
+    email_auth::EmailAuth,
     handlers::{self, Ctx, Reply},
     neon::NeonTarget,
     platform::{log_error, log_warn},
@@ -124,6 +128,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             let media = build_media(&env);
             let calls_config = CallsConfig::from_env(&env);
             let push_config = PushConfig::from_env(&env);
+            let email_config = EmailAuth::from_env(&env);
             let ctx = Ctx {
                 calls: &calls_config,
                 db: &db,
@@ -132,6 +137,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                 authorization,
                 message_key: &config.message_key,
                 push: push_config.as_ref(),
+                email: email_config.as_ref(),
             };
             dispatch(route, &ctx, &url, content_type.as_deref(), &body).await
         }
@@ -187,6 +193,14 @@ async fn dispatch(
         Route::CreatePost => {
             let payload: CreatePostRequest = parse_json(content_type, body)?;
             handlers::create_post(ctx, payload).await?
+        }
+        Route::PasswordCode => {
+            let payload: PasswordCodeRequest = parse_json(content_type, body)?;
+            handlers::request_password_code(ctx, payload).await?
+        }
+        Route::PasswordVerify => {
+            let payload: PasswordVerifyRequest = parse_json(content_type, body)?;
+            handlers::verify_password_code(ctx, payload).await?
         }
         Route::Conversations => handlers::get_conversations(ctx).await?,
         Route::Conversation(id) => {

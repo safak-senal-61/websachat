@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/password_code_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
 import '../../features/calls/presentation/room_screen.dart';
@@ -376,6 +377,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/password-code',
+        builder: (_, state) => PasswordCodeScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+        ),
       ),
       GoRoute(
         path: '/reset-password',

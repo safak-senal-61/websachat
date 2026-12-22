@@ -105,7 +105,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            'Hesabının e-posta adresini gir; sıfırlama bağlantısı gönderelim.',
+                            'Hesabının e-posta adresini gir; sıfırlama kodu gönderelim.',
                             style: context.text.bodyMedium?.copyWith(
                               color: colors.textSecondary,
                             ),
@@ -130,7 +130,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           ],
                           const SizedBox(height: AppSpacing.xl),
                           PrimaryButton(
-                            label: 'Sıfırlama bağlantısı gönder',
+                            label: 'Sıfırlama kodu gönder',
                             loading: _busy,
                             onPressed: _submit,
                           ),
@@ -183,14 +183,21 @@ class _SentState extends StatelessWidget {
         Text('E-postanı kontrol et', style: context.text.displaySmall),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          '$email adresine kayıtlıysa bir sıfırlama bağlantısı gönderildi. '
-          'Bağlantıyı açıp yeni şifreni belirle, sonra uygulamada giriş yap.',
+          '$email adresine kayıtlıysa bir sıfırlama kodu gönderildi. '
+          'Kodu girip yeni şifreni belirle, sonra bu şifreyle giriş yap.',
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
-          label: 'Girişe dön',
+          label: 'Kodu gir',
+          onPressed: () => context.push(
+            '/password-code?email=${Uri.encodeQueryComponent(email)}',
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(
           onPressed: () => context.go('/login'),
+          child: const Text('Girişe dön'),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(

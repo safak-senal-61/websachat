@@ -122,23 +122,42 @@ class SessionController extends Notifier<Session?> {
     );
   }
 
-  /// Sends a Supabase password recovery email. Mail delivery is configured in
-  /// the Supabase project, not in the client.
+  /// Şifre sıfırlama kodu ister. Kodu kendi altyapımız üretip
+  /// support@websachat.com üzerinden gönderiyoruz; Supabase yalnızca kimlik
+  /// deposu olarak kalıyor.
   Future<void> sendPasswordReset(String email) async {
-    _ensureConfigured();
     final response = await client.post(
-      Uri.parse('${ApiConfig.supabaseUrl}/auth/v1/recover'),
-      headers: {
-        'apikey': ApiConfig.supabasePublishableKey,
-        'content-type': 'application/json',
-      },
+      ApiConfig.api('/v1/auth/password/code'),
+      headers: const {'content-type': 'application/json'},
       body: jsonEncode({'email': email.trim()}),
     );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw AuthFailure(
-        _authMessage(response, 'Sıfırlama e-postası gönderilemedi.'),
-      );
+    if (response.statusCode != 202 && response.statusCode != 200) {
+      throw AuthFailure(_apiError(response, 'Sıfırlama kodu gönderilemedi.'));
     }
+  }
+
+  /// E-postayla gelen kodu doğrular ve şifre yazma yetkisi taşıyan kısa
+  /// ömürlü oturumun access token'ını döner.
+  Future<String> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) async {
+    final response = await client.post(
+      ApiConfig.api('/v1/auth/password/verify'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
+    );
+    if (response.statusCode != 200) {
+      throw AuthFailure(_apiError(response, 'Kod geçersiz veya süresi dolmuş.'));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    final token = decoded is Map<String, dynamic>
+        ? decoded['access_token']
+        : null;
+    if (token is! String || token.isEmpty) {
+      throw const AuthFailure('Doğrulama tamamlanamadı. Tekrar dene.');
+    }
+    return token;
   }
 
   /// Şifre sıfırlama bağlantısındaki kısa ömürlü token ile yeni şifre belirler.
@@ -232,6 +251,24 @@ class AuthFailure implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// API hataları `{"error":{"code","message"}}` gövdesiyle döner.
+String _apiError(http.Response response, String fallback) {
+  try {
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is Map<String, dynamic>) {
+      final error = decoded['error'];
+      final map = error is Map<String, dynamic> ? error : decoded;
+      final message = map['message'];
+      if (message is String && message.trim().isNotEmpty) {
+        return message.trim();
+      }
+    }
+  } on Object {
+    // Fall through to the caller's localized message.
+  }
+  return fallback;
 }
 
 String _authMessage(http.Response response, String fallback) {

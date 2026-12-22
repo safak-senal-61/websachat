@@ -11,6 +11,7 @@ mod calls;
 mod config;
 pub mod cors;
 mod db;
+mod email_auth;
 mod handlers;
 pub mod hub;
 mod moderation;

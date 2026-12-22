@@ -20,6 +20,8 @@ pub enum Route {
     DeleteMedia(Result<Uuid, ()>),
     CreateCall,
     CallStatus,
+    PasswordCode,
+    PasswordVerify,
     Realtime,
     JoinCall(Result<Uuid, ()>),
     EndCall(Result<Uuid, ()>),
@@ -101,6 +103,14 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         ["v1", "media", id] if !id.is_empty() => match method {
             "DELETE" => Matched(Route::DeleteMedia(uuid_segment(id))),
             _ => MethodNotAllowed("DELETE"),
+        },
+        ["v1", "auth", "password", "code"] => match method {
+            "POST" => Matched(Route::PasswordCode),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "auth", "password", "verify"] => match method {
+            "POST" => Matched(Route::PasswordVerify),
+            _ => MethodNotAllowed("POST"),
         },
         ["v1", "app", name] => match method {
             "POST" => Matched(Route::AppRpc((*name).to_string())),
