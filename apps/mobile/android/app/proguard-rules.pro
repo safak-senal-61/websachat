@@ -9,3 +9,10 @@
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }
 -keep class com.onesignal.** { *; }
+
+# Agora / RealtimeKit / diğer yerel kütüphaneler (küçültme tekrar açılırsa).
+-keep class io.agora.** { *; }
+-dontwarn io.agora.**
+-keep class com.cloudflare.realtimekit.** { *; }
+-keep class live.hms.** { *; }
+-dontwarn live.hms.**
