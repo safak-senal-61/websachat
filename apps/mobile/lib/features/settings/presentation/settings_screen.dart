@@ -222,7 +222,6 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
                 onTap: () => context.push('/notifications'),
               ),
-              ),
               _SettingsRow(
                 icon: Icons.block_outlined,
                 title: 'Engellenen hesaplar',
