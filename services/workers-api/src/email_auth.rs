@@ -162,7 +162,9 @@ async fn post(
 ) -> Result<(u16, String), String> {
     let outgoing = Headers::new();
     for (name, value) in headers {
-        outgoing.set(name, &value).map_err(|error| error.to_string())?;
+        outgoing
+            .set(name, &value)
+            .map_err(|error| error.to_string())?;
     }
     let mut init = RequestInit::new();
     init.with_method(Method::Post)

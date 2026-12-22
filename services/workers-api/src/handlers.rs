@@ -779,10 +779,8 @@ pub async fn verify_password_code(
         return Err(ApiError::Validation("Doğrulama kodu geçersiz."));
     }
     let config = ctx.email.ok_or(ApiError::Unavailable)?;
-    let (access_token, refresh_token) = config
-        .verify_code(&email, code)
-        .await
-        .map_err(|error| {
+    let (access_token, refresh_token) =
+        config.verify_code(&email, code).await.map_err(|error| {
             log_warn(&format!("password reset verification failed: {error}"));
             ApiError::Validation("Kod geçersiz veya süresi dolmuş.")
         })?;
