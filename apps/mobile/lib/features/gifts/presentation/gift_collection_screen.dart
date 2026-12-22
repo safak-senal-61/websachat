@@ -170,7 +170,7 @@ class _GiftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final rarity = _rarity(gift.category);
+    final rarity = _rarity(gift);
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
       decoration: BoxDecoration(
@@ -227,13 +227,16 @@ class _GiftCard extends StatelessWidget {
     );
   }
 
-  _Rarity _rarity(String category) => switch (category) {
-    'Efsane' => const _Rarity('Efsanevi', Color(0xFFFF8DBA)),
-    'Lüks' => const _Rarity('Epik', Color(0xFFC4A6FF)),
-    'Parti' => const _Rarity('Nadir', Color(0xFF75D7FF)),
-    'Macera' => const _Rarity('Özel', Color(0xFFD8FF76)),
-    _ => const _Rarity('Yaygın', Color(0xFFB8C1D1)),
-  };
+  _Rarity _rarity(Gift gift) {
+    final cost = gift.cost;
+    if (gift.category == 'Efsane' || cost >= 4000) {
+      return const _Rarity('Efsanevi', Color(0xFFFF8DBA));
+    }
+    if (cost >= 1000) return const _Rarity('Epik', Color(0xFFC4A6FF));
+    if (cost >= 300) return const _Rarity('Nadir', Color(0xFF75D7FF));
+    if (cost >= 100) return const _Rarity('Özel', Color(0xFFD8FF76));
+    return const _Rarity('Yaygın', Color(0xFFB8C1D1));
+  }
 }
 
 class _Rarity {

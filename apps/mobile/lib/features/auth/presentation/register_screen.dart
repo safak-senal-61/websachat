@@ -56,7 +56,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await ref
           .read(sessionControllerProvider.notifier)
           .signUp(email, password);
-      if (mounted) context.go('/feed');
+      if (mounted) {
+        context.go('/signup-code?email=${Uri.encodeQueryComponent(email)}');
+      }
     } on AuthFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     } on Object {

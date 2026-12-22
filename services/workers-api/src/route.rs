@@ -22,6 +22,9 @@ pub enum Route {
     CallStatus,
     PasswordCode,
     PasswordVerify,
+    SignupCode,
+    SignupResend,
+    SignupVerify,
     Realtime,
     JoinCall(Result<Uuid, ()>),
     EndCall(Result<Uuid, ()>),
@@ -112,6 +115,18 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
             "POST" => Matched(Route::PasswordVerify),
             _ => MethodNotAllowed("POST"),
         },
+        ["v1", "auth", "signup", "code"] => match method {
+            "POST" => Matched(Route::SignupCode),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "auth", "signup", "resend"] => match method {
+            "POST" => Matched(Route::SignupResend),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "auth", "signup", "verify"] => match method {
+            "POST" => Matched(Route::SignupVerify),
+            _ => MethodNotAllowed("POST"),
+        },
         ["v1", "app", name] => match method {
             "POST" => Matched(Route::AppRpc((*name).to_string())),
             _ => MethodNotAllowed("POST"),
@@ -145,6 +160,22 @@ mod tests {
     use super::*;
 
     const ID: &str = "6f1c1b0e-6a52-4b43-9f5d-5d0f5f4f9a11";
+
+    #[test]
+    fn resolves_signup_code_routes() {
+        assert_eq!(
+            resolve("POST", "/v1/auth/signup/code"),
+            Resolved::Matched(Route::SignupCode)
+        );
+        assert_eq!(
+            resolve("POST", "/v1/auth/signup/resend"),
+            Resolved::Matched(Route::SignupResend)
+        );
+        assert_eq!(
+            resolve("POST", "/v1/auth/signup/verify"),
+            Resolved::Matched(Route::SignupVerify)
+        );
+    }
 
     #[test]
     fn resolves_every_axum_route() {

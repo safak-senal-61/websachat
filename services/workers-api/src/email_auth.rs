@@ -9,13 +9,39 @@
 //!
 //! Servis anahtarı yalnızca secret olarak okunur ve hiçbir zaman loglanmaz.
 
+use crate::platform::log_warn;
 use serde_json::{Value, json};
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit};
 
 const CODE_TEMPLATE: &str = include_str!("../templates/password-reset-code.html");
+const SIGNUP_TEMPLATE: &str = include_str!("../templates/signup-code.html");
+const FROM_ADDRESS: &str = "support@websachat.com";
+const FROM_NAME: &str = "Websachat";
 const ONESIGNAL_BASE: &str = "https://api.onesignal.com";
 const SUBJECT: &str = "Websachat şifre sıfırlama kodun";
+const SIGNUP_SUBJECT: &str = "Websachat doğrulama kodun";
 const MAX_ERROR_CHARS: usize = 200;
+
+/// Hata türü: kayıtsız/çakışan kullanıcı ile gerçek arıza ayrılır.
+#[derive(Debug)]
+pub enum EmailError {
+    UnknownUser,
+    Failed(String),
+}
+
+impl From<String> for EmailError {
+    fn from(value: String) -> Self {
+        Self::Failed(value)
+    }
+}
+
+/// Doğrulama sonrası Supabase oturumu.
+pub struct VerifiedSession {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: i64,
+    pub user_id: String,
+}
 
 /// E-posta gönderimi ve kod doğrulaması için gereken ayarlar. Dördü de
 /// tanımlı değilse özellik devre dışı kalır ve uçlar 503 döner.
@@ -40,10 +66,115 @@ impl EmailAuth {
 
     /// Şifre sıfırlama kodu üretir ve e-posta ile gönderir. Adres kayıtlı
     /// değilse Supabase hata döner; çağıran taraf bunu dışarıya sızdırmaz.
-    pub async fn send_reset_code(&self, email: &str) -> Result<(), String> {
-        let code = self.recovery_code(email).await?;
+    pub async fn send_reset_code(&self, email: &str) -> Result<(), EmailError> {
+        let code = match self.generate_code("recovery", email, None).await {
+            Ok(code) => code,
+            Err((status, text)) if (400..500).contains(&status) => {
+                log_warn(&format!(
+                    "recovery link skipped (HTTP {status}): {}",
+                    excerpt(&text)
+                ));
+                return Err(EmailError::UnknownUser);
+            }
+            Err((status, text)) => {
+                return Err(EmailError::Failed(format!(
+                    "Supabase HTTP {status}: {}",
+                    excerpt(&text)
+                )));
+            }
+        };
         let body = CODE_TEMPLATE.replace("{{code}}", &code);
-        self.send_email(email, SUBJECT, &body).await
+        self.send_email(email, SUBJECT, &body).await?;
+        Ok(())
+    }
+
+    /// Hesabı doğrulanmamış olarak oluşturur (Supabase e-posta göndermez) ve
+    /// kodu kendi kanalımızdan yollar. Adres zaten kayıtlıysa `UnknownUser`.
+    pub async fn send_signup_code(&self, email: &str, password: &str) -> Result<(), EmailError> {
+        match self.generate_code("signup", email, Some(password)).await {
+            Ok(code) => {
+                let body = SIGNUP_TEMPLATE.replace("{{code}}", &code);
+                self.send_email(email, SIGNUP_SUBJECT, &body).await?;
+                Ok(())
+            }
+            Err((status, text)) if status == 422 || status == 409 => {
+                log_warn(&format!(
+                    "signup link refused (HTTP {status}): {}",
+                    excerpt(&text)
+                ));
+                Err(EmailError::UnknownUser)
+            }
+            Err((status, text)) => Err(EmailError::Failed(format!(
+                "Supabase HTTP {status}: {}",
+                excerpt(&text)
+            ))),
+        }
+    }
+
+    /// Doğrulanmamış hesap için yeni kod: `magiclink` mevcut kullanıcı için
+    /// kod üretir ve doğrulandığında e-postayı onaylar.
+    pub async fn resend_signup_code(&self, email: &str) -> Result<(), EmailError> {
+        match self.generate_code("magiclink", email, None).await {
+            Ok(code) => {
+                let body = SIGNUP_TEMPLATE.replace("{{code}}", &code);
+                self.send_email(email, SIGNUP_SUBJECT, &body).await?;
+                Ok(())
+            }
+            Err((status, _)) if (400..500).contains(&status) => Err(EmailError::UnknownUser),
+            Err((status, text)) => Err(EmailError::Failed(format!(
+                "Supabase HTTP {status}: {}",
+                excerpt(&text)
+            ))),
+        }
+    }
+
+    /// Kayıt kodunu doğrular. Yeni hesap `signup`, yeniden gönderilen kod
+    /// `magiclink`/`email` türüyle doğrulanır; ilk başarılı olan geçerlidir.
+    pub async fn verify_signup(&self, email: &str, code: &str) -> Result<VerifiedSession, String> {
+        let mut last = String::new();
+        for kind in ["signup", "magiclink", "email"] {
+            match self.verify_with(kind, email, code).await {
+                Ok(session) => return Ok(session),
+                Err(error) => last = error,
+            }
+        }
+        Err(last)
+    }
+
+    async fn verify_with(
+        &self,
+        kind: &str,
+        email: &str,
+        code: &str,
+    ) -> Result<VerifiedSession, String> {
+        let url = format!("{}/auth/v1/verify", self.supabase_url);
+        let payload = json!({ "type": kind, "email": email, "token": code }).to_string();
+        let (status, text) = self.post_admin(&url, &payload).await?;
+        if !(200..300).contains(&status) {
+            return Err(format!("Supabase HTTP {status}: {}", excerpt(&text)));
+        }
+        let value: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+        let field = |name: &str| {
+            value
+                .get(name)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| "Supabase yanıtında oturum yok".to_string())
+        };
+        Ok(VerifiedSession {
+            access_token: field("access_token")?,
+            refresh_token: field("refresh_token")?,
+            expires_in: value
+                .get("expires_in")
+                .and_then(Value::as_i64)
+                .unwrap_or(3600),
+            user_id: value
+                .get("user")
+                .and_then(|user| user.get("id"))
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| "Supabase yanıtında kullanıcı yok".to_string())?,
+        })
     }
 
     /// Kodu GoTrue'ya doğrular ve kısa ömürlü oturumu döner. Oturum, şifre
@@ -72,23 +203,31 @@ impl EmailAuth {
         Ok((access_token.to_string(), refresh_token.to_string()))
     }
 
-    async fn recovery_code(&self, email: &str) -> Result<String, String> {
+    /// `generate_link` ile e-posta göndermeden tek kullanımlık kod üretir.
+    async fn generate_code(
+        &self,
+        kind: &str,
+        email: &str,
+        password: Option<&str>,
+    ) -> Result<String, (u16, String)> {
         let url = format!("{}/auth/v1/admin/generate_link", self.supabase_url);
-        let payload = json!({
-            "type": "recovery",
-            "email": email,
-        })
-        .to_string();
-        let (status, text) = self.post_admin(&url, &payload).await?;
-        if !(200..300).contains(&status) {
-            return Err(format!("Supabase HTTP {status}: {}", excerpt(&text)));
+        let mut payload = json!({ "type": kind, "email": email });
+        if let Some(password) = password {
+            payload["password"] = json!(password);
         }
-        let value: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+        let (status, text) = self
+            .post_admin(&url, &payload.to_string())
+            .await
+            .map_err(|error| (599, error))?;
+        if !(200..300).contains(&status) {
+            return Err((status, text));
+        }
+        let value: Value = serde_json::from_str(&text).map_err(|error| (599, error.to_string()))?;
         value
             .get("email_otp")
             .and_then(Value::as_str)
             .map(str::to_string)
-            .ok_or_else(|| "Supabase yanıtında kod yok".to_string())
+            .ok_or_else(|| (599, "Supabase yanıtında kod yok".to_string()))
     }
 
     async fn post_admin(&self, url: &str, payload: &str) -> Result<(u16, String), String> {
@@ -112,6 +251,9 @@ impl EmailAuth {
             "target_channel": "email",
             "email_subject": subject,
             "email_body": html,
+            "email_from_name": FROM_NAME,
+            "email_from_address": FROM_ADDRESS,
+            "email_reply_to_address": FROM_ADDRESS,
         })
         .to_string();
         let (status, text) = post(

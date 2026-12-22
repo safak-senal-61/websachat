@@ -23,7 +23,7 @@ class Gift {
           : 'Diğer',
       asset: suppliedAsset.isNotEmpty
           ? suppliedAsset
-          : 'assets/gifts/$id.png',
+          : 'assets/gifts/$id.webp',
       popular: json['popular'] == true,
       variant: json['variant']?.toString() ?? 'Klasik',
     );

@@ -130,3 +130,29 @@ pub struct PasswordVerifyResponse {
     pub access_token: String,
     pub refresh_token: String,
 }
+
+#[derive(Deserialize)]
+pub struct SignupRequest {
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Deserialize)]
+pub struct SignupResendRequest {
+    pub email: String,
+}
+
+#[derive(Serialize)]
+pub struct SignupUser {
+    pub id: String,
+}
+
+/// E-posta doğrulandıktan sonra dönen oturum; istemcinin Supabase oturum
+/// yanıtıyla aynı alanlara sahiptir.
+#[derive(Serialize)]
+pub struct SignupVerifyResponse {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: i64,
+    pub user: SignupUser,
+}
