@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_FILE")
+val hasReleaseKeystore = releaseKeystorePath != null && file(releaseKeystorePath).exists()
+
 android {
     namespace = "com.websachat.websachat"
     compileSdk = 37
@@ -30,11 +33,27 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = "websachat"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                storeType = "pkcs12"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI sabit bir anahtarla imzalar; böylece websachat.com uygulama
+            // bağlantıları (assetlinks.json) her sürümde doğrulanır.
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             // R8 küçültme; Agora, RealtimeKit, OneSignal gibi yerel/yansıtmalı
             // kütüphanelerin sınıflarını silip uygulamayı açılışta çökertiyordu.
             isMinifyEnabled = false

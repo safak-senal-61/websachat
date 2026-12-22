@@ -1,3 +1,4 @@
+import '../core/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -242,9 +243,12 @@ class FigmaBuilder {
       }
     }
     if (handler == null) return child;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    // Büyük kartlar neredeyse hiç küçülmez; küçük düğmeler belirgin basılır.
+    final big = node.w * node.h > 60000;
+    return Pressable(
       onTap: handler,
+      pressedScale: big ? 0.985 : 0.93,
+      haptic: !big,
       child: child,
     );
   }

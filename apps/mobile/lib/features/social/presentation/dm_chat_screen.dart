@@ -49,6 +49,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   double _lastInset = 0;
 
   Timer? _pollTimer;
+  Timer? _presenceTimer;
+  Timer? _typingExpire;
+  DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _peerTyping = false;
+  bool _wsOnline = false;
+  bool _emojiOpen = false;
   Timer? _recordTimer;
   StreamSubscription<RealtimeMessage>? _rtSub;
   StreamSubscription<Amplitude>? _ampSub;
@@ -67,6 +73,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   bool _noticeIsModeration = false;
   Timer? _noticeTimer;
 
+  bool get _isPeerOnline => _wsOnline || _peer['online'] == true;
+
   String get _myId => ref.read(sessionControllerProvider)?.userId ?? 'me';
 
   @override
@@ -77,17 +85,70 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       if (_inputFocus.hasFocus) _scheduleScrollToBottom();
     });
     _loadThread();
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+    // Anlık iletim WebSocket ile gelir; yoklama yalnızca yedek.
+    _pollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) _loadThread(silent: true);
     });
+    _presenceTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _refreshPresence(),
+    );
+    _inputCtrl.addListener(_onInputChanged);
     _rtSub = ref.read(realtimeClientProvider).messages.listen((msg) {
       final p = msg.payload;
-      if (p is Map &&
-          p['kind'] == 'dm_notify' &&
-          p['conversation_id']?.toString() == widget.conversationId) {
+      if (p is! Map || p['conversation_id']?.toString() != widget.conversationId) {
+        return;
+      }
+      if (p['kind'] == 'dm_notify') {
+        _setPeerTyping(false);
         _loadThread(silent: true);
+      } else if (p['kind'] == 'typing') {
+        _setPeerTyping(p['active'] != false);
       }
     });
+  }
+
+  void _setPeerTyping(bool value) {
+    _typingExpire?.cancel();
+    if (value) {
+      _typingExpire = Timer(const Duration(seconds: 4), () {
+        if (mounted) setState(() => _peerTyping = false);
+      });
+    }
+    if (mounted && _peerTyping != value) setState(() => _peerTyping = value);
+  }
+
+  void _onInputChanged() {
+    final peerId = _peer['id']?.toString() ?? '';
+    if (peerId.isEmpty) return;
+    final empty = _inputCtrl.text.trim().isEmpty;
+    final now = DateTime.now();
+    if (!empty &&
+        now.difference(_lastTypingSent) > const Duration(milliseconds: 2500)) {
+      _lastTypingSent = now;
+      ref.read(realtimeClientProvider).send(peerId, {
+        'kind': 'typing',
+        'conversation_id': widget.conversationId,
+        'active': true,
+      });
+    } else if (empty &&
+        now.difference(_lastTypingSent) < const Duration(seconds: 5)) {
+      _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
+      ref.read(realtimeClientProvider).send(peerId, {
+        'kind': 'typing',
+        'conversation_id': widget.conversationId,
+        'active': false,
+      });
+    }
+  }
+
+  Future<void> _refreshPresence() async {
+    final peerId = _peer['id']?.toString() ?? '';
+    if (peerId.isEmpty || !mounted) return;
+    final online = await ref.read(realtimeClientProvider).presence([peerId]);
+    if (mounted && _wsOnline != (online[peerId] == true)) {
+      setState(() => _wsOnline = online[peerId] == true);
+    }
   }
 
   @override
@@ -120,6 +181,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
+    _presenceTimer?.cancel();
+    _typingExpire?.cancel();
+    _inputCtrl.removeListener(_onInputChanged);
     _recordTimer?.cancel();
     _noticeTimer?.cancel();
     _rtSub?.cancel();
@@ -165,10 +229,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       }
 
       if (mounted) {
+        final firstPeer = _peer['id'] == null;
         setState(() {
           _peer = peer;
           _loading = false;
         });
+        if (firstPeer) _refreshPresence();
       }
     } on Object catch (e) {
       if (!silent && mounted) {
@@ -576,41 +642,45 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     }
   }
 
-  Future<void> _openEmojiSheet() async {
-    const panel = Color(0xFF211E2D);
-    const lime = Color(0xFFD8FF76);
-    _inputFocus.unfocus();
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: panel,
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: EmojiPicker(
-          textEditingController: _inputCtrl,
-          config: const Config(
-            height: 340,
-            emojiViewConfig: EmojiViewConfig(
-              backgroundColor: panel,
-              columns: 8,
-              emojiSizeMax: 30,
-            ),
-            categoryViewConfig: CategoryViewConfig(
-              backgroundColor: panel,
-              indicatorColor: lime,
-              iconColor: Colors.white54,
-              iconColorSelected: lime,
-              backspaceColor: lime,
-            ),
-            bottomActionBarConfig: BottomActionBarConfig(
-              backgroundColor: panel,
-              buttonColor: panel,
-              buttonIconColor: lime,
-            ),
-            searchViewConfig: SearchViewConfig(
-              backgroundColor: panel,
-              buttonIconColor: Colors.white70,
-              hintText: 'Emoji ara',
-            ),
+  void _toggleEmoji() {
+    if (_emojiOpen) {
+      setState(() => _emojiOpen = false);
+      _inputFocus.requestFocus();
+    } else {
+      _inputFocus.unfocus();
+      setState(() => _emojiOpen = true);
+      _scheduleScrollToBottom();
+    }
+  }
+
+  Widget _buildEmojiPanel(Color panel, Color lime) {
+    return SafeArea(
+      top: false,
+      child: EmojiPicker(
+        textEditingController: _inputCtrl,
+        config: Config(
+          height: 300,
+          emojiViewConfig: EmojiViewConfig(
+            backgroundColor: panel,
+            columns: 8,
+            emojiSizeMax: 30,
+          ),
+          categoryViewConfig: CategoryViewConfig(
+            backgroundColor: panel,
+            indicatorColor: lime,
+            iconColor: Colors.white54,
+            iconColorSelected: lime,
+            backspaceColor: lime,
+          ),
+          bottomActionBarConfig: BottomActionBarConfig(
+            backgroundColor: panel,
+            buttonColor: panel,
+            buttonIconColor: lime,
+          ),
+          searchViewConfig: SearchViewConfig(
+            backgroundColor: panel,
+            buttonIconColor: Colors.white70,
+            hintText: 'Emoji ara',
           ),
         ),
       ),
@@ -641,7 +711,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       shape: const BorderRadius.all(Radius.circular(18)),
     );
 
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: !_emojiOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _emojiOpen) setState(() => _emojiOpen = false);
+      },
+      child: Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: surface,
@@ -688,14 +763,52 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      _peer['online'] == true
-                          ? 'Şu an aktif'
-                          : (peerHandle.isEmpty ? '' : '@$peerHandle'),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.white60,
-                      ),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: _peerTyping
+                          ? Row(
+                              key: const ValueKey('typing'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'yazıyor',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: lime,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                _TypingDots(color: lime, size: 4),
+                              ],
+                            )
+                          : Row(
+                              key: ValueKey(_isPeerOnline),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isPeerOnline)
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    margin: const EdgeInsets.only(right: 5),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF4ADE80),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                Text(
+                                  _isPeerOnline
+                                      ? 'Şu an aktif'
+                                      : (peerHandle.isEmpty
+                                            ? ''
+                                            : '@$peerHandle'),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.white60,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ],
                 ),
@@ -918,9 +1031,48 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                       ],
                     ),
                   ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.bottomLeft,
+                  child: _peerTyping
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: surface,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '$peerName yazıyor',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  _TypingDots(color: lime, size: 5),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
                 _buildComposer(surface, lime, bg),
+                if (_emojiOpen) _buildEmojiPanel(surface, lime),
               ],
             ),
+      ),
     );
   }
 
@@ -945,7 +1097,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
               title: const Text('Emoji Ekle'),
               onTap: () {
                 Navigator.pop(ctx);
-                _openEmojiSheet();
+                _toggleEmoji();
               },
             ),
           ],
@@ -1050,7 +1202,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                     ),
                     IconButton(
                       tooltip: 'Emoji',
-                      onPressed: _openEmojiSheet,
+                      onPressed: _toggleEmoji,
                       icon: const Icon(
                         Icons.emoji_emotions_outlined,
                         size: 22,
@@ -1061,7 +1213,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         controller: _inputCtrl,
                         focusNode: _inputFocus,
                         textInputAction: TextInputAction.send,
-                        onTap: _scheduleScrollToBottom,
+                        onTap: () {
+                          if (_emojiOpen) setState(() => _emojiOpen = false);
+                          _scheduleScrollToBottom();
+                        },
                         onSubmitted: _sendText,
                         decoration: const InputDecoration(
                           hintText: 'Mesaj yaz…',
@@ -1216,5 +1371,62 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
         ],
       ),
     );
+  }
+}
+
+/// Üç noktalı "yazıyor" animasyonu.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots({required this.color, this.size = 5});
+
+  final Color color;
+  final double size;
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: EdgeInsets.only(right: i == 2 ? 0 : widget.size * .55),
+              child: Transform.translate(
+                offset: Offset(0, -widget.size * _bounce(_c.value - i * .16)),
+                child: Container(
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  double _bounce(double t) {
+    final x = (t % 1 + 1) % 1;
+    return x < .4 ? (1 - (x / .2 - 1).abs()).clamp(0.0, 1.0) : 0;
   }
 }

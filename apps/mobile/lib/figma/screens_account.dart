@@ -412,13 +412,39 @@ extension _AccountScreens on _DesignPageState {
   Widget _profileStats(Map<String, dynamic> prof) => Row(
     children: [
       _profileStat(_coins(prof['posts'] as num? ?? 0), 'Gönderi'),
-      _profileStat(_coins(prof['followers'] as num? ?? 0), 'Takipçi'),
-      _profileStat(_coins(prof['following'] as num? ?? 0), 'Takip'),
+      _profileStat(
+        _coins(prof['followers'] as num? ?? 0),
+        'Takipçi',
+        onTap: () => _openFollowList(prof, 'followers'),
+      ),
+      _profileStat(
+        _coins(prof['following'] as num? ?? 0),
+        'Takip',
+        onTap: () => _openFollowList(prof, 'following'),
+      ),
     ],
   );
 
-  Widget _profileStat(String value, String label) => Expanded(
-    child: Column(
+  void _openFollowList(Map<String, dynamic> prof, String kind) {
+    final id = _s(prof['id']);
+    if (id.isEmpty) return;
+    final name = Uri.encodeComponent(_s(prof['name'], 'Profil'));
+    _push('/follows?u=$id&kind=$kind&name=$name');
+  }
+
+  Widget _profileStat(String value, String label, {VoidCallback? onTap}) =>
+      Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: _profileStatBody(value, label),
+          ),
+        ),
+      );
+
+  Widget _profileStatBody(String value, String label) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -433,7 +459,6 @@ extension _AccountScreens on _DesignPageState {
           ),
         ),
       ],
-    ),
   );
 
   Widget _profileActions({
@@ -466,7 +491,10 @@ extension _AccountScreens on _DesignPageState {
           const SizedBox(width: 8),
           IconButton.filledTonal(
             tooltip: 'Profili paylaş',
-            onPressed: () => _copy(_share),
+            onPressed: () {
+              final me = _s(_qm('me')['id']);
+              _copy(me.isEmpty ? _share : _profileLink(me));
+            },
             icon: const Icon(Icons.ios_share_rounded, size: 19),
           ),
           if (hasPosts)
@@ -500,7 +528,14 @@ extension _AccountScreens on _DesignPageState {
                     borderRadius: BorderRadius.circular(13),
                   ),
                 ),
-                child: Text(followed ? 'Takibi bırak' : 'Takip et'),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    followed ? 'Takipte' : 'Takip et',
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 8),

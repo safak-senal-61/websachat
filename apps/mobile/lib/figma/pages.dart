@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -42,7 +43,12 @@ part 'screens_account.dart';
 const _lime = Color(0xFFD8FF76);
 const _pink = Color(0xFFFF8DBA);
 const _surface = Color(0xFF211E2D);
-const _share = 'https://safak-senal-61.github.io/websachat/';
+const _share = 'https://websachat.com';
+
+/// Paylaşım bağlantıları websachat.com üzerinden açılır: `/p/<id>` gönderi,
+/// `/u/<id>` profil. Uygulama yüklüyse Android bağlantıyı doğrudan açar.
+String _postLink(String id) => '$_share/p/$id';
+String _profileLink(String id) => '$_share/u/$id';
 
 String _imageMimeType(XFile file) {
   final type = file.mimeType?.trim().toLowerCase();
@@ -561,7 +567,17 @@ class _DesignPageState extends ConsumerState<DesignPage> {
           ? _push('/friends')
           : context.go('/discover/rooms'),
       'gear': () => _push('/settings'),
-      'share': () => _copy(_share),
+      'share': () {
+        final postId = _params['id'];
+        final userId = _params['u'];
+        if (_asset == 's18' && postId != null && postId.isNotEmpty) {
+          _copy(_postLink(postId));
+        } else if (_asset == 's25' && userId != null && userId.isNotEmpty) {
+          _copy(_profileLink(userId));
+        } else {
+          _copy(_share);
+        }
+      },
     });
     h.overrides.addAll(const {
       'YANKI’YA HOŞ GELDİN': 'WEBSACHAT’E HOŞ GELDİN',
@@ -692,6 +708,9 @@ class _DesignPageState extends ConsumerState<DesignPage> {
         child: screen,
       );
     }
-    return screen;
+    return screen.animate().fadeIn(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+    );
   }
 }
