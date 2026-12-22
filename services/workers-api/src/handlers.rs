@@ -9,12 +9,14 @@ use websachat_core::{
         ChatMessageDto, ConversationDto, CreatePostRequest, CreateUploadRequest, FeedAuthorDto,
         FeedPostDto, HealthResponse, MediaAssetDto, MediaUrlDto, PasswordCodeRequest,
         PasswordCodeResponse, PasswordVerifyRequest, PasswordVerifyResponse, PostDto, ProfileDto,
-        SendMessageRequest, UploadTicket, UpsertProfileRequest,
+        SendMessageRequest, SignupRequest, SignupResendRequest, SignupUser, SignupVerifyResponse,
+        UploadTicket, UpsertProfileRequest,
     },
     error::ApiError,
     validation::{self, normalize_mime},
 };
 
+use crate::email_auth::EmailError;
 use crate::{
     auth::SupabaseAuth,
     db::Db,
@@ -759,8 +761,14 @@ pub async fn request_password_code(
 ) -> Result<Reply, ApiError> {
     let email = validation::normalize_email(&payload.email)?;
     let config = ctx.email.ok_or(ApiError::Unavailable)?;
-    if let Err(error) = config.send_reset_code(&email).await {
-        log_error(&format!("password reset email failed: {error}"));
+    match config.send_reset_code(&email).await {
+        Ok(()) => {}
+        // Kayıtsız adres: yanıt değişmez, böylece hesap varlığı sızmaz.
+        Err(EmailError::UnknownUser) => {}
+        Err(EmailError::Failed(error)) => {
+            log_error(&format!("password reset email failed: {error}"));
+            return Err(ApiError::Internal);
+        }
     }
     Reply::json(202, &PasswordCodeResponse { status: "sent" })
 }
@@ -789,6 +797,74 @@ pub async fn verify_password_code(
         &PasswordVerifyResponse {
             access_token,
             refresh_token,
+        },
+    )
+}
+
+/// Kayıt: hesabı doğrulanmamış olarak oluşturur ve doğrulama kodunu kendi
+/// e-posta kanalımızdan (`support@websachat.com`) gönderir.
+pub async fn request_signup_code(ctx: &Ctx<'_>, payload: SignupRequest) -> Result<Reply, ApiError> {
+    let email = validation::normalize_email(&payload.email)?;
+    if !(8..=72).contains(&payload.password.chars().count()) {
+        return Err(ApiError::Validation("Parola 8-72 karakter olmalı."));
+    }
+    let config = ctx.email.ok_or(ApiError::Unavailable)?;
+    match config.send_signup_code(&email, &payload.password).await {
+        Ok(()) => Reply::json(202, &PasswordCodeResponse { status: "sent" }),
+        Err(EmailError::UnknownUser) => Err(ApiError::Validation(
+            "Bu e-posta ile bir hesap zaten var. Giriş yapmayı dene.",
+        )),
+        Err(EmailError::Failed(error)) => {
+            log_error(&format!("signup email failed: {error}"));
+            Err(ApiError::Internal)
+        }
+    }
+}
+
+/// Doğrulanmamış hesap için yeni kod gönderir. Adres kayıtlı değilse de
+/// aynı yanıt döner.
+pub async fn resend_signup_code(
+    ctx: &Ctx<'_>,
+    payload: SignupResendRequest,
+) -> Result<Reply, ApiError> {
+    let email = validation::normalize_email(&payload.email)?;
+    let config = ctx.email.ok_or(ApiError::Unavailable)?;
+    match config.resend_signup_code(&email).await {
+        Ok(()) | Err(EmailError::UnknownUser) => {}
+        Err(EmailError::Failed(error)) => {
+            log_error(&format!("signup resend failed: {error}"));
+            return Err(ApiError::Internal);
+        }
+    }
+    Reply::json(202, &PasswordCodeResponse { status: "sent" })
+}
+
+/// Kayıt kodunu doğrular, e-postayı onaylar ve oturumu döner.
+pub async fn verify_signup_code(
+    ctx: &Ctx<'_>,
+    payload: PasswordVerifyRequest,
+) -> Result<Reply, ApiError> {
+    let email = validation::normalize_email(&payload.email)?;
+    let code = payload.code.trim();
+    let valid_code =
+        (4..=12).contains(&code.len()) && code.bytes().all(|byte| byte.is_ascii_digit());
+    if !valid_code {
+        return Err(ApiError::Validation("Doğrulama kodu geçersiz."));
+    }
+    let config = ctx.email.ok_or(ApiError::Unavailable)?;
+    let session = config.verify_signup(&email, code).await.map_err(|error| {
+        log_warn(&format!("signup verification failed: {error}"));
+        ApiError::Validation("Kod geçersiz veya süresi dolmuş.")
+    })?;
+    Reply::json(
+        200,
+        &SignupVerifyResponse {
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+            expires_in: session.expires_in,
+            user: SignupUser {
+                id: session.user_id,
+            },
         },
     )
 }

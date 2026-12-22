@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/signup_code_screen.dart';
 import '../../features/auth/presentation/password_code_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/calls/presentation/calls_home_screen.dart';
@@ -49,7 +50,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
       final complete = preferences.getBool(onboardingCompleteKey) ?? false;
       final loggedIn = ref.read(sessionControllerProvider) != null;
-      const open = {'/onboarding', '/login', '/register', '/forgot-password'};
+      const open = {
+        '/onboarding',
+        '/login',
+        '/register',
+        '/forgot-password',
+        '/password-code',
+        '/reset-password',
+        '/signup-code',
+      };
       if (!complete && !open.contains(location)) return '/onboarding';
       if (complete && !loggedIn && !open.contains(location)) return '/login';
       if (loggedIn && location == '/onboarding') return '/discover';
@@ -382,6 +391,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/password-code',
         builder: (_, state) => PasswordCodeScreen(
           email: state.uri.queryParameters['email'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/signup-code',
+        builder: (_, state) => SignupCodeScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+          name: state.uri.queryParameters['name'] ?? '',
+          handle: state.uri.queryParameters['handle'] ?? '',
         ),
       ),
       GoRoute(

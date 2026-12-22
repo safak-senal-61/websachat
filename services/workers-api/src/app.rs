@@ -9,7 +9,7 @@ use worker::{Env, Headers, Request, Response, Result};
 use websachat_core::{
     dto::{
         CreatePostRequest, CreateUploadRequest, PasswordCodeRequest, PasswordVerifyRequest,
-        SendMessageRequest, UpsertProfileRequest,
+        SendMessageRequest, SignupRequest, SignupResendRequest, UpsertProfileRequest,
     },
     error::ApiError,
 };
@@ -201,6 +201,18 @@ async fn dispatch(
         Route::PasswordVerify => {
             let payload: PasswordVerifyRequest = parse_json(content_type, body)?;
             handlers::verify_password_code(ctx, payload).await?
+        }
+        Route::SignupCode => {
+            let payload: SignupRequest = parse_json(content_type, body)?;
+            handlers::request_signup_code(ctx, payload).await?
+        }
+        Route::SignupResend => {
+            let payload: SignupResendRequest = parse_json(content_type, body)?;
+            handlers::resend_signup_code(ctx, payload).await?
+        }
+        Route::SignupVerify => {
+            let payload: PasswordVerifyRequest = parse_json(content_type, body)?;
+            handlers::verify_signup_code(ctx, payload).await?
         }
         Route::Conversations => handlers::get_conversations(ctx).await?,
         Route::Conversation(id) => {

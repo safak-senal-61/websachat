@@ -80,46 +80,50 @@ class SessionController extends Notifier<Session?> {
     await _store(session);
   }
 
-  /// Creates a Supabase account. Email confirmation is intentionally not
-  /// simulated here; the project setting decides whether a session is returned.
+  /// Hesabı doğrulanmamış olarak oluşturur ve 6 haneli doğrulama kodunu kendi
+  /// altyapımızdan (support@websachat.com) e-postayla gönderir. Oturum, kod
+  /// [verifySignupCode] ile doğrulanınca açılır.
   Future<void> signUp(String email, String password) async {
-    _ensureConfigured();
     final response = await client.post(
-      Uri.parse(
-        '${ApiConfig.supabaseUrl}/auth/v1/signup',
-      ).replace(queryParameters: {'redirect_to': ApiConfig.emailConfirmedUrl}),
-      headers: {
-        'apikey': ApiConfig.supabasePublishableKey,
-        'content-type': 'application/json',
-      },
+      ApiConfig.api('/v1/auth/signup/code'),
+      headers: const {'content-type': 'application/json'},
       body: jsonEncode({'email': email.trim(), 'password': password}),
     );
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw AuthFailure(_authMessage(response, 'Kayıt oluşturulamadı.'));
+    if (response.statusCode != 202 && response.statusCode != 200) {
+      throw AuthFailure(_apiError(response, 'Kayıt oluşturulamadı.'));
+    }
+  }
+
+  /// Doğrulanmamış hesap için yeni kod gönderir.
+  Future<void> resendSignupCode(String email) async {
+    final response = await client.post(
+      ApiConfig.api('/v1/auth/signup/resend'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'email': email.trim()}),
+    );
+    if (response.statusCode != 202 && response.statusCode != 200) {
+      throw AuthFailure(_apiError(response, 'Kod gönderilemedi.'));
+    }
+  }
+
+  /// E-postadaki kodu doğrular, hesabı onaylar ve oturumu açar.
+  Future<void> verifySignupCode({
+    required String email,
+    required String code,
+  }) async {
+    final response = await client.post(
+      ApiConfig.api('/v1/auth/signup/verify'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
+    );
+    if (response.statusCode != 200) {
+      throw AuthFailure(_apiError(response, 'Kod geçersiz veya süresi dolmuş.'));
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    // Supabase hides existing accounts: a confirmed email returns a user with
-    // no identities instead of an error.
-    final identities = decoded is Map<String, dynamic>
-        ? (decoded['user'] is Map<String, dynamic>
-              ? (decoded['user'] as Map<String, dynamic>)['identities']
-              : decoded['identities'])
-        : null;
-    if (identities is List && identities.isEmpty) {
-      throw const AuthFailure(
-        'Bu e-posta ile bir hesap zaten var. Giriş yapmayı dene.',
-      );
+    if (decoded is! Map<String, dynamic>) {
+      throw const AuthFailure('Doğrulama tamamlanamadı. Tekrar dene.');
     }
-    if (decoded is Map<String, dynamic> &&
-        decoded['access_token'] is String &&
-        decoded['refresh_token'] is String &&
-        decoded['user'] is Map<String, dynamic>) {
-      await _store(Session.fromAuthResponse(decoded));
-      return;
-    }
-    throw const AuthFailure(
-      'Hesap oluşturuldu ancak oturum açılamadı. E-posta doğrulaması gerekli olabilir.',
-    );
+    await _store(Session.fromAuthResponse(decoded));
   }
 
   /// Şifre sıfırlama kodu ister. Kodu kendi altyapımız üretip

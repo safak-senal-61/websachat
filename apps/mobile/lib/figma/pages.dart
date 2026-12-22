@@ -499,13 +499,13 @@ class _DesignPageState extends ConsumerState<DesignPage> {
       await ref
           .read(sessionControllerProvider.notifier)
           .signUp(email, password);
-      final saved = await _act('profile_update', {
-        'name': name,
-        'handle': handle,
-      });
-      if (saved == null) return;
-      await _completeOnboarding();
-      if (mounted) context.go('/interests');
+      if (mounted) {
+        context.go(
+          '/signup-code?email=${Uri.encodeQueryComponent(email)}'
+          '&name=${Uri.encodeQueryComponent(name)}'
+          '&handle=${Uri.encodeQueryComponent(handle)}',
+        );
+      }
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } on Object {

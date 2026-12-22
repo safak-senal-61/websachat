@@ -1,902 +1,902 @@
 [
-  {
-    "id": "gul",
-    "name": "Gül",
-    "category": "Romantik",
-    "cost": 10,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/gul.png"
-  },
-  {
-    "id": "gul_altin",
-    "name": "Altın Gül",
-    "category": "Lüks",
-    "cost": 60,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/gul_altin.png"
-  },
-  {
-    "id": "gul_neon",
-    "name": "Neon Gül",
-    "category": "Parti",
-    "cost": 250,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/gul_neon.png"
-  },
-  {
-    "id": "gul_koz",
-    "name": "Kozmik Gül",
-    "category": "Efsane",
-    "cost": 1000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/gul_koz.png"
-  },
-  {
-    "id": "kalp",
-    "name": "Kalp",
-    "category": "Romantik",
-    "cost": 15,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/kalp.png"
-  },
-  {
-    "id": "kalp_altin",
-    "name": "Altın Kalp",
-    "category": "Lüks",
-    "cost": 90,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/kalp_altin.png"
-  },
-  {
-    "id": "kalp_neon",
-    "name": "Neon Kalp",
-    "category": "Parti",
-    "cost": 375,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/kalp_neon.png"
-  },
-  {
-    "id": "kalp_koz",
-    "name": "Kozmik Kalp",
-    "category": "Efsane",
-    "cost": 1500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/kalp_koz.png"
-  },
-  {
-    "id": "yildiz",
-    "name": "Yıldız",
-    "category": "Sembol",
-    "cost": 20,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/yildiz.png"
-  },
-  {
-    "id": "yildiz_altin",
-    "name": "Altın Yıldız",
-    "category": "Lüks",
-    "cost": 120,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/yildiz_altin.png"
-  },
-  {
-    "id": "yildiz_neon",
-    "name": "Neon Yıldız",
-    "category": "Parti",
-    "cost": 500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/yildiz_neon.png"
-  },
-  {
-    "id": "yildiz_koz",
-    "name": "Kozmik Yıldız",
-    "category": "Efsane",
-    "cost": 2000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/yildiz_koz.png"
-  },
-  {
-    "id": "elmas",
-    "name": "Elmas",
-    "category": "Lüks",
-    "cost": 80,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/elmas.png"
-  },
-  {
-    "id": "elmas_altin",
-    "name": "Altın Elmas",
-    "category": "Lüks",
-    "cost": 480,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/elmas_altin.png"
-  },
-  {
-    "id": "elmas_neon",
-    "name": "Neon Elmas",
-    "category": "Parti",
-    "cost": 2000,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/elmas_neon.png"
-  },
-  {
-    "id": "elmas_koz",
-    "name": "Kozmik Elmas",
-    "category": "Efsane",
-    "cost": 8000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/elmas_koz.png"
-  },
-  {
-    "id": "tac",
-    "name": "Taç",
-    "category": "Lüks",
-    "cost": 150,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/tac.png"
-  },
-  {
-    "id": "tac_altin",
-    "name": "Altın Taç",
-    "category": "Lüks",
-    "cost": 900,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/tac_altin.png"
-  },
-  {
-    "id": "tac_neon",
-    "name": "Neon Taç",
-    "category": "Parti",
-    "cost": 3750,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/tac_neon.png"
-  },
-  {
-    "id": "tac_koz",
-    "name": "Kozmik Taç",
-    "category": "Efsane",
-    "cost": 15000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/tac_koz.png"
-  },
-  {
-    "id": "yuzuk",
-    "name": "Yüzük",
-    "category": "Romantik",
-    "cost": 60,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/yuzuk.png"
-  },
-  {
-    "id": "yuzuk_altin",
-    "name": "Altın Yüzük",
-    "category": "Lüks",
-    "cost": 360,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/yuzuk_altin.png"
-  },
-  {
-    "id": "yuzuk_neon",
-    "name": "Neon Yüzük",
-    "category": "Parti",
-    "cost": 1500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/yuzuk_neon.png"
-  },
-  {
-    "id": "yuzuk_koz",
-    "name": "Kozmik Yüzük",
-    "category": "Efsane",
-    "cost": 6000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/yuzuk_koz.png"
-  },
-  {
-    "id": "pasta",
-    "name": "Pasta",
-    "category": "Parti",
-    "cost": 25,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/pasta.png"
-  },
-  {
-    "id": "pasta_altin",
-    "name": "Altın Pasta",
-    "category": "Lüks",
-    "cost": 150,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/pasta_altin.png"
-  },
-  {
-    "id": "pasta_neon",
-    "name": "Neon Pasta",
-    "category": "Parti",
-    "cost": 625,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/pasta_neon.png"
-  },
-  {
-    "id": "pasta_koz",
-    "name": "Kozmik Pasta",
-    "category": "Efsane",
-    "cost": 2500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/pasta_koz.png"
-  },
-  {
-    "id": "ayicik",
-    "name": "Ayıcık",
-    "category": "Romantik",
-    "cost": 40,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/ayicik.png"
-  },
-  {
-    "id": "ayicik_altin",
-    "name": "Altın Ayıcık",
-    "category": "Lüks",
-    "cost": 240,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/ayicik_altin.png"
-  },
-  {
-    "id": "ayicik_neon",
-    "name": "Neon Ayıcık",
-    "category": "Parti",
-    "cost": 1000,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/ayicik_neon.png"
-  },
-  {
-    "id": "ayicik_koz",
-    "name": "Kozmik Ayıcık",
-    "category": "Efsane",
-    "cost": 4000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/ayicik_koz.png"
-  },
-  {
-    "id": "balon",
-    "name": "Balon",
-    "category": "Parti",
-    "cost": 30,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/balon.png"
-  },
-  {
-    "id": "balon_altin",
-    "name": "Altın Balon",
-    "category": "Lüks",
-    "cost": 180,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/balon_altin.png"
-  },
-  {
-    "id": "balon_neon",
-    "name": "Neon Balon",
-    "category": "Parti",
-    "cost": 750,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/balon_neon.png"
-  },
-  {
-    "id": "balon_koz",
-    "name": "Kozmik Balon",
-    "category": "Efsane",
-    "cost": 3000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/balon_koz.png"
-  },
-  {
-    "id": "hediye",
-    "name": "Hediye Kutusu",
-    "category": "Parti",
-    "cost": 35,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/hediye.png"
-  },
-  {
-    "id": "hediye_altin",
-    "name": "Altın Hediye Kutusu",
-    "category": "Lüks",
-    "cost": 210,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/hediye_altin.png"
-  },
-  {
-    "id": "hediye_neon",
-    "name": "Neon Hediye Kutusu",
-    "category": "Parti",
-    "cost": 875,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/hediye_neon.png"
-  },
-  {
-    "id": "hediye_koz",
-    "name": "Kozmik Hediye Kutusu",
-    "category": "Efsane",
-    "cost": 3500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/hediye_koz.png"
-  },
-  {
-    "id": "roket",
-    "name": "Roket",
-    "category": "Macera",
-    "cost": 120,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/roket.png"
-  },
-  {
-    "id": "roket_altin",
-    "name": "Altın Roket",
-    "category": "Lüks",
-    "cost": 720,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/roket_altin.png"
-  },
-  {
-    "id": "roket_neon",
-    "name": "Neon Roket",
-    "category": "Parti",
-    "cost": 3000,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/roket_neon.png"
-  },
-  {
-    "id": "roket_koz",
-    "name": "Kozmik Roket",
-    "category": "Efsane",
-    "cost": 12000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/roket_koz.png"
-  },
-  {
-    "id": "gezegen",
-    "name": "Gezegen",
-    "category": "Macera",
-    "cost": 200,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/gezegen.png"
-  },
-  {
-    "id": "gezegen_altin",
-    "name": "Altın Gezegen",
-    "category": "Lüks",
-    "cost": 1200,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/gezegen_altin.png"
-  },
-  {
-    "id": "gezegen_neon",
-    "name": "Neon Gezegen",
-    "category": "Parti",
-    "cost": 5000,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/gezegen_neon.png"
-  },
-  {
-    "id": "gezegen_koz",
-    "name": "Kozmik Gezegen",
-    "category": "Efsane",
-    "cost": 20000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/gezegen_koz.png"
-  },
-  {
-    "id": "ay",
-    "name": "Ay Işığı",
-    "category": "Sembol",
-    "cost": 90,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/ay.png"
-  },
-  {
-    "id": "ay_altin",
-    "name": "Altın Ay Işığı",
-    "category": "Lüks",
-    "cost": 540,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/ay_altin.png"
-  },
-  {
-    "id": "ay_neon",
-    "name": "Neon Ay Işığı",
-    "category": "Parti",
-    "cost": 2250,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/ay_neon.png"
-  },
-  {
-    "id": "ay_koz",
-    "name": "Kozmik Ay Işığı",
-    "category": "Efsane",
-    "cost": 9000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/ay_koz.png"
-  },
-  {
-    "id": "gunes",
-    "name": "Güneş",
-    "category": "Sembol",
-    "cost": 75,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/gunes.png"
-  },
-  {
-    "id": "gunes_altin",
-    "name": "Altın Güneş",
-    "category": "Lüks",
-    "cost": 450,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/gunes_altin.png"
-  },
-  {
-    "id": "gunes_neon",
-    "name": "Neon Güneş",
-    "category": "Parti",
-    "cost": 1875,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/gunes_neon.png"
-  },
-  {
-    "id": "gunes_koz",
-    "name": "Kozmik Güneş",
-    "category": "Efsane",
-    "cost": 7500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/gunes_koz.png"
-  },
-  {
-    "id": "simsek",
-    "name": "Şimşek",
-    "category": "Sembol",
-    "cost": 50,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/simsek.png"
-  },
-  {
-    "id": "simsek_altin",
-    "name": "Altın Şimşek",
-    "category": "Lüks",
-    "cost": 300,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/simsek_altin.png"
-  },
-  {
-    "id": "simsek_neon",
-    "name": "Neon Şimşek",
-    "category": "Parti",
-    "cost": 1250,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/simsek_neon.png"
-  },
-  {
-    "id": "simsek_koz",
-    "name": "Kozmik Şimşek",
-    "category": "Efsane",
-    "cost": 5000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/simsek_koz.png"
-  },
-  {
-    "id": "alev",
-    "name": "Alev",
-    "category": "Sembol",
-    "cost": 45,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/alev.png"
-  },
-  {
-    "id": "alev_altin",
-    "name": "Altın Alev",
-    "category": "Lüks",
-    "cost": 270,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/alev_altin.png"
-  },
-  {
-    "id": "alev_neon",
-    "name": "Neon Alev",
-    "category": "Parti",
-    "cost": 1125,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/alev_neon.png"
-  },
-  {
-    "id": "alev_koz",
-    "name": "Kozmik Alev",
-    "category": "Efsane",
-    "cost": 4500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/alev_koz.png"
-  },
-  {
-    "id": "yonca",
-    "name": "Yonca",
-    "category": "Sembol",
-    "cost": 55,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/yonca.png"
-  },
-  {
-    "id": "yonca_altin",
-    "name": "Altın Yonca",
-    "category": "Lüks",
-    "cost": 330,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/yonca_altin.png"
-  },
-  {
-    "id": "yonca_neon",
-    "name": "Neon Yonca",
-    "category": "Parti",
-    "cost": 1375,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/yonca_neon.png"
-  },
-  {
-    "id": "yonca_koz",
-    "name": "Kozmik Yonca",
-    "category": "Efsane",
-    "cost": 5500,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/yonca_koz.png"
-  },
-  {
-    "id": "nal",
-    "name": "Nal",
-    "category": "Sembol",
-    "cost": 70,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/nal.png"
-  },
-  {
-    "id": "nal_altin",
-    "name": "Altın Nal",
-    "category": "Lüks",
-    "cost": 420,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/nal_altin.png"
-  },
-  {
-    "id": "nal_neon",
-    "name": "Neon Nal",
-    "category": "Parti",
-    "cost": 1750,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/nal_neon.png"
-  },
-  {
-    "id": "nal_koz",
-    "name": "Kozmik Nal",
-    "category": "Efsane",
-    "cost": 7000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/nal_koz.png"
-  },
-  {
-    "id": "sampanya",
-    "name": "Şampanya",
-    "category": "Parti",
-    "cost": 110,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/sampanya.png"
-  },
-  {
-    "id": "sampanya_altin",
-    "name": "Altın Şampanya",
-    "category": "Lüks",
-    "cost": 660,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/sampanya_altin.png"
-  },
-  {
-    "id": "sampanya_neon",
-    "name": "Neon Şampanya",
-    "category": "Parti",
-    "cost": 2750,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/sampanya_neon.png"
-  },
-  {
-    "id": "sampanya_koz",
-    "name": "Kozmik Şampanya",
-    "category": "Efsane",
-    "cost": 11000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/sampanya_koz.png"
-  },
-  {
-    "id": "mikrofon",
-    "name": "Mikrofon",
-    "category": "Parti",
-    "cost": 130,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/mikrofon.png"
-  },
-  {
-    "id": "mikrofon_altin",
-    "name": "Altın Mikrofon",
-    "category": "Lüks",
-    "cost": 780,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/mikrofon_altin.png"
-  },
-  {
-    "id": "mikrofon_neon",
-    "name": "Neon Mikrofon",
-    "category": "Parti",
-    "cost": 3250,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/mikrofon_neon.png"
-  },
-  {
-    "id": "mikrofon_koz",
-    "name": "Kozmik Mikrofon",
-    "category": "Efsane",
-    "cost": 13000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/mikrofon_koz.png"
-  },
-  {
-    "id": "gitar",
-    "name": "Gitar",
-    "category": "Parti",
-    "cost": 180,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/gitar.png"
-  },
-  {
-    "id": "gitar_altin",
-    "name": "Altın Gitar",
-    "category": "Lüks",
-    "cost": 1080,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/gitar_altin.png"
-  },
-  {
-    "id": "gitar_neon",
-    "name": "Neon Gitar",
-    "category": "Parti",
-    "cost": 4500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/gitar_neon.png"
-  },
-  {
-    "id": "gitar_koz",
-    "name": "Kozmik Gitar",
-    "category": "Efsane",
-    "cost": 18000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/gitar_koz.png"
-  },
-  {
-    "id": "kupa",
-    "name": "Kupa",
-    "category": "Sembol",
-    "cost": 220,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/kupa.png"
-  },
-  {
-    "id": "kupa_altin",
-    "name": "Altın Kupa",
-    "category": "Lüks",
-    "cost": 1320,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/kupa_altin.png"
-  },
-  {
-    "id": "kupa_neon",
-    "name": "Neon Kupa",
-    "category": "Parti",
-    "cost": 5500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/kupa_neon.png"
-  },
-  {
-    "id": "kupa_koz",
-    "name": "Kozmik Kupa",
-    "category": "Efsane",
-    "cost": 22000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/kupa_koz.png"
-  },
-  {
-    "id": "madalya",
-    "name": "Madalya",
-    "category": "Sembol",
-    "cost": 100,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/madalya.png"
-  },
-  {
-    "id": "madalya_altin",
-    "name": "Altın Madalya",
-    "category": "Lüks",
-    "cost": 600,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/madalya_altin.png"
-  },
-  {
-    "id": "madalya_neon",
-    "name": "Neon Madalya",
-    "category": "Parti",
-    "cost": 2500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/madalya_neon.png"
-  },
-  {
-    "id": "madalya_koz",
-    "name": "Kozmik Madalya",
-    "category": "Efsane",
-    "cost": 10000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/madalya_koz.png"
-  },
-  {
-    "id": "araba",
-    "name": "Spor Araba",
-    "category": "Macera",
-    "cost": 300,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/araba.png"
-  },
-  {
-    "id": "araba_altin",
-    "name": "Altın Spor Araba",
-    "category": "Lüks",
-    "cost": 1800,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/araba_altin.png"
-  },
-  {
-    "id": "araba_neon",
-    "name": "Neon Spor Araba",
-    "category": "Parti",
-    "cost": 7500,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/araba_neon.png"
-  },
-  {
-    "id": "araba_koz",
-    "name": "Kozmik Spor Araba",
-    "category": "Efsane",
-    "cost": 30000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/araba_koz.png"
-  },
-  {
-    "id": "yat",
-    "name": "Yat",
-    "category": "Macera",
-    "cost": 400,
-    "popular": true,
-    "variant": "Klasik",
-    "asset": "assets/gifts/yat.png"
-  },
-  {
-    "id": "yat_altin",
-    "name": "Altın Yat",
-    "category": "Lüks",
-    "cost": 2400,
-    "popular": false,
-    "variant": "Altın",
-    "asset": "assets/gifts/yat_altin.png"
-  },
-  {
-    "id": "yat_neon",
-    "name": "Neon Yat",
-    "category": "Parti",
-    "cost": 10000,
-    "popular": false,
-    "variant": "Neon",
-    "asset": "assets/gifts/yat_neon.png"
-  },
-  {
-    "id": "yat_koz",
-    "name": "Kozmik Yat",
-    "category": "Efsane",
-    "cost": 40000,
-    "popular": false,
-    "variant": "Kozmik",
-    "asset": "assets/gifts/yat_koz.png"
-  }
+ {
+  "id": "kalp_kutu",
+  "name": "Kalpli Kutu",
+  "category": "Romantik",
+  "cost": 40,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kalp_kutu.webp"
+ },
+ {
+  "id": "lale_buketi",
+  "name": "Lale Buketi",
+  "category": "Romantik",
+  "cost": 60,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/lale_buketi.webp"
+ },
+ {
+  "id": "tavsan_ay",
+  "name": "Ay Tavşanı",
+  "category": "Fantezi",
+  "cost": 250,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/tavsan_ay.webp"
+ },
+ {
+  "id": "sans_kedisi",
+  "name": "Şans Kedisi",
+  "category": "Hayvan",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sans_kedisi.webp"
+ },
+ {
+  "id": "kum_saati",
+  "name": "Kanatlı Kum Saati",
+  "category": "Fantezi",
+  "cost": 450,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kum_saati.webp"
+ },
+ {
+  "id": "kar_kuresi",
+  "name": "Kar Küresi",
+  "category": "Mevsim",
+  "cost": 120,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kar_kuresi.webp"
+ },
+ {
+  "id": "hazine",
+  "name": "Hazine Sandığı",
+  "category": "Lüks",
+  "cost": 800,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/hazine.webp"
+ },
+ {
+  "id": "gizem_kup",
+  "name": "Gizem Küpü",
+  "category": "Fantezi",
+  "cost": 600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/gizem_kup.webp"
+ },
+ {
+  "id": "balon_demeti",
+  "name": "Balon Demeti",
+  "category": "Parti",
+  "cost": 70,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/balon_demeti.webp"
+ },
+ {
+  "id": "muhurlu_mektup",
+  "name": "Mühürlü Mektup",
+  "category": "Romantik",
+  "cost": 90,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/muhurlu_mektup.webp"
+ },
+ {
+  "id": "kalp",
+  "name": "Pembe Kalp",
+  "category": "Romantik",
+  "cost": 50,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/kalp.webp"
+ },
+ {
+  "id": "gul",
+  "name": "Gül Buketi",
+  "category": "Romantik",
+  "cost": 10,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/gul.webp"
+ },
+ {
+  "id": "tac",
+  "name": "Kalpli Taç",
+  "category": "Lüks",
+  "cost": 600,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/tac.webp"
+ },
+ {
+  "id": "ayicik",
+  "name": "Kalpli Ayıcık",
+  "category": "Romantik",
+  "cost": 150,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/ayicik.webp"
+ },
+ {
+  "id": "sihirli_asa",
+  "name": "Sihirli Asa",
+  "category": "Fantezi",
+  "cost": 350,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sihirli_asa.webp"
+ },
+ {
+  "id": "kalp_yuzuk",
+  "name": "Kalpli Yüzük",
+  "category": "Romantik",
+  "cost": 500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kalp_yuzuk.webp"
+ },
+ {
+  "id": "mor_gul_kuresi",
+  "name": "Mor Gül Küresi",
+  "category": "Romantik",
+  "cost": 900,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/mor_gul_kuresi.webp"
+ },
+ {
+  "id": "parfum",
+  "name": "Kristal Parfüm",
+  "category": "Lüks",
+  "cost": 400,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/parfum.webp"
+ },
+ {
+  "id": "sicak_hava_balonu",
+  "name": "Sıcak Hava Balonu",
+  "category": "Macera",
+  "cost": 1000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sicak_hava_balonu.webp"
+ },
+ {
+  "id": "mor_hediye",
+  "name": "Mor Hediye Kutusu",
+  "category": "Parti",
+  "cost": 30,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/mor_hediye.webp"
+ },
+ {
+  "id": "elmas_kumesi",
+  "name": "Elmas Kümesi",
+  "category": "Lüks",
+  "cost": 1500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/elmas_kumesi.webp"
+ },
+ {
+  "id": "altin_kadeh",
+  "name": "Altın Kadeh",
+  "category": "Lüks",
+  "cost": 1200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_kadeh.webp"
+ },
+ {
+  "id": "inci_kolye",
+  "name": "İnci Kolye",
+  "category": "Lüks",
+  "cost": 1800,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/inci_kolye.webp"
+ },
+ {
+  "id": "altin_kulce",
+  "name": "Altın Külçe",
+  "category": "Lüks",
+  "cost": 2500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_kulce.webp"
+ },
+ {
+  "id": "zumrut_brosh",
+  "name": "Zümrüt Broş",
+  "category": "Lüks",
+  "cost": 2200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/zumrut_brosh.webp"
+ },
+ {
+  "id": "kraliyet_asasi",
+  "name": "Kraliyet Asası",
+  "category": "Efsane",
+  "cost": 5000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kraliyet_asasi.webp"
+ },
+ {
+  "id": "altin_saat",
+  "name": "Altın Cep Saati",
+  "category": "Lüks",
+  "cost": 2000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_saat.webp"
+ },
+ {
+  "id": "altin_anahtar",
+  "name": "Altın Anahtar",
+  "category": "Lüks",
+  "cost": 1000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_anahtar.webp"
+ },
+ {
+  "id": "safir_kolye",
+  "name": "Safir Kolye",
+  "category": "Efsane",
+  "cost": 4000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/safir_kolye.webp"
+ },
+ {
+  "id": "altin_kesesi",
+  "name": "Altın Kesesi",
+  "category": "Lüks",
+  "cost": 800,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_kesesi.webp"
+ },
+ {
+  "id": "bebek_ejderha",
+  "name": "Bebek Ejderha",
+  "category": "Hayvan",
+  "cost": 600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/bebek_ejderha.webp"
+ },
+ {
+  "id": "unicorn",
+  "name": "Tek Boynuzlu At",
+  "category": "Hayvan",
+  "cost": 700,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/unicorn.webp"
+ },
+ {
+  "id": "tilki",
+  "name": "Atkılı Tilki",
+  "category": "Hayvan",
+  "cost": 120,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/tilki.webp"
+ },
+ {
+  "id": "panda",
+  "name": "Panda",
+  "category": "Hayvan",
+  "cost": 160,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/panda.webp"
+ },
+ {
+  "id": "penguen",
+  "name": "Penguen",
+  "category": "Hayvan",
+  "cost": 100,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/penguen.webp"
+ },
+ {
+  "id": "baykus",
+  "name": "Büyücü Baykuş",
+  "category": "Hayvan",
+  "cost": 400,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/baykus.webp"
+ },
+ {
+  "id": "fil",
+  "name": "Balonlu Fil",
+  "category": "Hayvan",
+  "cost": 220,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/fil.webp"
+ },
+ {
+  "id": "kedi_kutu",
+  "name": "Kutudaki Kedi",
+  "category": "Hayvan",
+  "cost": 140,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kedi_kutu.webp"
+ },
+ {
+  "id": "yavru_kopek",
+  "name": "Yavru Köpek",
+  "category": "Hayvan",
+  "cost": 130,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/yavru_kopek.webp"
+ },
+ {
+  "id": "koi",
+  "name": "Altın Koi",
+  "category": "Hayvan",
+  "cost": 500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/koi.webp"
+ },
+ {
+  "id": "iksir",
+  "name": "Sihirli İksir",
+  "category": "Fantezi",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/iksir.webp"
+ },
+ {
+  "id": "ejderha_yumurtasi",
+  "name": "Ejderha Yumurtası",
+  "category": "Fantezi",
+  "cost": 1500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ejderha_yumurtasi.webp"
+ },
+ {
+  "id": "kristal_kure",
+  "name": "Kristal Küre",
+  "category": "Fantezi",
+  "cost": 1200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kristal_kure.webp"
+ },
+ {
+  "id": "buyu_kitabi",
+  "name": "Büyü Kitabı",
+  "category": "Fantezi",
+  "cost": 900,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/buyu_kitabi.webp"
+ },
+ {
+  "id": "anka_tuyu",
+  "name": "Anka Tüyü",
+  "category": "Fantezi",
+  "cost": 2000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/anka_tuyu.webp"
+ },
+ {
+  "id": "sihirli_lamba",
+  "name": "Sihirli Lamba",
+  "category": "Fantezi",
+  "cost": 1600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sihirli_lamba.webp"
+ },
+ {
+  "id": "mantar_ev",
+  "name": "Mantar Ev",
+  "category": "Fantezi",
+  "cost": 350,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/mantar_ev.webp"
+ },
+ {
+  "id": "peri_kanatlari",
+  "name": "Peri Kanatları",
+  "category": "Fantezi",
+  "cost": 800,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/peri_kanatlari.webp"
+ },
+ {
+  "id": "buyucu_sapkasi",
+  "name": "Büyücü Şapkası",
+  "category": "Fantezi",
+  "cost": 450,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/buyucu_sapkasi.webp"
+ },
+ {
+  "id": "ucan_kale",
+  "name": "Uçan Kale",
+  "category": "Efsane",
+  "cost": 8000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ucan_kale.webp"
+ },
+ {
+  "id": "roket",
+  "name": "Roket",
+  "category": "Macera",
+  "cost": 250,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/roket.webp"
+ },
+ {
+  "id": "gezegen",
+  "name": "Halkalı Gezegen",
+  "category": "Macera",
+  "cost": 400,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/gezegen.webp"
+ },
+ {
+  "id": "astronot",
+  "name": "Astronot Kaskı",
+  "category": "Macera",
+  "cost": 600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/astronot.webp"
+ },
+ {
+  "id": "meteor",
+  "name": "Meteor",
+  "category": "Macera",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/meteor.webp"
+ },
+ {
+  "id": "ufo",
+  "name": "UFO",
+  "category": "Macera",
+  "cost": 900,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ufo.webp"
+ },
+ {
+  "id": "parilti",
+  "name": "Aurora Kristali",
+  "category": "Macera",
+  "cost": 25,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/parilti.webp"
+ },
+ {
+  "id": "yildiz",
+  "name": "Güneş Tılsımı",
+  "category": "Efsane",
+  "cost": 900,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/yildiz.webp"
+ },
+ {
+  "id": "ay",
+  "name": "Ay Feneri",
+  "category": "Macera",
+  "cost": 120,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ay.webp"
+ },
+ {
+  "id": "gokkusagi",
+  "name": "Gökkuşağı Bulutu",
+  "category": "Macera",
+  "cost": 250,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/gokkusagi.webp"
+ },
+ {
+  "id": "simsek",
+  "name": "Şimşek Küresi",
+  "category": "Macera",
+  "cost": 80,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/simsek.webp"
+ },
+ {
+  "id": "disko_topu",
+  "name": "Disko Topu",
+  "category": "Parti",
+  "cost": 150,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/disko_topu.webp"
+ },
+ {
+  "id": "sampanya",
+  "name": "Şampanya",
+  "category": "Parti",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sampanya.webp"
+ },
+ {
+  "id": "dogum_gunu_pastasi",
+  "name": "Doğum Günü Pastası",
+  "category": "Parti",
+  "cost": 100,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/dogum_gunu_pastasi.webp"
+ },
+ {
+  "id": "konfeti_topu",
+  "name": "Konfeti Topu",
+  "category": "Parti",
+  "cost": 180,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/konfeti_topu.webp"
+ },
+ {
+  "id": "havai_fisek",
+  "name": "Havai Fişek",
+  "category": "Parti",
+  "cost": 200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/havai_fisek.webp"
+ },
+ {
+  "id": "neon_mikrofon",
+  "name": "Neon Mikrofon",
+  "category": "Parti",
+  "cost": 450,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/neon_mikrofon.webp"
+ },
+ {
+  "id": "teyp",
+  "name": "Retro Teyp",
+  "category": "Parti",
+  "cost": 350,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/teyp.webp"
+ },
+ {
+  "id": "kulaklik",
+  "name": "Kulaklık",
+  "category": "Parti",
+  "cost": 500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kulaklik.webp"
+ },
+ {
+  "id": "pinata",
+  "name": "Pinyata",
+  "category": "Parti",
+  "cost": 120,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/pinata.webp"
+ },
+ {
+  "id": "dondurma",
+  "name": "Dondurma",
+  "category": "Parti",
+  "cost": 40,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/dondurma.webp"
+ },
+ {
+  "id": "gitar",
+  "name": "Gitar",
+  "category": "Parti",
+  "cost": 400,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/gitar.webp"
+ },
+ {
+  "id": "plak",
+  "name": "Plak",
+  "category": "Parti",
+  "cost": 250,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/plak.webp"
+ },
+ {
+  "id": "oyun_kolu",
+  "name": "Oyun Kolu",
+  "category": "Macera",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/oyun_kolu.webp"
+ },
+ {
+  "id": "kupa",
+  "name": "Kupa",
+  "category": "Sembol",
+  "cost": 1000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kupa.webp"
+ },
+ {
+  "id": "madalya",
+  "name": "Madalya",
+  "category": "Sembol",
+  "cost": 600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/madalya.webp"
+ },
+ {
+  "id": "altin_top",
+  "name": "Altın Top",
+  "category": "Sembol",
+  "cost": 800,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/altin_top.webp"
+ },
+ {
+  "id": "spor_araba",
+  "name": "Spor Araba",
+  "category": "Efsane",
+  "cost": 6000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/spor_araba.webp"
+ },
+ {
+  "id": "kanatli_ayakkabi",
+  "name": "Kanatlı Ayakkabı",
+  "category": "Sembol",
+  "cost": 700,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kanatli_ayakkabi.webp"
+ },
+ {
+  "id": "zar",
+  "name": "Zarlar",
+  "category": "Macera",
+  "cost": 150,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/zar.webp"
+ },
+ {
+  "id": "boks_eldiveni",
+  "name": "Boks Eldiveni",
+  "category": "Sembol",
+  "cost": 350,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/boks_eldiveni.webp"
+ },
+ {
+  "id": "ramazan_feneri",
+  "name": "Ramazan Feneri",
+  "category": "Mevsim",
+  "cost": 300,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ramazan_feneri.webp"
+ },
+ {
+  "id": "noel_corabi",
+  "name": "Noel Çorabı",
+  "category": "Mevsim",
+  "cost": 100,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/noel_corabi.webp"
+ },
+ {
+  "id": "zencefilli_ev",
+  "name": "Zencefilli Ev",
+  "category": "Mevsim",
+  "cost": 450,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/zencefilli_ev.webp"
+ },
+ {
+  "id": "kiraz_cicegi",
+  "name": "Kiraz Çiçeği",
+  "category": "Mevsim",
+  "cost": 250,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kiraz_cicegi.webp"
+ },
+ {
+  "id": "sonbahar_buketi",
+  "name": "Sonbahar Buketi",
+  "category": "Mevsim",
+  "cost": 120,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/sonbahar_buketi.webp"
+ },
+ {
+  "id": "kar_tanesi",
+  "name": "Kar Tanesi",
+  "category": "Mevsim",
+  "cost": 200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kar_tanesi.webp"
+ },
+ {
+  "id": "aycicegi",
+  "name": "Ayçiçeği Buketi",
+  "category": "Mevsim",
+  "cost": 90,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/aycicegi.webp"
+ },
+ {
+  "id": "cay_seti",
+  "name": "Çay Takımı",
+  "category": "Mevsim",
+  "cost": 60,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/cay_seti.webp"
+ },
+ {
+  "id": "nazar",
+  "name": "Nazar Boncuğu",
+  "category": "Sembol",
+  "cost": 30,
+  "popular": true,
+  "variant": "standart",
+  "asset": "assets/gifts/nazar.webp"
+ },
+ {
+  "id": "yonca",
+  "name": "Şans Yoncası",
+  "category": "Sembol",
+  "cost": 180,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/yonca.webp"
+ },
+ {
+  "id": "ask_kilidi",
+  "name": "Aşk Kilidi",
+  "category": "Romantik",
+  "cost": 700,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ask_kilidi.webp"
+ },
+ {
+  "id": "cupid_yay",
+  "name": "Aşk Okları",
+  "category": "Romantik",
+  "cost": 450,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/cupid_yay.webp"
+ },
+ {
+  "id": "makaron",
+  "name": "Makaron Kulesi",
+  "category": "Romantik",
+  "cost": 160,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/makaron.webp"
+ },
+ {
+  "id": "cilekli_pasta",
+  "name": "Çilekli Kalp Pasta",
+  "category": "Romantik",
+  "cost": 220,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/cilekli_pasta.webp"
+ },
+ {
+  "id": "muzik_kutusu",
+  "name": "Müzik Kutusu",
+  "category": "Romantik",
+  "cost": 600,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/muzik_kutusu.webp"
+ },
+ {
+  "id": "romantik_aksam",
+  "name": "Romantik Akşam",
+  "category": "Romantik",
+  "cost": 1500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/romantik_aksam.webp"
+ },
+ {
+  "id": "dugun_pastasi",
+  "name": "Düğün Pastası",
+  "category": "Romantik",
+  "cost": 1200,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/dugun_pastasi.webp"
+ },
+ {
+  "id": "kugu_cifti",
+  "name": "Kuğu Çifti",
+  "category": "Romantik",
+  "cost": 2000,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kugu_cifti.webp"
+ },
+ {
+  "id": "kalp_lolipop",
+  "name": "Kalp Lolipop",
+  "category": "Romantik",
+  "cost": 35,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/kalp_lolipop.webp"
+ },
+ {
+  "id": "ruya_kapani",
+  "name": "Düş Kapanı",
+  "category": "Romantik",
+  "cost": 500,
+  "popular": false,
+  "variant": "standart",
+  "asset": "assets/gifts/ruya_kapani.webp"
+ }
 ]
