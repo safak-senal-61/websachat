@@ -18,7 +18,7 @@ extension _SocialScreens on _DesignPageState {
     final taps = <String, VoidCallback>{
       '248': () => _act('post_like', {'post_id': id}),
       '32': () => _openComments(id),
-      'Paylaş': () => _copy('$_share?p=$id'),
+      'Paylaş': () => _copy(_postLink(id)),
     };
     if (mine) taps['dots'] = () => _postActions(p);
     return FigmaItem(
@@ -452,9 +452,7 @@ extension _SocialScreens on _DesignPageState {
     final header = _feedHeader(author, post['created_at'], overMedia: mediaUrl != null);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
-      child: InkWell(
-        onTap: () => _push('/post?id=$id'),
-        child: Column(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (mediaUrl != null)
@@ -545,19 +543,31 @@ extension _SocialScreens on _DesignPageState {
                   const Spacer(),
                   IconButton(
                     tooltip: 'Paylaş',
-                    onPressed: () => _copy('$_share?p=$id'),
+                    onPressed: () => _copy(_postLink(id)),
                     icon: const Icon(Icons.ios_share_rounded, size: 18),
                   ),
                 ],
               ),
             ),
           ],
-        ),
       ),
     );
   }
 
   Widget _feedHeader(
+    Map<String, dynamic> author,
+    Object? createdAt, {
+    required bool overMedia,
+  }) {
+    final uid = _s(author['id']);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: uid.isEmpty ? null : () => _push('/profile?u=$uid'),
+      child: _feedHeaderRow(author, createdAt, overMedia: overMedia),
+    );
+  }
+
+  Widget _feedHeaderRow(
     Map<String, dynamic> author,
     Object? createdAt, {
     required bool overMedia,

@@ -42,13 +42,38 @@ class _DeepLinkHostState extends ConsumerState<DeepLinkHost> {
     });
   }
 
+  static const _hosts = {'websachat.com', 'www.websachat.com'};
+
   void _open(String raw) {
     final uri = Uri.tryParse(raw);
-    if (uri == null || uri.scheme != 'websachat') return;
+    if (uri == null) return;
+    final router = ref.read(routerProvider);
+    final isWeb =
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        _hosts.contains(uri.host.toLowerCase());
+    if (isWeb || uri.scheme == 'websachat') {
+      final seg = uri.pathSegments.where((e) => e.isNotEmpty).toList();
+      // https://websachat.com/p/<id> -> gönderi, /u/<id> -> profil.
+      if (seg.length >= 2 && seg.first == 'p') {
+        router.push('/post?id=${Uri.encodeQueryComponent(seg[1])}');
+        return;
+      }
+      if (seg.length >= 2 && (seg.first == 'u' || seg.first == 'profile')) {
+        router.push('/member?u=${Uri.encodeQueryComponent(seg[1])}');
+        return;
+      }
+      // Eski biçim: websachat.com/?p=<id>
+      final legacy = uri.queryParameters['p'];
+      if (legacy != null && legacy.isNotEmpty) {
+        router.push('/post?id=${Uri.encodeQueryComponent(legacy)}');
+        return;
+      }
+    }
+    if (uri.scheme != 'websachat') return;
     final path = uri.path.isEmpty ? '/' : uri.path;
     if (path == '/') return;
     final target = uri.hasQuery ? '$path?${uri.query}' : path;
-    ref.read(routerProvider).go(target);
+    router.go(target);
   }
 
   @override

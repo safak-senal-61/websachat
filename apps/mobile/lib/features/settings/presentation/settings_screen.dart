@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
@@ -54,12 +55,12 @@ class SettingsScreen extends ConsumerWidget {
               context,
               _searchEntries(context, ref, name: name),
             ),
-            icon: const Icon(Icons.search_rounded),
+            icon: const Icon(LucideIcons.search),
           ),
           IconButton(
             tooltip: 'Profili düzenle',
             onPressed: () => context.push('/profile-edit'),
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(LucideIcons.pencil),
           ),
         ],
       ),
@@ -89,46 +90,46 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             _group(
               context,
-              icon: Icons.account_balance_wallet_rounded,
+              icon: LucideIcons.wallet,
               title: 'Jetonlar',
               subtitle: '${_number(coins)} jeton · bakiye ve hareketler',
               initiallyExpanded: true,
               children: [
                 _statsGrid(context, [
               _StatCard(
-                icon: Icons.toll_rounded,
+                icon: LucideIcons.coins,
                 label: 'Kalan jeton',
                 value: _number(coins),
                 tint: colors.accent,
               ),
               _StatCard(
-                icon: Icons.add_circle_outline_rounded,
+                icon: LucideIcons.circlePlus,
                 label: 'Bugün eklenen',
                 value: _number(_int(wallet['today_added'], 0)),
                 caption: 'Bu hafta ${_number(_int(wallet['week_added'], 0))}',
                 tint: colors.success,
               ),
               _StatCard(
-                icon: Icons.remove_circle_outline_rounded,
+                icon: LucideIcons.circleMinus,
                 label: 'Bugün harcanan',
                 value: _number(_int(wallet['today_spent'], 0)),
                 caption: 'Bu hafta ${_number(_int(wallet['week_spent'], 0))}',
                 tint: colors.warning,
               ),
               _StatCard(
-                icon: Icons.savings_outlined,
+                icon: LucideIcons.piggyBank,
                 label: 'Toplam eklenen',
                 value: _number(_int(wallet['total_added'], 0)),
                 tint: colors.success,
               ),
               _StatCard(
-                icon: Icons.local_fire_department_outlined,
+                icon: LucideIcons.flame,
                 label: 'Toplam harcanan',
                 value: _number(_int(wallet['total_spent'], 0)),
                 tint: colors.warning,
               ),
               _StatCard(
-                icon: Icons.auto_awesome_rounded,
+                icon: LucideIcons.sparkles,
                 label: 'Seviye',
                 value: level.toString(),
                 caption: '${_number(_int(wallet['xp'], _int(me['xp'], 0)))} XP',
@@ -138,7 +139,7 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 _sectionCard(context, [
                   _SettingsRow(
-                    icon: Icons.account_balance_wallet_outlined,
+                    icon: LucideIcons.wallet,
                     title: 'Cüzdan',
                     subtitle: 'Bakiye ve jeton hareketleri',
                     onTap: () => context.push('/wallet'),
@@ -149,44 +150,44 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 10),
             _group(
               context,
-              icon: Icons.card_giftcard_rounded,
+              icon: LucideIcons.gift,
               title: 'Hediyeler ve süreler',
               subtitle: 'Gönderilen, alınan hediyeler ve kullanım süresi',
               children: [
                 _statsGrid(context, [
               _StatCard(
-                icon: Icons.card_giftcard_rounded,
+                icon: LucideIcons.gift,
                 label: 'Gönderilen hediye',
                 value: _number(_int(wallet['gift_sent_count'], 0)),
                 tint: colors.accent,
               ),
               _StatCard(
-                icon: Icons.payments_outlined,
+                icon: LucideIcons.banknote,
                 label: 'Hediye harcaması',
                 value: _number(_int(wallet['gift_spent'], 0)),
                 tint: colors.warning,
               ),
               _StatCard(
-                icon: Icons.redeem_rounded,
+                icon: LucideIcons.packageOpen,
                 label: 'Alınan hediye',
                 value: _number(_int(wallet['gift_received_count'], 0)),
                 tint: colors.success,
               ),
               _StatCard(
-                icon: Icons.workspace_premium_outlined,
+                icon: LucideIcons.crown,
                 label: 'Hediye geliri',
                 value: _number(_int(wallet['gift_received'], 0)),
                 tint: colors.success,
               ),
               _StatCard(
-                icon: Icons.graphic_eq_rounded,
+                icon: LucideIcons.radio,
                 label: 'Oda süresi',
                 value: _duration(_int(wallet['room_minutes'], 0)),
                 caption: 'Bugün ${_duration(_int(wallet['today_room_minutes'], 0))}',
                 tint: colors.info,
               ),
               _StatCard(
-                icon: Icons.video_call_outlined,
+                icon: LucideIcons.video,
                 label: 'Arama süresi',
                 value: _duration(_int(wallet['call_minutes'], 0)),
                 caption: 'Bugün ${_duration(_int(wallet['today_call_minutes'], 0))}',
@@ -196,7 +197,7 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 _sectionCard(context, [
                   _SettingsRow(
-                    icon: Icons.redeem_rounded,
+                    icon: LucideIcons.packageOpen,
                     title: 'Hediye koleksiyonum',
                     subtitle: 'Aldığın hediyeler, adetler ve nadirlik',
                     onTap: () => context.push(
@@ -211,19 +212,19 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             _sectionCard(context, [
               _SettingsRow(
-                icon: Icons.person_outline_rounded,
+                icon: LucideIcons.user,
                 title: 'Profil bilgileri',
                 subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
                 onTap: () => context.push('/profile-edit'),
               ),
               _SettingsRow(
-                icon: Icons.notifications_none_rounded,
+                icon: LucideIcons.bell,
                 title: 'Bildirimler',
                 subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
                 onTap: () => context.push('/notifications'),
               ),
               _SettingsRow(
-                icon: Icons.block_outlined,
+                icon: LucideIcons.ban,
                 title: 'Engellenen hesaplar',
                 subtitle: 'Engeli kaldır veya listeyi kontrol et',
                 onTap: () => _showBlocks(context, ref),
@@ -237,7 +238,7 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.giftAnimations,
                 onChanged: (value) =>
                     ref.read(appSettingsProvider.notifier).setGiftAnimations(value),
-                secondary: const Icon(Icons.auto_awesome_outlined),
+                secondary: _IconTile(LucideIcons.sparkles),
                 title: const Text('Hediye animasyonları'),
                 subtitle: const Text('Gönderimden sonra yükselen hediye ve patlama efekti'),
               ),
@@ -245,7 +246,7 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.giftConfirm,
                 onChanged: (value) =>
                     ref.read(appSettingsProvider.notifier).setGiftConfirm(value),
-                secondary: const Icon(Icons.fact_check_outlined),
+                secondary: _IconTile(LucideIcons.listChecks),
                 title: const Text('Göndermeden önce onay'),
                 subtitle: const Text('Jeton harcamadan önce özet gösterilir'),
               ),
@@ -253,12 +254,12 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.navigationBadge,
                 onChanged: (value) =>
                     ref.read(appSettingsProvider.notifier).setNavigationBadge(value),
-                secondary: const Icon(Icons.badge_outlined),
+                secondary: _IconTile(LucideIcons.badgeCheck),
                 title: const Text('Gezinme rozeti'),
                 subtitle: const Text('Okunmamış mesaj sayısını alt menüde göster'),
               ),
               _SettingsRow(
-                icon: Icons.palette_outlined,
+                icon: LucideIcons.palette,
                 title: 'Görünüm',
                 subtitle: 'Sistem, açık veya koyu tema',
                 onTap: () => showAppearanceSheet(context),
@@ -269,7 +270,7 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             _sectionCard(context, [
               _SettingsRow(
-                icon: Icons.manage_search_rounded,
+                icon: LucideIcons.scanSearch,
                 title: 'Ayarlarda ara',
                 subtitle: 'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
                 onTap: () => _openSearch(
@@ -278,13 +279,13 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _SettingsRow(
-                icon: Icons.file_upload_outlined,
+                icon: LucideIcons.fileUp,
                 title: 'Tercihleri dışa aktar',
                 subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
                 onTap: () => _exportPreferences(context, ref),
               ),
               _SettingsRow(
-                icon: Icons.settings_backup_restore_rounded,
+                icon: LucideIcons.archiveRestore,
                 title: 'Yedekten geri yükle',
                 subtitle: 'Panodaki Websachat ayar yedeğini uygula',
                 onTap: () => _importPreferences(context, ref),
@@ -295,38 +296,38 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             _sectionCard(context, [
               _SettingsRow(
-                icon: Icons.shield_outlined,
+                icon: LucideIcons.shieldCheck,
                 title: 'Gizlilik ve güvenlik',
                 subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
                 onTap: () => context.push('/safety'),
               ),
               _SettingsRow(
-                icon: Icons.history_rounded,
+                icon: LucideIcons.history,
                 title: 'Moderasyon geçmişi',
                 subtitle: 'Engellenen mesajlar, inceleme durumu ve itiraz',
                 onTap: () => context.push('/moderation-history'),
               ),
               _SettingsRow(
-                icon: Icons.gavel_outlined,
+                icon: LucideIcons.gavel,
                 title: 'Topluluk kuralları',
                 subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
                 onTap: () => _showRules(context),
               ),
               _SettingsRow(
-                icon: Icons.help_outline_rounded,
+                icon: LucideIcons.circleHelp,
                 title: 'Yardım merkezi',
                 subtitle: 'Sorun giderme ve destek yolları',
                 onTap: () => _showHelp(context),
               ),
               _SettingsRow(
-                icon: Icons.language_outlined,
+                icon: LucideIcons.languages,
                 title: 'Dil',
                 subtitle: 'Türkçe',
                 trailing: Text('Türkçe', style: context.text.labelMedium),
                 onTap: () => _notice(context, 'Şu anda yalnızca Türkçe destekleniyor.'),
               ),
               _SettingsRow(
-                icon: Icons.info_outline_rounded,
+                icon: LucideIcons.info,
                 title: 'Sürüm',
                 subtitle: 'Websachat mobil',
                 trailing: Text('0.1.0+1', style: context.text.labelMedium),
@@ -339,7 +340,7 @@ class SettingsScreen extends ConsumerWidget {
               clipBehavior: Clip.antiAlias,
               child: ListTile(
                 onTap: () => _signOut(context, ref),
-                leading: Icon(Icons.logout_rounded, color: colors.error),
+                leading: Icon(LucideIcons.logOut, color: colors.error),
                 title: Text(
                   'Oturumu kapat',
                   style: context.text.titleSmall?.copyWith(color: colors.error),
@@ -442,7 +443,7 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(Icons.toll_rounded, size: 16, color: colors.accent),
+                    Icon(LucideIcons.coins, size: 16, color: colors.accent),
                     const SizedBox(width: 4),
                     Text(
                       '${_number(coins)} jeton',
@@ -476,7 +477,7 @@ class SettingsScreen extends ConsumerWidget {
         Expanded(
           child: _quickAction(
             context,
-            icon: Icons.toll_rounded,
+            icon: LucideIcons.coins,
             label: 'Cüzdan',
             value: '${_number(coins)} jeton',
             onTap: () => context.push('/wallet'),
@@ -486,7 +487,7 @@ class SettingsScreen extends ConsumerWidget {
         Expanded(
           child: _quickAction(
             context,
-            icon: Icons.card_giftcard_rounded,
+            icon: LucideIcons.gift,
             label: 'Günlük jeton',
             value: canClaim ? '+50 jeton al' : 'Bugün alındı',
             onTap: canClaim
@@ -554,7 +555,7 @@ class SettingsScreen extends ConsumerWidget {
           for (var i = 0; i < children.length; i++) ...[
             children[i],
             if (i < children.length - 1)
-              Divider(height: 1, indent: 56, color: colors.divider),
+              Divider(height: 1, indent: 66, color: colors.divider),
           ],
         ],
       ),
@@ -617,25 +618,25 @@ class SettingsScreen extends ConsumerWidget {
     required String name,
   }) => [
     _SettingsSearchEntry(
-      icon: Icons.person_outline_rounded,
+      icon: LucideIcons.user,
       title: 'Profil bilgileri',
       subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
       onTap: () => context.push('/profile-edit'),
     ),
     _SettingsSearchEntry(
-      icon: Icons.account_balance_wallet_outlined,
+      icon: LucideIcons.wallet,
       title: 'Cüzdan ve jetonlar',
       subtitle: 'Bakiye, harcamalar ve jeton hareketleri',
       onTap: () => context.push('/wallet'),
     ),
     _SettingsSearchEntry(
-      icon: Icons.notifications_none_rounded,
+      icon: LucideIcons.bell,
       title: 'Bildirimler',
       subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
       onTap: () => context.push('/notifications'),
     ),
     _SettingsSearchEntry(
-      icon: Icons.redeem_rounded,
+      icon: LucideIcons.packageOpen,
       title: 'Hediye koleksiyonum',
       subtitle: 'Alınan hediyeler ve nadirlik seviyeleri',
       onTap: () => context.push(
@@ -643,49 +644,49 @@ class SettingsScreen extends ConsumerWidget {
       ),
     ),
     _SettingsSearchEntry(
-      icon: Icons.block_outlined,
+      icon: LucideIcons.ban,
       title: 'Engellenen hesaplar',
       subtitle: 'Engellenen kullanıcıları yönet',
       onTap: () => _showBlocks(context, ref),
     ),
     _SettingsSearchEntry(
-      icon: Icons.palette_outlined,
+      icon: LucideIcons.palette,
       title: 'Görünüm ve tema',
       subtitle: 'Sistem, açık veya koyu tema',
       onTap: () => showAppearanceSheet(context),
     ),
     _SettingsSearchEntry(
-      icon: Icons.shield_outlined,
+      icon: LucideIcons.shieldCheck,
       title: 'Gizlilik ve güvenlik',
       subtitle: 'Şikâyet ve güvenlik araçları',
       onTap: () => context.push('/safety'),
     ),
     _SettingsSearchEntry(
-      icon: Icons.history_rounded,
+      icon: LucideIcons.history,
       title: 'Moderasyon geçmişi',
       subtitle: 'Engellenen mesajlar ve itiraz durumu',
       onTap: () => context.push('/moderation-history'),
     ),
     _SettingsSearchEntry(
-      icon: Icons.gavel_outlined,
+      icon: LucideIcons.gavel,
       title: 'Topluluk kuralları',
       subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
       onTap: () => _showRules(context),
     ),
     _SettingsSearchEntry(
-      icon: Icons.help_outline_rounded,
+      icon: LucideIcons.circleHelp,
       title: 'Yardım merkezi',
       subtitle: 'Sorun giderme ve destek yolları',
       onTap: () => _showHelp(context),
     ),
     _SettingsSearchEntry(
-      icon: Icons.file_upload_outlined,
+      icon: LucideIcons.fileUp,
       title: 'Tercihleri dışa aktar',
       subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
       onTap: () => _exportPreferences(context, ref),
     ),
     _SettingsSearchEntry(
-      icon: Icons.settings_backup_restore_rounded,
+      icon: LucideIcons.archiveRestore,
       title: 'Yedekten geri yükle',
       subtitle: 'Panodaki ayar yedeğini uygula',
       onTap: () => _importPreferences(context, ref),
@@ -888,7 +889,7 @@ class SettingsScreen extends ConsumerWidget {
                   const ListTile(title: Text('Engellenen hesaplar')),
                   for (final item in blocks.whereType<Map>())
                     ListTile(
-                      leading: const Icon(Icons.block_outlined),
+                      leading: const Icon(LucideIcons.ban),
                       title: Text(_text(item['name'], 'Kullanıcı')),
                       subtitle: Text(
                         _text(item['handle'], '').isEmpty
@@ -1060,7 +1061,7 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
       IconButton(
         tooltip: 'Temizle',
         onPressed: () => query = '',
-        icon: const Icon(Icons.close_rounded),
+        icon: const Icon(LucideIcons.x),
       ),
   ];
 
@@ -1108,7 +1109,7 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
           leading: Icon(entry.icon),
           title: Text(entry.title),
           subtitle: Text(entry.subtitle),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(LucideIcons.chevronRight),
           onTap: () => close(context, entry),
         );
       },
@@ -1135,10 +1136,48 @@ class _SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon),
-      title: Text(title),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: _IconTile(icon),
+      title: Text(title, style: context.text.titleSmall),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
+      trailing:
+          trailing ??
+          Icon(
+            LucideIcons.chevronRight,
+            size: 18,
+            color: context.colors.textSecondary,
+          ),
+    );
+  }
+}
+
+/// Ayar satırlarının solundaki renkli, yuvarlatılmış ikon kutusu.
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tints = [colors.accent, colors.info, colors.success, colors.warning];
+    final tint = tints[icon.codePoint % tints.length];
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tint.withValues(alpha: 0.26),
+            tint.withValues(alpha: 0.10),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: tint.withValues(alpha: 0.22)),
+      ),
+      child: Icon(icon, size: 19, color: tint),
     );
   }
 }

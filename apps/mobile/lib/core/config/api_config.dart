@@ -13,7 +13,7 @@ class ApiConfig {
   );
   static const emailConfirmedUrl = String.fromEnvironment(
     'EMAIL_CONFIRMED_URL',
-    defaultValue: 'https://safak-senal-61.github.io/websachat/dogrulandi/',
+    defaultValue: 'https://websachat.com/dogrulandi/',
   );
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',

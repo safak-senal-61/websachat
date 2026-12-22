@@ -16,6 +16,7 @@ import '../../features/moderation/presentation/moderation_history_screen.dart';
 import '../../features/navigation/app_shell.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/social/presentation/dm_chat_screen.dart';
+import '../../features/social/presentation/follow_list_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../figma/pages.dart';
@@ -303,6 +304,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           's18',
           params: state.uri.queryParameters,
           key: ValueKey('s18\${state.uri}'),
+        ),
+      ),
+      GoRoute(
+        path: '/follows',
+        builder: (_, state) => FollowListScreen(
+          userId: state.uri.queryParameters['u'] ?? '',
+          kind: state.uri.queryParameters['kind'] ?? 'followers',
+          name: state.uri.queryParameters['name'] ?? '',
+          key: ValueKey('follows:${state.uri}'),
         ),
       ),
       GoRoute(
