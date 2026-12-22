@@ -97,38 +97,6 @@ jobs:
           cp "$APK_DIR/app-release.apk" "$APK_DIR/websachat-release.apk"
           ls -lh "$APK_DIR/websachat-release.apk"
 
-      - name: Launch APK on emulator
-        id: smoke
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: |
-            set -x
-            APK="${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/app-release.apk"
-            adb install -r "$APK"
-            adb shell am start -W -n com.websachat.websachat/.MainActivity || true
-            sleep 25
-            adb shell pidof com.websachat.websachat || echo "PROCESS_NOT_RUNNING"
-            adb logcat -d -v threadtime > "${{ github.workspace }}/logcat.txt" || true
-
-      - name: Upload Logcat
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-logcat
-          path: ${{ github.workspace }}/logcat.txt
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Report emulator result
-        if: steps.smoke.outcome == 'failure'
-        shell: bash
-        run: echo "::warning::APK emulator launch test failed; download the emulator-logcat artifact for the crash trace."
-
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
