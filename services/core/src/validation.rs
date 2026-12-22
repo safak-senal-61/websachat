@@ -120,6 +120,26 @@ pub fn validate_upload(mime_type: &str, byte_size: i64) -> Result<MimeRule, ApiE
     Ok(rule)
 }
 
+/// Trims and lowercases an e-mail address and rejects obviously invalid input.
+/// The address is only used to reach Supabase and OneSignal, so the check stays
+/// deliberately small: length, a single `@`, and a dotted domain.
+pub fn normalize_email(value: &str) -> Result<String, ApiError> {
+    let email = value.trim().to_ascii_lowercase();
+    let invalid = || ApiError::Validation("Geçerli bir e-posta adresi gir.");
+    if email.len() < 5 || email.len() > 254 || email.chars().any(char::is_whitespace) {
+        return Err(invalid());
+    }
+    let mut parts = email.split('@');
+    let (Some(local), Some(domain), None) = (parts.next(), parts.next(), parts.next()) else {
+        return Err(invalid());
+    };
+    let dotted = domain.contains('.') && !domain.starts_with('.');
+    if local.is_empty() || !dotted || domain.ends_with('.') {
+        return Err(invalid());
+    }
+    Ok(email)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,24 +206,4 @@ mod tests {
         assert!(validate_upload("image/png", 10 * MIB).is_ok());
         assert!(validate_upload("text/html", 10).is_err());
     }
-}
-
-/// Trims and lowercases an e-mail address and rejects obviously invalid input.
-/// The address is only used to reach Supabase and OneSignal, so the check stays
-/// deliberately small: length, a single `@`, and a dotted domain.
-pub fn normalize_email(value: &str) -> Result<String, ApiError> {
-    let email = value.trim().to_ascii_lowercase();
-    let invalid = || ApiError::Validation("Geçerli bir e-posta adresi gir.");
-    if email.len() < 5 || email.len() > 254 || email.chars().any(char::is_whitespace) {
-        return Err(invalid());
-    }
-    let mut parts = email.split('@');
-    let (Some(local), Some(domain), None) = (parts.next(), parts.next(), parts.next()) else {
-        return Err(invalid());
-    };
-    let dotted = domain.contains('.') && !domain.starts_with('.');
-    if local.is_empty() || !dotted || domain.ends_with('.') {
-        return Err(invalid());
-    }
-    Ok(email)
 }
