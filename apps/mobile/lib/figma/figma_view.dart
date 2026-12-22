@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/widgets/wordmark.dart';
 import 'figma_node.dart';
+import '../core/media/media_image.dart';
 
 /// A text input that replaces a placeholder text of the design.
 class FigmaInput {
@@ -314,7 +315,7 @@ class FigmaBuilder {
     final avatarUrl = n.avatarUrl;
     if (avatarUrl != null && avatarUrl.isNotEmpty) {
       return ClipOval(
-        child: Image.network(
+        child: mediaImage(
           avatarUrl,
           width: n.w,
           height: n.h,
@@ -436,7 +437,7 @@ class FigmaBuilder {
           image: DecorationImage(
             image: n.imageUrl == null
                 ? AssetImage('assets/figma/img/${fill.imageRef}.jpg')
-                : NetworkImage(n.imageUrl!),
+                : mediaImageProvider(n.imageUrl!),
             fit: n.imageFit == 'contain' ? BoxFit.contain : BoxFit.cover,
           ),
         );
@@ -481,7 +482,7 @@ class FigmaBuilder {
     final fills = n.fills;
     Widget? imageLayer(FigmaFill f) {
       if (f.kind != 'i' || n.imageUrl == null) return null;
-      return Image.network(
+      return mediaImage(
         n.imageUrl!,
         fit: n.imageFit == 'contain' ? BoxFit.contain : BoxFit.cover,
         gaplessPlayback: true,

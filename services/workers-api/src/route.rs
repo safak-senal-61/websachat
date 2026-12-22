@@ -25,6 +25,7 @@ pub enum Route {
     SignupCode,
     SignupResend,
     SignupVerify,
+    AdminPush,
     Realtime,
     JoinCall(Result<Uuid, ()>),
     EndCall(Result<Uuid, ()>),
@@ -125,6 +126,10 @@ pub fn resolve(method: &str, path: &str) -> Resolved {
         },
         ["v1", "auth", "signup", "verify"] => match method {
             "POST" => Matched(Route::SignupVerify),
+            _ => MethodNotAllowed("POST"),
+        },
+        ["v1", "admin", "push"] => match method {
+            "POST" => Matched(Route::AdminPush),
             _ => MethodNotAllowed("POST"),
         },
         ["v1", "app", name] => match method {

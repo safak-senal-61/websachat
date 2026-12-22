@@ -8,8 +8,9 @@ use worker::{Env, Headers, Request, Response, Result};
 
 use websachat_core::{
     dto::{
-        CreatePostRequest, CreateUploadRequest, PasswordCodeRequest, PasswordVerifyRequest,
-        SendMessageRequest, SignupRequest, SignupResendRequest, UpsertProfileRequest,
+        AdminPushRequest, CreatePostRequest, CreateUploadRequest, PasswordCodeRequest,
+        PasswordVerifyRequest, SendMessageRequest, SignupRequest, SignupResendRequest,
+        UpsertProfileRequest,
     },
     error::ApiError,
 };
@@ -138,6 +139,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                 message_key: &config.message_key,
                 push: push_config.as_ref(),
                 email: email_config.as_ref(),
+                admin_secret: config::read(&env, "ADMIN_INGEST_SECRET"),
             };
             dispatch(route, &ctx, &url, content_type.as_deref(), &body).await
         }
@@ -201,6 +203,10 @@ async fn dispatch(
         Route::PasswordVerify => {
             let payload: PasswordVerifyRequest = parse_json(content_type, body)?;
             handlers::verify_password_code(ctx, payload).await?
+        }
+        Route::AdminPush => {
+            let payload: AdminPushRequest = parse_json(content_type, body)?;
+            handlers::admin_push(ctx, payload).await?
         }
         Route::SignupCode => {
             let payload: SignupRequest = parse_json(content_type, body)?;

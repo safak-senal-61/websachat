@@ -90,3 +90,7 @@ jobs:
           workingDirectory: services/workers-api
           wranglerVersion: "4"
           command: deploy
+          secrets: |
+            ADMIN_INGEST_SECRET
+        env:
+          ADMIN_INGEST_SECRET: ${{ secrets.ADMIN_INGEST_SECRET }}

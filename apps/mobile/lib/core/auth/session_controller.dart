@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../cache/local_cache.dart';
 import '../config/api_config.dart';
 import '../network/http_client.dart';
 import '../theme/theme_controller.dart';
@@ -193,6 +194,7 @@ class SessionController extends Notifier<Session?> {
 
   Future<void> signOut() async {
     await ref.read(sharedPreferencesProvider).remove(_sessionKey);
+    await LocalCache.clear();
     state = null;
   }
 

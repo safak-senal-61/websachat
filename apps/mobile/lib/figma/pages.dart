@@ -13,6 +13,7 @@ import 'package:record/record.dart';
 import '../core/app/app_api.dart';
 import '../core/config/api_config.dart';
 import '../core/auth/session_controller.dart';
+import '../core/media/media_image.dart';
 import '../core/network/api_client.dart';
 import '../core/network/http_client.dart';
 import '../core/theme/theme_controller.dart';
@@ -244,7 +245,19 @@ class _DesignPageState extends ConsumerState<DesignPage> {
     setState(() => _notice = text);
   }
 
-  void _push(String path) => context.push(path);
+  void _push(String path) {
+    // Member profiles live inside a tab branch. From a page that sits above the
+    // tabs (post detail, rooms, ...) pushing that branch route would only
+    // change the hidden tab underneath, so use the stand-alone route instead.
+    final outsideTabs = StatefulNavigationShell.maybeOf(context) == null;
+    final isMember =
+        path.startsWith('/profile?u=') || path.startsWith('/user?u=');
+    if (outsideTabs && isMember) {
+      context.push('/member${path.substring(path.indexOf('?'))}');
+      return;
+    }
+    context.push(path);
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -257,14 +270,15 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   void _soon(String what) => _showNotice('$what yakında.');
 
   dynamic _q(String fn, [Map<String, dynamic> args = const {}]) {
-    final result = ref.watch(appQueryProvider(AppQuery(fn, args)));
+    final query = AppQuery(fn, args);
+    final result = ref.watch(appQueryProvider(query));
     final error = result.error;
     if (error != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showNotice(error);
       });
     }
-    return result.value;
+    return result.value ?? cachedQueryResult(query);
   }
 
   Map<String, dynamic> _qm(String fn, [Map<String, dynamic> args = const {}]) {
@@ -311,7 +325,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   String? _mediaUrl(String? id) {
     final mediaId = id?.trim() ?? '';
     if (mediaId.isEmpty) return null;
-    return ref.watch(mediaUrlProvider(mediaId)).value;
+    return mediaUrlOf(ref, mediaId);
   }
 
   String _ago(Object? iso) {
