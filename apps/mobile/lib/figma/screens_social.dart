@@ -242,7 +242,7 @@ extension _SocialScreens on _DesignPageState {
 
   ImageProvider<Object>? _avatarImage(Object? id) {
     final url = _mediaUrl(_s(id));
-    return url == null ? null : NetworkImage(url);
+    return url == null ? null : mediaImageProvider(url);
   }
 
   Future<void> _postActions(Map<String, dynamic> post) async {
@@ -451,7 +451,7 @@ extension _SocialScreens on _DesignPageState {
     final id = _s(post['id']);
     final header = _feedHeader(author, post['created_at'], overMedia: mediaUrl != null);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
       child: InkWell(
         onTap: () => _push('/post?id=$id'),
         child: Column(
@@ -459,13 +459,13 @@ extension _SocialScreens on _DesignPageState {
           children: [
             if (mediaUrl != null)
               ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 child: AspectRatio(
-                  aspectRatio: 4 / 5,
+                  aspectRatio: 1,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.network(
+                      mediaImage(
                         mediaUrl,
                         fit: BoxFit.cover,
                         gaplessPlayback: true,
@@ -500,15 +500,15 @@ extension _SocialScreens on _DesignPageState {
               )
             else
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
                 child: header,
               ),
             if (body.isNotEmpty)
               Padding(
                 padding: EdgeInsets.fromLTRB(
-                  16,
+                  4,
                   mediaUrl == null ? 8 : 10,
-                  16,
+                  4,
                   6,
                 ),
                 child: Text(
@@ -523,7 +523,7 @@ extension _SocialScreens on _DesignPageState {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: EdgeInsets.zero,
               child: Row(
                 children: [
                   TextButton.icon(
@@ -692,7 +692,7 @@ extension _SocialScreens on _DesignPageState {
     final myName = _s(me['name'], 'Sen');
     h.replace['2:1243'] = (n) => ClipOval(
       child: myAvatar != null && myAvatar.isNotEmpty
-          ? Image.network(
+          ? mediaImage(
               myAvatar,
               width: n.w,
               height: n.h,
@@ -736,7 +736,7 @@ extension _SocialScreens on _DesignPageState {
       } else {
         h.replace['2:1253'] = (n) => ClipRRect(
           borderRadius: BorderRadius.circular(n.radius > 0 ? n.radius : 12),
-          child: Image.network(
+          child: mediaImage(
             preview,
             width: n.w,
             height: n.h,
@@ -785,6 +785,8 @@ extension _SocialScreens on _DesignPageState {
   // ---- s18 post ---------------------------------------------------------------------------
 
   void _wirePost(_H h) {
+    // The page title is already in the app bar; drop the duplicate heading.
+    h.hide.add('2:1272');
     final id = _params['id'];
     final post = id == null
         ? const <String, dynamic>{}

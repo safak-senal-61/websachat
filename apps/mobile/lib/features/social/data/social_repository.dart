@@ -67,16 +67,16 @@ final conversationProvider = FutureProvider.autoDispose
 final unreadMessagesProvider = Provider<int>((ref) {
   final session = ref.watch(sessionControllerProvider);
   if (session == null) return 0;
-  final remote = ref.watch(appQueryProvider(AppQuery('dm_unread_count')));
-  final value = remote.value;
+  final query = AppQuery('dm_unread_count');
+  final remote = ref.watch(appQueryProvider(query));
+  // While the first answer is on its way keep the last known count instead of
+  // deriving a number from half-loaded conversations (that made a stale badge
+  // flash after reopening the app).
+  final value = remote.value ?? cachedQueryResult(query);
   if (value is Map && value['unread'] is num) {
     return (value['unread'] as num).toInt();
   }
-  return ref
-          .watch(conversationsProvider)
-          .value
-          ?.fold<int>(0, (sum, chat) => sum + chat.unread) ??
-      0;
+  return 0;
 });
 
 /// Local preview data is isolated per account. No network calls, fake delivery

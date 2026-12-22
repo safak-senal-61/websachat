@@ -142,6 +142,23 @@ pub struct SignupResendRequest {
     pub email: String,
 }
 
+#[derive(Deserialize)]
+pub struct AdminPushRequest {
+    pub title: String,
+    pub body: String,
+    /// `all` (varsayılan) ya da `user`.
+    #[serde(default)]
+    pub audience: Option<String>,
+    #[serde(default)]
+    pub handle: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct AdminPushResponse {
+    pub ok: bool,
+    pub detail: String,
+}
+
 #[derive(Serialize)]
 pub struct SignupUser {
     pub id: String,

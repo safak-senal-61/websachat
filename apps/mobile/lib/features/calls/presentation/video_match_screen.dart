@@ -14,6 +14,7 @@ import '../../calls/presentation/call_failure_text.dart';
 import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../../social/data/media_uploader.dart';
+import '../../../core/media/media_image.dart';
 
 class _FloatingReaction {
   _FloatingReaction({
@@ -330,12 +331,12 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     final myAvatarId = me['avatar_media_id']?.toString() ?? '';
     final myAvatarUrl = myAvatarId.isEmpty
         ? null
-        : ref.watch(mediaUrlProvider(myAvatarId)).value;
+        : mediaUrlOf(ref, myAvatarId);
 
     final peer = _current;
     final avatarId = peer?['avatar_media_id']?.toString() ?? '';
     final avatarUrl =
-        avatarId.isEmpty ? null : ref.watch(mediaUrlProvider(avatarId)).value;
+        avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
     final rawName = peer?['name']?.toString().trim() ?? '';
     final rawHandle = peer?['handle']?.toString().trim() ?? '';
     final displayName = rawName.isEmpty ? 'Kullanıcı' : rawName;
@@ -418,7 +419,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                             radius: 18,
                             backgroundColor: const Color(0xFF2D2742),
                             backgroundImage: myAvatarUrl != null
-                                ? NetworkImage(myAvatarUrl)
+                                ? mediaImageProvider(myAvatarUrl)
                                 : null,
                             child: myAvatarUrl == null
                                 ? Text(
@@ -507,7 +508,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                   fit: StackFit.expand,
                                   children: [
                                     if (avatarUrl != null)
-                                      Image.network(
+                                      mediaImage(
                                         avatarUrl,
                                         fit: BoxFit.cover,
                                         gaplessPlayback: true,

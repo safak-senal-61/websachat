@@ -107,3 +107,21 @@ export async function decryptMessages(
     locked: body.locked ?? 0,
   };
 }
+
+export async function sendPush(input: {
+  title: string;
+  body: string;
+  audience: "all" | "user";
+  handle?: string;
+}): Promise<string> {
+  const response = await fetch(`${ADMIN_API_BASE}/push`, {
+    method: "POST",
+    headers: { ...authHeaders(), "content-type": "application/json" },
+    cache: "no-store",
+    credentials: "same-origin",
+    body: JSON.stringify(input),
+  });
+  const out = (await response.json().catch(() => ({}))) as { error?: string; detail?: string };
+  if (!response.ok) throw new Error(out.error ?? `HTTP ${response.status}`);
+  return out.detail ?? "";
+}

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../social/data/media_uploader.dart';
+import '../../../core/media/media_image.dart';
 
 class UserSearchScreen extends ConsumerStatefulWidget {
   const UserSearchScreen({super.key});
@@ -18,7 +19,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
   final _searchCtrl = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  bool _loading = true;
+  bool _loading = false;
   String? _error;
   List<Map<String, dynamic>> _users = const [];
   final Set<String> _busyIds = {};
@@ -26,7 +27,6 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
   }
 
   @override
@@ -37,6 +37,15 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
   }
 
   Future<void> _load() async {
+    // Arama yapılmadan kullanıcı listesi gösterilmez.
+    if (_query.isEmpty) {
+      setState(() {
+        _users = const [];
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -161,6 +170,16 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                       ],
                     ),
                   )
+                : _query.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        'Kişileri bulmak için isim veya @kullanıcı adı ara.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
                 : _users.isEmpty
                 ? const Center(child: Text('Eşleşen kullanıcı bulunamadı.'))
                 : RefreshIndicator(
@@ -180,7 +199,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                         final avatarId = u['avatar_media_id']?.toString() ?? '';
                         final avatarUrl = avatarId.isEmpty
                             ? null
-                            : ref.watch(mediaUrlProvider(avatarId)).value;
+                            : mediaUrlOf(ref, avatarId);
                         final busy = _busyIds.contains(uid);
 
                         return Material(
@@ -199,7 +218,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                                 CircleAvatar(
                                   backgroundColor: const Color(0xFF2D2742),
                                   backgroundImage: avatarUrl != null
-                                      ? NetworkImage(avatarUrl)
+                                      ? mediaImageProvider(avatarUrl)
                                       : null,
                                   child: avatarUrl == null
                                       ? Text(

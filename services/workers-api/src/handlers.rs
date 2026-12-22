@@ -45,6 +45,8 @@ pub struct Ctx<'a> {
     pub push: Option<&'a PushConfig>,
     /// Şifre sıfırlama e-postası ayarları; tanımlı değilse özellik kapalıdır.
     pub email: Option<&'a crate::email_auth::EmailAuth>,
+    /// Yönetim panelinden gelen isteklerin ortak gizli anahtarı.
+    pub admin_secret: Option<String>,
 }
 
 pub struct Reply {
@@ -867,4 +869,73 @@ pub async fn verify_signup_code(
             },
         },
     )
+}
+
+/// Yönetim panelinden gelen push isteği. `Authorization: Bearer <ADMIN_INGEST_SECRET>`.
+pub async fn admin_push(
+    ctx: &Ctx<'_>,
+    payload: websachat_core::dto::AdminPushRequest,
+) -> Result<Reply, ApiError> {
+    let expected = ctx.admin_secret.as_deref().ok_or(ApiError::Unavailable)?;
+    let given = ctx
+        .authorization
+        .as_deref()
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .unwrap_or("");
+    let same = given.len() == expected.len()
+        && given
+            .bytes()
+            .zip(expected.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0;
+    if !same {
+        return Err(ApiError::Unauthorized);
+    }
+    let title = payload.title.trim();
+    let body = payload.body.trim();
+    if title.is_empty()
+        || body.is_empty()
+        || title.chars().count() > 65
+        || body.chars().count() > 180
+    {
+        return Err(ApiError::Validation(
+            "Başlık ve mesaj zorunlu, kısa olmalı.",
+        ));
+    }
+    let push = ctx.push.ok_or(ApiError::Unavailable)?;
+    let result = if payload.audience.as_deref() == Some("user") {
+        let handle = payload
+            .handle
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('@')
+            .to_ascii_lowercase();
+        let row = ctx
+            .db
+            .query_opt(
+                "select id::text as id from profiles where handle = $1::text",
+                &[Param::from(handle)],
+            )
+            .await
+            .map_err(db_internal)?
+            .ok_or(ApiError::NotFound("Kullanıcı bulunamadı."))?;
+        let id = row.text("id").map_err(db_internal)?;
+        push.send_push(&[id], title, body).await
+    } else {
+        push.send_to_all(title, body).await
+    };
+    match result {
+        Ok(detail) => Reply::json(
+            200,
+            &websachat_core::dto::AdminPushResponse { ok: true, detail },
+        ),
+        Err(detail) => {
+            log_warn(&format!("admin push failed: {detail}"));
+            Reply::json(
+                502,
+                &websachat_core::dto::AdminPushResponse { ok: false, detail },
+            )
+        }
+    }
 }

@@ -1,6 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart'
+    show
+        BottomActionBarConfig,
+        CategoryViewConfig,
+        Config,
+        EmojiPicker,
+        EmojiViewConfig,
+        SearchViewConfig;
 import 'package:flutter/services.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
@@ -19,6 +27,7 @@ import '../../realtime/realtime_client.dart';
 import '../data/media_uploader.dart';
 import 'photo_crop_screen.dart';
 import 'voice_message_bubble.dart';
+import '../../../core/media/media_image.dart';
 
 class DmChatScreen extends ConsumerStatefulWidget {
   const DmChatScreen({super.key, required this.conversationId});
@@ -568,44 +577,40 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   }
 
   Future<void> _openEmojiSheet() async {
-    const emojis = [
-      '😀',
-      '😂',
-      '😍',
-      '🔥',
-      '❤️',
-      '👏',
-      '🎉',
-      '🙌',
-      '😭',
-      '😎',
-      '🥳',
-      '👍',
-    ];
+    const panel = Color(0xFF211E2D);
+    const lime = Color(0xFFD8FF76);
+    _inputFocus.unfocus();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF211E2D),
+      backgroundColor: panel,
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final e in emojis)
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    _inputCtrl.text = '${_inputCtrl.text}$e';
-                    Navigator.pop(ctx);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(e, style: const TextStyle(fontSize: 28)),
-                  ),
-                ),
-            ],
+        top: false,
+        child: EmojiPicker(
+          textEditingController: _inputCtrl,
+          config: const Config(
+            height: 340,
+            emojiViewConfig: EmojiViewConfig(
+              backgroundColor: panel,
+              columns: 8,
+              emojiSizeMax: 30,
+            ),
+            categoryViewConfig: CategoryViewConfig(
+              backgroundColor: panel,
+              indicatorColor: lime,
+              iconColor: Colors.white54,
+              iconColorSelected: lime,
+              backspaceColor: lime,
+            ),
+            bottomActionBarConfig: BottomActionBarConfig(
+              backgroundColor: panel,
+              buttonColor: panel,
+              buttonIconColor: lime,
+            ),
+            searchViewConfig: SearchViewConfig(
+              backgroundColor: panel,
+              buttonIconColor: Colors.white70,
+              hintText: 'Emoji ara',
+            ),
           ),
         ),
       ),
@@ -622,7 +627,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     final peerAvatarId = _peer['avatar_media_id']?.toString() ?? '';
     final peerAvatarUrl = peerAvatarId.isEmpty
         ? null
-        : ref.watch(mediaUrlProvider(peerAvatarId)).value;
+        : mediaUrlOf(ref, peerAvatarId);
 
     final baseDark = ChatTheme.dark();
     final theme = baseDark.copyWith(
@@ -653,14 +658,14 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         title: InkWell(
           onTap: _peer['id'] == null
               ? null
-              : () => context.push('/profile?u=${_peer['id']}'),
+              : () => context.push('/member?u=${_peer['id']}'),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 18,
                 backgroundColor: const Color(0xFF2D2742),
                 backgroundImage: peerAvatarUrl != null
-                    ? NetworkImage(peerAvatarUrl)
+                    ? mediaImageProvider(peerAvatarUrl)
                     : null,
                 child: peerAvatarUrl == null
                     ? Text(
@@ -857,7 +862,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                         builder: (_) => Dialog(
                                           backgroundColor: Colors.black,
                                           child: InteractiveViewer(
-                                            child: Image.network(msg.source),
+                                            child: mediaImage(msg.source),
                                           ),
                                         ),
                                       ),
@@ -871,7 +876,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                             child: Icon(Icons.broken_image),
                                           ),
                                         )
-                                      : Image.network(
+                                      : mediaImage(
                                           msg.source,
                                           width: 220,
                                           height: 220,
@@ -1041,6 +1046,14 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         Icons.card_giftcard_rounded,
                         size: 21,
                         color: lime,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Emoji',
+                      onPressed: _openEmojiSheet,
+                      icon: const Icon(
+                        Icons.emoji_emotions_outlined,
+                        size: 22,
                       ),
                     ),
                     Expanded(

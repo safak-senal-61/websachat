@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/cache/local_cache.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/http_client.dart';
 
@@ -21,8 +22,14 @@ final mediaUrlProvider =
   if (url.isEmpty) {
     throw const ApiException(502, 'media_url', 'Görsel bağlantısı alınamadı.');
   }
+  LocalCache.putMediaUrl(mediaId, url);
   return url;
 });
+
+/// Fresh signed URL when known, otherwise the last one from the cache so
+/// pictures can be drawn from disk on the very first frame.
+String? mediaUrlOf(WidgetRef ref, String mediaId) =>
+    ref.watch(mediaUrlProvider(mediaId)).value ?? LocalCache.mediaUrl(mediaId);
 
 /// Uploads a selected image through the Worker's short-lived R2 ticket.
 class MediaUploader {

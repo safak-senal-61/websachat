@@ -306,6 +306,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/member',
+        builder: (_, state) => DesignPage(
+          's25',
+          params: state.uri.queryParameters,
+          showBottomBar: false,
+          key: ValueKey('member:${state.uri}'),
+        ),
+      ),
+      GoRoute(
         path: '/chat',
         pageBuilder: (_, state) => MaterialPage(
           key: ValueKey(

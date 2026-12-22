@@ -26,6 +26,7 @@ import {
   type Role,
   type TeamMember,
 } from "./data";
+import { sendPush } from "./api";
 import { SETTINGS, createRecord, grantCoins, saveRecord } from "./store";
 import {
   AreaChart,
@@ -555,23 +556,48 @@ export function Notifications() {
   );
   const [dmSent, setDmSent] = useState<string | null>(null);
 
-  const sendDirect = () => {
+  const [pushError, setPushError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const sendDirect = async () => {
     if (!dmSubject.trim() || !dmBody.trim()) return;
-    void createRecord("notifications", { title: `[${channel}] ${dmSubject.trim()}`, body: dmBody.trim(), audience: dmUser, opened: 0, direct: true });
-    setDmSent(
-      `${dmUser} · ${channel === "email" ? "e-posta" : "push"} kayda alındı (gönderim sağlayıcısı bağlı değil)`,
-    );
+    setPushError(null);
+    if (channel === "push") {
+      setBusy(true);
+      try {
+        await sendPush({ title: dmSubject.trim().slice(0, 65), body: dmBody.trim().slice(0, 180), audience: "user", handle: dmUser });
+        void createRecord("notifications", { title: `[push] ${dmSubject.trim()}`, body: dmBody.trim(), audience: dmUser, opened: 0, direct: true });
+        setDmSent(`${dmUser} · push OneSignal'a iletildi`);
+      } catch (e) {
+        setPushError(e instanceof Error ? e.message : "Push gönderilemedi.");
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      void createRecord("notifications", { title: `[email] ${dmSubject.trim()}`, body: dmBody.trim(), audience: dmUser, opened: 0, direct: true });
+      setDmSent(`${dmUser} · e-posta kayda alındı (gönderim sağlayıcısı bağlı değil)`);
+    }
     window.setTimeout(() => setDmSent(null), 3500);
   };
 
-  const send = () => {
+  const send = async () => {
     if (!title.trim() || !body.trim()) return;
+    setPushError(null);
+    setBusy(true);
+    try {
+      await sendPush({ title: title.trim(), body: body.trim(), audience: "all" });
+    } catch (e) {
+      setPushError(e instanceof Error ? e.message : "Push gönderilemedi.");
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
     const id = `n${Date.now().toString(36)}`;
     setHistory((prev) => [
-      { id, title: title.trim(), audience, sent: "şimdi", opened: 0 },
+      { id, title: title.trim(), audience: "Tüm kullanıcılar", sent: "şimdi", opened: 0 },
       ...prev,
     ]);
-    void createRecord("notifications", { id, title: title.trim(), body: body.trim(), audience, opened: 0 });
+    void createRecord("notifications", { id, title: title.trim(), body: body.trim(), audience: "Tüm kullanıcılar", opened: 0 });
     setSent(true);
     window.setTimeout(() => setSent(false), 2500);
   };
@@ -635,7 +661,8 @@ export function Notifications() {
             <div className="flex items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={send}
+                onClick={() => void send()}
+                disabled={busy}
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan to-sky px-4 py-2.5 text-[12.5px] font-bold text-[#03101c]"
               >
                 <Send size={14} />
@@ -643,8 +670,11 @@ export function Notifications() {
               </button>
               {sent && (
                 <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-lime">
-                  <Check size={12} /> Kuyruğa alındı
+                  <Check size={12} /> OneSignal'a iletildi
                 </span>
+              )}
+              {pushError && (
+                <span className="font-mono text-[10.5px] text-red-400">{pushError}</span>
               )}
             </div>
           </div>
@@ -734,7 +764,8 @@ export function Notifications() {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={sendDirect}
+            onClick={() => void sendDirect()}
+            disabled={busy}
             className="inline-flex items-center gap-2 rounded-xl border border-cyan/30 bg-cyan/10 px-4 py-2.5 text-[12.5px] font-bold text-cyan"
           >
             <Send size={14} /> Gönder

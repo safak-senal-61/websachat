@@ -21,6 +21,7 @@ extension _AccountScreens on _DesignPageState {
           onSubmit: _signIn,
         );
         h.labels['Şifremi unuttum'] = () => _push('/forgot-password');
+        h.ids['2:2178'] = () => _push('/forgot-password');
         h.ids['2:2197'] = () => context.go('/register');
         h.labels['Google ile devam et'] = () =>
             _showNotice('Google ile giriş henüz yok. E-posta ile giriş yap.');
@@ -668,7 +669,7 @@ extension _AccountScreens on _DesignPageState {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: url != null
-              ? Image.network(
+              ? mediaImage(
                   url,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,

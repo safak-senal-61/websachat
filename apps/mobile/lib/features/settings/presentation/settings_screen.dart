@@ -12,6 +12,7 @@ import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/appearance_sheet.dart';
 import '../../social/data/media_uploader.dart';
 import '../data/app_settings.dart';
+import '../../../core/media/media_image.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -35,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
     final avatarId = me['avatar_media_id']?.toString() ?? '';
     final avatarUrl = avatarId.isEmpty
         ? null
-        : ref.watch(mediaUrlProvider(avatarId)).value;
+        : mediaUrlOf(ref, avatarId);
     final level = _int(me['level'], 1);
     final coins = _int(wallet['coins'], _int(me['coins'], 0));
     final canClaim = wallet['can_claim'] == true;
@@ -84,9 +85,16 @@ class SettingsScreen extends ConsumerWidget {
               canClaim: canClaim,
             ),
             const SizedBox(height: 22),
-            _sectionTitle(context, 'Jeton özeti'),
+            _sectionTitle(context, 'Cüzdan ve hediyeler'),
             const SizedBox(height: 8),
-            _statsGrid(context, [
+            _group(
+              context,
+              icon: Icons.account_balance_wallet_rounded,
+              title: 'Jetonlar',
+              subtitle: '${_number(coins)} jeton · bakiye ve hareketler',
+              initiallyExpanded: true,
+              children: [
+                _statsGrid(context, [
               _StatCard(
                 icon: Icons.toll_rounded,
                 label: 'Kalan jeton',
@@ -127,10 +135,25 @@ class SettingsScreen extends ConsumerWidget {
                 tint: colors.info,
               ),
             ]),
-            const SizedBox(height: 20),
-            _sectionTitle(context, 'Hediye ve süreler'),
-            const SizedBox(height: 8),
-            _statsGrid(context, [
+                const SizedBox(height: 10),
+                _sectionCard(context, [
+                  _SettingsRow(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'Cüzdan',
+                    subtitle: 'Bakiye ve jeton hareketleri',
+                    onTap: () => context.push('/wallet'),
+                  ),
+                ]),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _group(
+              context,
+              icon: Icons.card_giftcard_rounded,
+              title: 'Hediyeler ve süreler',
+              subtitle: 'Gönderilen, alınan hediyeler ve kullanım süresi',
+              children: [
+                _statsGrid(context, [
               _StatCard(
                 icon: Icons.card_giftcard_rounded,
                 label: 'Gönderilen hediye',
@@ -170,6 +193,19 @@ class SettingsScreen extends ConsumerWidget {
                 tint: colors.info,
               ),
             ]),
+                const SizedBox(height: 10),
+                _sectionCard(context, [
+                  _SettingsRow(
+                    icon: Icons.redeem_rounded,
+                    title: 'Hediye koleksiyonum',
+                    subtitle: 'Aldığın hediyeler, adetler ve nadirlik',
+                    onTap: () => context.push(
+                      '/gift-collection?name=${Uri.encodeComponent(name)}',
+                    ),
+                  ),
+                ]),
+              ],
+            ),
             const SizedBox(height: 22),
             _sectionTitle(context, 'Hesap'),
             const SizedBox(height: 8),
@@ -181,24 +217,11 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push('/profile-edit'),
               ),
               _SettingsRow(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Cüzdan ve jetonlar',
-                subtitle: 'Bakiye ve jeton hareketleri',
-                onTap: () => context.push('/wallet'),
-              ),
-              _SettingsRow(
                 icon: Icons.notifications_none_rounded,
                 title: 'Bildirimler',
                 subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
                 onTap: () => context.push('/notifications'),
               ),
-              _SettingsRow(
-                icon: Icons.redeem_rounded,
-                title: 'Hediye koleksiyonum',
-                subtitle: 'Aldığın hediyeler, adetler ve nadirlik seviyeleri',
-                onTap: () => context.push(
-                  '/gift-collection?name=${Uri.encodeComponent(name)}',
-                ),
               ),
               _SettingsRow(
                 icon: Icons.block_outlined,
@@ -361,7 +384,7 @@ class SettingsScreen extends ConsumerWidget {
           CircleAvatar(
             radius: 34,
             backgroundColor: colors.accentSoft,
-            backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl),
+            backgroundImage: avatarUrl == null ? null : mediaImageProvider(avatarUrl),
             child: avatarUrl == null
                 ? Text(
                     name.isEmpty ? '?' : name[0].toUpperCase(),
@@ -535,6 +558,44 @@ class SettingsScreen extends ConsumerWidget {
               Divider(height: 1, indent: 56, color: colors.divider),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _group(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+    bool initiallyExpanded = false,
+  }) {
+    final colors = context.colors;
+    return Material(
+      color: colors.card,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.accent.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: colors.accent, size: 22),
+          ),
+          title: Text(title, style: context.text.titleSmall),
+          subtitle: Text(subtitle, style: context.text.labelMedium),
+          children: children,
+        ),
       ),
     );
   }

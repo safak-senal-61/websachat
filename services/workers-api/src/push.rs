@@ -22,7 +22,7 @@ const MAX_ERROR_CHARS: usize = 200;
 /// Tek istekte boşaltılan en fazla bildirim sayısı; gecikmeyi sınırlar.
 const DRAIN_LIMIT: i64 = 10;
 /// Aynı isolate'te boşaltmalar arası en kısa süre; Neon sorgu bütçesini korur.
-const DRAIN_INTERVAL_MS: i64 = 5_000;
+const DRAIN_INTERVAL_MS: i64 = 1_000;
 
 /// OneSignal uygulama ayarları. App ID gizli değildir, REST API anahtarı
 /// yalnızca secret olarak tutulur ve hiçbir zaman loglanmaz.
@@ -117,11 +117,28 @@ impl PushConfig {
         external_ids: &[String],
         heading: &str,
         body: &str,
-    ) -> Result<(), String> {
+    ) -> Result<String, String> {
         if external_ids.is_empty() {
-            return Ok(());
+            return Ok(String::new());
         }
-        let payload = build_payload(&self.app_id, external_ids, heading, body).to_string();
+        let payload = build_payload(&self.app_id, external_ids, heading, body);
+        self.post(payload).await
+    }
+
+    /// Bildirimi tüm abonelere gönderir (yönetim paneli).
+    pub async fn send_to_all(&self, heading: &str, body: &str) -> Result<String, String> {
+        let payload = json!({
+            "app_id": self.app_id,
+            "target_channel": "push",
+            "included_segments": ["Subscribed Users"],
+            "headings": { "en": heading },
+            "contents": { "en": body },
+        });
+        self.post(payload).await
+    }
+
+    async fn post(&self, payload: Value) -> Result<String, String> {
+        let payload = payload.to_string();
         let headers = Headers::new();
         headers
             .set("Content-Type", "application/json")
@@ -142,11 +159,18 @@ impl PushConfig {
             .map_err(|error| error.to_string())?;
 
         let status = response.status_code();
+        let text = response.text().await.unwrap_or_default();
         if !(200..300).contains(&status) {
-            let text = response.text().await.unwrap_or_default();
             return Err(format!("OneSignal HTTP {status}: {}", error_excerpt(&text)));
         }
-        Ok(())
+        // OneSignal bazı hataları 200 ile `errors` alanında döner.
+        if let Ok(value) = serde_json::from_str::<Value>(&text)
+            && let Some(errors) = value.get("errors")
+            && !errors.is_null()
+        {
+            return Err(format!("OneSignal: {}", error_excerpt(&errors.to_string())));
+        }
+        Ok(error_excerpt(&text))
     }
 }
 

@@ -155,6 +155,38 @@ export async function onRequest({ request, env, params, data }) {
     return json(result);
   }
 
+  // Gerçek push: Worker'a (OneSignal) iletilir; sonuç panele aynen döner.
+  if (method === "POST" && path === "push") {
+    const title = String(body?.title ?? "").trim();
+    const text = String(body?.body ?? "").trim();
+    const audience = body?.audience === "user" ? "user" : "all";
+    const handle = String(body?.handle ?? "").trim();
+    if (!title || !text) return json({ error: "Başlık ve mesaj gerekli." }, 400);
+    if (!env.INGEST_SECRET) return json({ error: "INGEST_SECRET tanımlı değil." }, 503);
+    const base = env.WORKER_URL || "https://websachat-api.websachat.workers.dev";
+    let res;
+    try {
+      res = await fetch(`${base}/v1/admin/push`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${env.INGEST_SECRET}` },
+        body: JSON.stringify({ title, body: text, audience, handle }),
+      });
+    } catch {
+      return json({ error: "Sunucuya ulaşılamadı." }, 502);
+    }
+    const out = await res.json().catch(() => ({}));
+    await audit(
+      env,
+      request,
+      email,
+      res.ok ? `push gönderildi (${audience === "user" ? "@" + handle : "herkes"})` : "push gönderimi başarısız",
+      audience === "user" ? handle : "tüm kullanıcılar",
+      res.ok ? "info" : "warning",
+    );
+    if (!res.ok) return json({ error: out?.detail || out?.error?.message || `Gönderilemedi (${res.status})` }, 502);
+    return json({ ok: true, detail: out?.detail ?? "" });
+  }
+
   if (method === "POST" && path === "coins/grant") {
     const target = String(body?.target ?? "").trim();
     const amount = Number(body?.amount);

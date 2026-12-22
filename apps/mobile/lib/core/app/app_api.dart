@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../cache/local_cache.dart';
 import '../network/api_client.dart';
 
 /// Calls the application RPC backend (`POST /v1/app/{fn}`).
@@ -42,6 +43,8 @@ class AppQuery {
   final String fn;
   final String argsJson;
 
+  String get cacheKey => '$fn:$argsJson';
+
   Map<String, dynamic> get args => jsonDecode(argsJson) as Map<String, dynamic>;
 
   @override
@@ -52,9 +55,17 @@ class AppQuery {
   int get hashCode => Object.hash(fn, argsJson);
 }
 
-final appQueryProvider = FutureProvider.family<dynamic, AppQuery>(
-  (ref, query) => ref.watch(appApiProvider).call(query.fn, query.args),
-);
+final appQueryProvider = FutureProvider.family<dynamic, AppQuery>((
+  ref,
+  query,
+) async {
+  final result = await ref.watch(appApiProvider).call(query.fn, query.args);
+  LocalCache.putQuery(query.cacheKey, result);
+  return result;
+});
+
+/// Last known result of [query] from the previous run, or null.
+dynamic cachedQueryResult(AppQuery query) => LocalCache.query(query.cacheKey);
 
 /// Message to show for a failed call.
 String appErrorText(Object error) {
