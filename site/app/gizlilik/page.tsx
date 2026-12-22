@@ -20,7 +20,7 @@ const sections = [
         </p>
         <p>
           Veri sorumlusu Websachat&apos;tır. Kişisel verilerin işlenmesiyle ilgili
-          sorularını, erişim ve silme taleplerini destek@websachat.com adresine
+          sorularını, erişim ve silme taleplerini support@websachat.com adresine
           iletebilirsin. Talepleri kimliğini doğruladıktan sonra en geç 30 gün
           içinde yanıtlarız.
         </p>
@@ -214,7 +214,7 @@ const sections = [
           <li>Kanuna aykırı işleme nedeniyle zarara uğrarsan tazminat talep etme.</li>
         </ul>
         <p>
-          Talebini destek@websachat.com adresine, hesabında kayıtlı e-posta
+          Talebini support@websachat.com adresine, hesabında kayıtlı e-posta
           adresinden gönder. Sonuçtan memnun kalmazsan Kişisel Verileri Koruma
           Kurulu&apos;na şikâyette bulunabilirsin.
         </p>
@@ -229,7 +229,7 @@ const sections = [
         grubundan bilerek veri toplamayız. 13-18 yaş arasındaki kullanıcılar
         hizmeti ebeveyn veya vasi onayıyla kullanmalıdır. Bir çocuğa ait verinin
         izinsiz toplandığını fark edersek hesabı kapatır ve verileri sileriz.
-        Ebeveynler bu konuda destek@websachat.com adresine başvurabilir.
+        Ebeveynler bu konuda support@websachat.com adresine başvurabilir.
       </p>
     ),
   },
@@ -250,7 +250,7 @@ const sections = [
     body: (
       <p>
         Gizlilik politikası, kişisel veriler ve silme talepleri için
-        destek@websachat.com adresine yazabilirsin. Talepleri kimliğini
+        support@websachat.com adresine yazabilirsin. Talepleri kimliğini
         doğruladıktan sonra en geç 30 gün içinde yanıtlarız.
       </p>
     ),

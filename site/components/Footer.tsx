@@ -56,11 +56,11 @@ export default function Footer({ base = "" }: { base?: string }) {
               oyunları tek uygulamada.
             </p>
             <a
-              href="mailto:destek@websachat.com"
+              href="mailto:support@websachat.com"
               className="mt-5 inline-flex items-center gap-2 text-[14px] font-semibold text-paper/85 transition-colors hover:text-cyan"
             >
               <Mail size={15} className="text-cyan" />
-              destek@websachat.com
+              support@websachat.com
             </a>
           </div>
 
