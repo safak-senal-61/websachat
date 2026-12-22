@@ -34,7 +34,7 @@ const GROUPS: ReadonlyArray<Group> = [
       },
       {
         q: "Şifremi unuttum, ne yapmalıyım?",
-        a: "Giriş ekranındaki “Şifremi unuttum” bağlantısını kullan. Kayıtlı e-posta adresine sıfırlama bağlantısı gönderilir. Bağlantı 30 dakika geçerlidir; gelmezse spam klasörünü kontrol et ve destek@websachat.com adresine yaz.",
+        a: "Giriş ekranındaki “Şifremi unuttum” bağlantısını kullan. Kayıtlı e-posta adresine sıfırlama bağlantısı gönderilir. Bağlantı 30 dakika geçerlidir; gelmezse spam klasörünü kontrol et ve support@websachat.com adresine yaz.",
       },
       {
         q: "Aynı hesabı birden fazla cihazda kullanabilir miyim?",
@@ -122,7 +122,7 @@ const GROUPS: ReadonlyArray<Group> = [
       },
       {
         q: "Destek ekibine nasıl ulaşırım?",
-        a: "destek@websachat.com adresine e-posta gönderebilirsin. Hesap ve güvenlik taleplerinde kullanıcı adını eklemen incelemeyi hızlandırır. Yanıt süresi hedefi iş günlerinde 24 saattir.",
+        a: "support@websachat.com adresine e-posta gönderebilirsin. Hesap ve güvenlik taleplerinde kullanıcı adını eklemen incelemeyi hızlandırır. Yanıt süresi hedefi iş günlerinde 24 saattir.",
       },
     ],
   },
@@ -152,11 +152,11 @@ export default function FaqPage() {
             Sorulara git
           </a>
           <a
-            href="mailto:destek@websachat.com"
+            href="mailto:support@websachat.com"
             className="btn btn-ghost inline-flex items-center gap-2"
           >
             <Mail size={16} />
-            destek@websachat.com
+            support@websachat.com
           </a>
         </div>
       </PageHero>
@@ -182,7 +182,7 @@ export default function FaqPage() {
             <p className="mt-6 text-[13px] leading-relaxed text-slate-ink">
               Cevabını bulamadığın bir konu varsa{" "}
               <a
-                href="mailto:destek@websachat.com"
+                href="mailto:support@websachat.com"
                 className="font-semibold text-deep underline decoration-deep/30 underline-offset-4"
               >
                 bize yaz

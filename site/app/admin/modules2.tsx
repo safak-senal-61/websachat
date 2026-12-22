@@ -1263,7 +1263,7 @@ export function SettingsPanel() {
     }
   }, []);
   const [siteName, setSiteName] = useState("Websachat");
-  const [email, setEmail] = useState("destek@websachat.com");
+  const [email, setEmail] = useState("support@websachat.com");
 
   const save = () => {
     void saveRecord("settings", "main", {

@@ -92,7 +92,7 @@ const jsonLd = {
       name: 'Websachat',
       url: SITE,
       logo: `${SITE}/brand/logo.png`,
-      email: 'destek@websachat.com',
+      email: 'support@websachat.com',
     },
     {
       '@type': 'WebSite',

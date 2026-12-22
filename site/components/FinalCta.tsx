@@ -44,11 +44,11 @@ export default function FinalCta() {
                 </li>
                 <li>
                   <a
-                    href="mailto:destek@websachat.com"
+                    href="mailto:support@websachat.com"
                     className="flex items-center gap-2 transition-colors hover:text-paper"
                   >
                     <Mail size={14} className="text-cyan" />{" "}
-                    destek@websachat.com
+                    support@websachat.com
                   </a>
                 </li>
               </ul>

@@ -134,7 +134,7 @@ export const POSTS: Post[] = [
       { type: "h2", text: "Ne zaman destek ekibine yazmalı?" },
       {
         type: "p",
-        text: "Şantaj, tehdit, reşit olmayan biriyle iletişim girişimi veya finansal dolandırıcılık şüphesi varsa uygulama içi bildirime ek olarak destek@websachat.com adresine yaz. Bu tür vakalar öncelikli kuyruğa alınır ve inceleme kayıt altına alınır.",
+        text: "Şantaj, tehdit, reşit olmayan biriyle iletişim girişimi veya finansal dolandırıcılık şüphesi varsa uygulama içi bildirime ek olarak support@websachat.com adresine yaz. Bu tür vakalar öncelikli kuyruğa alınır ve inceleme kayıt altına alınır.",
       },
     ],
   },
