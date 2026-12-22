@@ -106,3 +106,27 @@ pub struct MediaUrlDto {
     pub url: String,
     pub expires_in: u64,
 }
+
+#[derive(Deserialize)]
+pub struct PasswordCodeRequest {
+    pub email: String,
+}
+
+#[derive(Deserialize)]
+pub struct PasswordVerifyRequest {
+    pub email: String,
+    pub code: String,
+}
+
+#[derive(Serialize)]
+pub struct PasswordCodeResponse {
+    pub status: &'static str,
+}
+
+/// Doğrulama sonrası dönen kısa ömürlü oturum; istemci yeni şifreyi bununla
+/// yazar. Şifre asla bu servisten geçmez.
+#[derive(Serialize)]
+pub struct PasswordVerifyResponse {
+    pub access_token: String,
+    pub refresh_token: String,
+}

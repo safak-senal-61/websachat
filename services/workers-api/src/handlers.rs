@@ -7,7 +7,8 @@ use uuid::Uuid;
 use websachat_core::{
     dto::{
         ChatMessageDto, ConversationDto, CreatePostRequest, CreateUploadRequest, FeedAuthorDto,
-        FeedPostDto, HealthResponse, MediaAssetDto, MediaUrlDto, PostDto, ProfileDto,
+        FeedPostDto, HealthResponse, MediaAssetDto, MediaUrlDto, PasswordCodeRequest,
+        PasswordCodeResponse, PasswordVerifyRequest, PasswordVerifyResponse, PostDto, ProfileDto,
         SendMessageRequest, UploadTicket, UpsertProfileRequest,
     },
     error::ApiError,
@@ -19,7 +20,7 @@ use crate::{
     db::Db,
     moderation,
     neon::{DbError, Param, Row},
-    platform::{log_error, now_ms, random_uuid},
+    platform::{log_error, log_warn, now_ms, random_uuid},
     push::PushConfig,
     r2::Media,
 };
@@ -40,6 +41,8 @@ pub struct Ctx<'a> {
     pub message_key: &'a str,
     /// OneSignal push ayarları; tanımlı değilse bildirim gönderilmez.
     pub push: Option<&'a PushConfig>,
+    /// Şifre sıfırlama e-postası ayarları; tanımlı değilse özellik kapalıdır.
+    pub email: Option<&'a crate::email_auth::EmailAuth>,
 }
 
 pub struct Reply {
@@ -745,5 +748,49 @@ pub async fn delete_media(ctx: &Ctx<'_>, media_id: Uuid) -> Result<Reply, ApiErr
             row.mime_type,
             row.byte_size,
         ),
+    )
+}
+
+/// Şifre sıfırlama kodu ister. Adres kayıtlı değilse de aynı yanıt döner:
+/// yanıt farkı, hangi adreslerin kayıtlı olduğunu sızdırırdı.
+pub async fn request_password_code(
+    ctx: &Ctx<'_>,
+    payload: PasswordCodeRequest,
+) -> Result<Reply, ApiError> {
+    let email = validation::normalize_email(&payload.email)?;
+    let config = ctx.email.ok_or(ApiError::Unavailable)?;
+    if let Err(error) = config.send_reset_code(&email).await {
+        log_error(&format!("password reset email failed: {error}"));
+    }
+    Reply::json(202, &PasswordCodeResponse { status: "sent" })
+}
+
+/// Kodu doğrular ve kısa ömürlü oturumu döner. Oturum yalnızca geçerli bir
+/// kodla alınır; şifre yazma yetkisi bu yanıtla istemciye geçer.
+pub async fn verify_password_code(
+    ctx: &Ctx<'_>,
+    payload: PasswordVerifyRequest,
+) -> Result<Reply, ApiError> {
+    let email = validation::normalize_email(&payload.email)?;
+    let code = payload.code.trim();
+    let valid_code =
+        (4..=12).contains(&code.len()) && code.bytes().all(|byte| byte.is_ascii_digit());
+    if !valid_code {
+        return Err(ApiError::Validation("Doğrulama kodu geçersiz."));
+    }
+    let config = ctx.email.ok_or(ApiError::Unavailable)?;
+    let (access_token, refresh_token) = config
+        .verify_code(&email, code)
+        .await
+        .map_err(|error| {
+            log_warn(&format!("password reset verification failed: {error}"));
+            ApiError::Validation("Kod geçersiz veya süresi dolmuş.")
+        })?;
+    Reply::json(
+        200,
+        &PasswordVerifyResponse {
+            access_token,
+            refresh_token,
+        },
     )
 }
