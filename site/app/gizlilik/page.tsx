@@ -1,11 +1,14 @@
-import type { Metadata } from 'next';
 import LegalPage from '../../components/LegalPage';
+import { pageMeta } from '../../lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Gizlilik Politikası · Websachat',
   description:
     'Websachat gizlilik politikası: hangi verileri topluyoruz, neden işliyoruz, kimlerle paylaşıyoruz ve haklarınızı nasıl kullanırsınız.',
-};
+  path: '/gizlilik/',
+  trPath: '/gizlilik/',
+  enPath: '/en/privacy/',
+});
 
 const sections = [
   {
@@ -141,13 +144,23 @@ const sections = [
           <li>Neon: uygulama veritabanı.</li>
           <li>Cloudflare R2 ve Workers: medya depolama ve API barındırma.</li>
           <li>Agora ve RealtimeKit: sesli ve görüntülü görüşme altyapısı.</li>
-          <li>E-posta gönderim sağlayıcısı: doğrulama ve güvenlik e-postaları.</li>
+          <li>
+            OneSignal: push bildirimleri ve işlemsel e-posta gönderimi (e-posta
+            adresi doğrulama ve şifre sıfırlama mesajları).
+          </li>
         </ul>
         <p>
           Bunların dışında verilerini yalnızca geçerli bir yasal talep karşısında
           yetkili kurumlarla, birleşme veya devir durumunda ise alıcıyla ve
           bildirim yaparak paylaşabiliriz. Her durumda paylaşım, ilgili mevzuatın
           öngördüğü sınırlarla bağlıdır.
+        </p>
+        <p>
+          OneSignal&apos;i push bildirimleri ve işlemsel e-posta gönderimi için
+          kullanırız. İşlemsel e-postalar hesabını oluşturmak ve güvenliğini
+          sağlamak için gereklidir; şu anda e-posta adresi doğrulama ve şifre
+          sıfırlama mesajlarını kapsar. Pazarlama veya tanıtım e-postası
+          göndermiyoruz ve hesap oluşturmak pazarlama izni sayılmaz.
         </p>
       </>
     ),
@@ -262,8 +275,10 @@ export default function GizlilikPage() {
     <LegalPage
       title="Gizlilik Politikası"
       subtitle="Websachat olarak verilerini nasıl topladığımızı, kullandığımızı ve koruduğumuzu açıklıyoruz."
-      updated="20 Aralık 2026"
+      updated="23 Aralık 2026"
       sections={sections}
+      alternateHref="/en/privacy/"
+      alternateLabel="English"
     />
   );
 }

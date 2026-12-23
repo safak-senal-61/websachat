@@ -23,6 +23,8 @@ const ABOUT = [
   { label: "İndir", href: "/indir/" },
   { label: "Gizlilik Politikası", href: "/gizlilik/" },
   { label: "Kullanım Şartları", href: "/kosullar/" },
+  { label: "E-posta Politikası", href: "/email-policy/" },
+  { label: "İletişim", href: "/iletisim/" },
   { label: "English", href: "/en/" },
 ];
 

@@ -125,13 +125,24 @@ export default function EnglishHome() {
                   only starts with your permission. Data handling is documented
                   with retention periods in the privacy policy.
                 </p>
-                <a
-                  href="/gizlilik/"
-                  className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-cyan"
-                >
-                  Privacy policy
-                  <ArrowUpRight size={14} />
-                </a>
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-bold text-cyan">
+                  <Link href="/en/privacy/" className="inline-flex items-center gap-1.5">
+                    Privacy policy
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <Link href="/en/terms/" className="inline-flex items-center gap-1.5">
+                    Terms
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <Link href="/email-policy/" className="inline-flex items-center gap-1.5">
+                    Email policy
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <Link href="/en/contact/" className="inline-flex items-center gap-1.5">
+                    Contact
+                    <ArrowUpRight size={14} />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

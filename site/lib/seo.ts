@@ -9,27 +9,35 @@ export function pageMeta({
   path,
   english,
   type = "website",
+  trPath: trPathOverride,
+  enPath: enPathOverride,
 }: {
   title: string;
   description: string;
   path: string;
   english?: boolean;
   type?: "website" | "article";
+  trPath?: string;
+  enPath?: string;
 }): Metadata {
   const url = `${SITE}${path}`;
-  const trPath = english ? path.replace(/^\/en/, "") || "/" : path;
-  const enPath = english ? path : path === "/" ? "/en/" : `/en${path}`;
+  const trPath =
+    trPathOverride ?? (english ? path.replace(/^\/en/, "") || "/" : path);
+  const enPath =
+    enPathOverride ??
+    (english ? path : path === "/" ? "/en/" : undefined);
+  const languages: Record<string, string> = {
+    "tr-TR": trPath,
+    "x-default": trPath,
+  };
+  if (enPath) languages.en = enPath;
 
   return {
     title,
     description,
     alternates: {
       canonical: path,
-      languages: {
-        "tr-TR": trPath,
-        en: enPath,
-        "x-default": trPath,
-      },
+      languages,
     },
     openGraph: {
       title,

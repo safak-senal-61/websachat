@@ -1,11 +1,14 @@
-import type { Metadata } from 'next';
 import LegalPage from '../../components/LegalPage';
+import { pageMeta } from '../../lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Kullanım Şartları · Websachat',
   description:
     'Websachat kullanım şartları: hesap kuralları, kabul edilebilir kullanım, içerik hakları ve hizmet koşulları.',
-};
+  path: '/kosullar/',
+  trPath: '/kosullar/',
+  enPath: '/en/terms/',
+});
 
 const sections = [
   {
@@ -38,6 +41,15 @@ const sections = [
           Hesabın altında yapılan işlemlerden, aksi ispatlanana kadar sen
           sorumlusun. Hesabının izinsiz kullanıldığını düşünüyorsan derhal
           support@websachat.com adresine bildir.
+        </p>
+        <p>
+          Kayıt için kullanacağın e-posta adresinin sana ait olduğundan ve güncel
+          kaldığından emin ol. Websachat, hesabını oluşturmak ve güvenliğini
+          sağlamak için doğrulama ve şifre sıfırlama gibi işlemsel e-postalar
+          gönderir. Bu adrese gönderilen mesajlardan hesabın kapsamında sen
+          sorumlusun. Başkasının e-posta adresini kullanarak hesap oluşturamaz,
+          spam veya yanıltıcı e-posta talepleri gönderemezsin. Beklemediğin bir
+          e-posta alırsan support@websachat.com adresine bildir.
         </p>
       </>
     ),
@@ -208,8 +220,10 @@ export default function KosullarPage() {
     <LegalPage
       title="Kullanım Şartları"
       subtitle="Websachat'ı kullanırken uyman gereken kurallar ve koşullar."
-      updated="20 Aralık 2026"
+      updated="23 Aralık 2026"
       sections={sections}
+      alternateHref="/en/terms/"
+      alternateLabel="English"
     />
   );
 }

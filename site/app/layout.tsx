@@ -93,6 +93,15 @@ const jsonLd = {
       url: SITE,
       logo: `${SITE}/brand/logo.png`,
       email: 'support@websachat.com',
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: 'support@websachat.com',
+          url: `${SITE}/iletisim/`,
+          availableLanguage: ['Turkish', 'English'],
+        },
+      ],
     },
     {
       '@type': 'WebSite',

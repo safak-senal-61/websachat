@@ -4,7 +4,7 @@ import { POSTS } from "./blog/posts";
 export const dynamic = "force-static";
 
 const BASE = "https://websachat.com";
-const UPDATED = new Date("2026-12-20");
+const UPDATED = new Date("2026-12-23");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts: MetadataRoute.Sitemap = POSTS.map((post) => ({
@@ -69,12 +69,78 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: UPDATED,
       changeFrequency: "yearly",
       priority: 0.3,
+      alternates: {
+        languages: {
+          tr: `${BASE}/gizlilik/`,
+          en: `${BASE}/en/privacy/`,
+        },
+      },
+    },
+    {
+      url: `${BASE}/en/privacy/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
+      priority: 0.3,
+      alternates: {
+        languages: {
+          tr: `${BASE}/gizlilik/`,
+          en: `${BASE}/en/privacy/`,
+        },
+      },
     },
     {
       url: `${BASE}/kosullar/`,
       lastModified: UPDATED,
       changeFrequency: "yearly",
       priority: 0.3,
+      alternates: {
+        languages: {
+          tr: `${BASE}/kosullar/`,
+          en: `${BASE}/en/terms/`,
+        },
+      },
+    },
+    {
+      url: `${BASE}/en/terms/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
+      priority: 0.3,
+      alternates: {
+        languages: {
+          tr: `${BASE}/kosullar/`,
+          en: `${BASE}/en/terms/`,
+        },
+      },
+    },
+    {
+      url: `${BASE}/email-policy/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE}/iletisim/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
+      priority: 0.5,
+      alternates: {
+        languages: {
+          tr: `${BASE}/iletisim/`,
+          en: `${BASE}/en/contact/`,
+        },
+      },
+    },
+    {
+      url: `${BASE}/en/contact/`,
+      lastModified: UPDATED,
+      changeFrequency: "yearly",
+      priority: 0.5,
+      alternates: {
+        languages: {
+          tr: `${BASE}/iletisim/`,
+          en: `${BASE}/en/contact/`,
+        },
+      },
     },
   ];
 }
