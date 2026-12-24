@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,6 +10,9 @@ import '../../realtime/realtime_client.dart';
 import '../../settings/data/app_settings.dart';
 import '../domain/gift.dart';
 import 'gift_celebration.dart';
+import '../../../core/widgets/custom_dialog.dart';
+import '../../../core/widgets/gift_item.dart';
+import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 
 Future<bool?> showGiftPicker(
@@ -167,27 +171,15 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
 
   Future<bool> _confirm(Gift gift, int total) async {
     if (!ref.read(appSettingsProvider).giftConfirm) return true;
-    final answer = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hediyeyi gönder'),
-        content: Text(
+    final answer = await showConfirmDialog(
+      context,
+      title: 'Hediyeyi gönder',
+      message:
           '${gift.name} × $_qty, $total jeton karşılığında '
           '${widget.toName.isEmpty ? 'alıcıya' : widget.toName} gönderilsin mi?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Gönder'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Gönder',
     );
-    return answer == true;
+    return answer;
   }
 
   Future<void> _send() async {
@@ -397,7 +389,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
           IconButton(
             tooltip: 'Kapat',
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(LucideIcons.x),
           ),
         ],
       ),
@@ -426,7 +418,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.card_giftcard_rounded,
+                LucideIcons.gift,
                 color: colors.accent,
                 size: 22,
               ),
@@ -455,7 +447,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.toll_rounded, size: 15, color: colors.accent),
+                  Icon(LucideIcons.coins, size: 15, color: colors.accent),
                   const SizedBox(width: 4),
                   Text(
                     _coins.toString(),
@@ -523,8 +515,10 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
           itemCount: _visibleGifts.length,
           itemBuilder: (context, index) {
             final gift = _visibleGifts[index];
-            return _GiftTile(
-              gift: gift,
+            return GiftItem(
+              asset: gift.asset,
+              name: gift.name,
+              cost: gift.cost,
               selected: gift.id == _selected?.id,
               onTap: () => setState(() => _selected = gift),
             );
@@ -558,7 +552,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                     gift.asset,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) =>
-                        Icon(Icons.card_giftcard_rounded, color: colors.accent),
+                        Icon(LucideIcons.gift, color: colors.accent),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -582,7 +576,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                   ),
                 ),
                 _QtyButton(
-                  icon: Icons.remove_rounded,
+                  icon: LucideIcons.minus,
                   onPressed: _qty > 1 ? () => _setQty(_qty - 1) : null,
                 ),
                 SizedBox(
@@ -594,7 +588,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                   ),
                 ),
                 _QtyButton(
-                  icon: Icons.add_rounded,
+                  icon: LucideIcons.plus,
                   onPressed: _qty < 99 ? () => _setQty(_qty + 1) : null,
                 ),
               ],
@@ -605,12 +599,8 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             child: FilledButton.icon(
               onPressed: canSend ? _send : null,
               icon: _sending
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send_rounded, size: 18),
+                  ? const LoadingIndicator(size: 16)
+                  : const Icon(LucideIcons.send, size: 18),
               label: Text(
                 gift == null
                     ? 'Hediye seç'
@@ -621,84 +611,6 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GiftTile extends StatelessWidget {
-  const _GiftTile({
-    required this.gift,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Gift gift;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${gift.name}, ${gift.cost} jeton',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.fromLTRB(6, 7, 6, 6),
-          decoration: BoxDecoration(
-            color: selected ? colors.accentSoft : colors.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? colors.accent : colors.border,
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: Image.asset(
-                  gift.asset,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => Icon(
-                    Icons.card_giftcard_rounded,
-                    color: colors.accent,
-                    size: 32,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                gift.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: context.text.labelSmall?.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 1),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.toll_rounded, size: 11, color: colors.accent),
-                  const SizedBox(width: 2),
-                  Text(
-                    gift.cost.toString(),
-                    style: context.text.labelSmall?.copyWith(
-                      color: colors.accent,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

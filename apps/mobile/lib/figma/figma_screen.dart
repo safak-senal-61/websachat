@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/app_colors.dart';
 import 'figma_node.dart';
 import 'figma_view.dart';
 
-const figmaBackground = Color(0xFF15131D);
+final figmaBackground = WebsachatColors.dark.background;
 
 /// Renders one exported design screen (`assets/figma/<asset>.json`) with a
 /// fixed app bar, a scrolling body and a fixed bottom bar.

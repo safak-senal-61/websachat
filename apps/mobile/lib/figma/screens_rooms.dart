@@ -303,7 +303,7 @@ extension _RoomScreens on _DesignPageState {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.sports_esports_rounded),
+                leading: const Icon(LucideIcons.gamepad2),
                 title: const Text('Parti Oyunları & Tepki'),
                 subtitle: const Text('Kim Casus?, Doğruluk/Cesaret, Trivia'),
                 onTap: () {
@@ -319,8 +319,8 @@ extension _RoomScreens on _DesignPageState {
               ListTile(
                 leading: Icon(
                   mediaState?.speakerphoneOn == false
-                      ? Icons.hearing_outlined
-                      : Icons.volume_up_outlined,
+                      ? LucideIcons.ear
+                      : LucideIcons.volume2,
                 ),
                 title: Text(
                   mediaState?.speakerphoneOn == false
@@ -334,7 +334,7 @@ extension _RoomScreens on _DesignPageState {
                 },
               ),
               ListTile(
-                leading: Icon(iAmHost ? Icons.tune_rounded : Icons.star_outline),
+                leading: Icon(iAmHost ? LucideIcons.slidersHorizontal : LucideIcons.star),
                 title: Text(iAmHost ? 'Oda Yönetimi' : 'Oda Seviyesi'),
                 onTap: () {
                   Navigator.pop(ctx);

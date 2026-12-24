@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum CropAspect {
   square('1:1', 1.0),
@@ -73,14 +74,14 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
         foregroundColor: Colors.white,
         leading: IconButton(
           tooltip: 'İptal',
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
           onPressed: _exporting ? null : () => Navigator.of(context).pop(),
         ),
         title: const Text('Fotoğrafı Kırp'),
         actions: [
           IconButton(
             tooltip: 'Döndür',
-            icon: const Icon(Icons.rotate_90_degrees_cw),
+            icon: const Icon(LucideIcons.rotateCw),
             onPressed: _exporting
                 ? null
                 : () => setState(() {

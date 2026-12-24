@@ -169,7 +169,7 @@ extension _SocialScreens on _DesignPageState {
                           TextButton.icon(
                             onPressed: like,
                             icon: Icon(
-                              liked ? Icons.favorite : Icons.favorite_border,
+                              liked ? Icons.favorite : LucideIcons.heart,
                               size: 18,
                               color: liked ? _pink : null,
                             ),
@@ -280,7 +280,7 @@ extension _SocialScreens on _DesignPageState {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.edit_outlined),
+              leading: const Icon(LucideIcons.pencil),
               title: const Text('Gönderiyi düzenle'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -288,7 +288,7 @@ extension _SocialScreens on _DesignPageState {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline),
+              leading: const Icon(LucideIcons.trash2),
               title: const Text('Gönderiyi sil'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -518,7 +518,7 @@ extension _SocialScreens on _DesignPageState {
                           color: Color(0xFF2A253B),
                           child: Center(
                             child: Icon(
-                              Icons.image_not_supported_outlined,
+                              LucideIcons.imageOff,
                               color: Colors.white38,
                             ),
                           ),
@@ -578,7 +578,7 @@ extension _SocialScreens on _DesignPageState {
                   icon: Icon(
                     post['liked'] == true
                         ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
+                        : LucideIcons.heart,
                     size: 18,
                     color: post['liked'] == true ? _pink : null,
                   ),
@@ -586,14 +586,14 @@ extension _SocialScreens on _DesignPageState {
                 ),
                 TextButton.icon(
                   onPressed: () => _openComments(id),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  icon: const Icon(LucideIcons.messageCircle, size: 17),
                   label: Text('${post['comments'] ?? 0}'),
                 ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Paylaş',
                   onPressed: () => _copy(_postLink(id)),
-                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  icon: const Icon(LucideIcons.share, size: 18),
                 ),
               ],
             ),
@@ -1106,15 +1106,15 @@ extension _SocialScreens on _DesignPageState {
         children: [
           IconButton(
             tooltip: 'Emoji',
-            icon: const Icon(Icons.emoji_emotions_outlined, size: 22),
+            icon: const Icon(LucideIcons.smile, size: 22),
             onPressed: _openEmojiPicker,
           ),
           IconButton(
             tooltip: _recordingVoice ? 'Kaydı durdur ve gönder' : 'Sesli mesaj',
             icon: Icon(
               _recordingVoice
-                  ? Icons.stop_circle_rounded
-                  : Icons.mic_none_rounded,
+                  ? LucideIcons.circleStop
+                  : LucideIcons.mic,
               color: _recordingVoice ? Colors.redAccent : null,
               size: 22,
             ),
@@ -1135,7 +1135,7 @@ extension _SocialScreens on _DesignPageState {
           ),
           IconButton(
             tooltip: 'Gönder',
-            icon: const Icon(Icons.send_rounded, size: 22),
+            icon: const Icon(LucideIcons.send, size: 22),
             onPressed: send,
           ),
         ],
@@ -1459,8 +1459,8 @@ extension _SocialScreens on _DesignPageState {
           ),
           icon: Icon(
             _postFit == 'contain'
-                ? Icons.crop_free_rounded
-                : Icons.crop_rounded,
+                ? LucideIcons.scan
+                : LucideIcons.crop,
           ),
           label: Text(_postFit == 'contain' ? 'Kırp ve doldur' : 'Tam sığdır'),
         ),

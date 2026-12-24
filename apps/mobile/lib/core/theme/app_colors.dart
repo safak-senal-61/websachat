@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Semantic colour tokens. Screens read these through `context.colors`
+/// instead of using colour literals.
+///
+/// Hierarchy (low to high): [background] < [surface] < [surfaceElevated].
+/// [card] equals [surface] unless a screen needs a distinct tone.
 @immutable
 class WebsachatColors extends ThemeExtension<WebsachatColors> {
   const WebsachatColors({
@@ -13,6 +18,7 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
     required this.border,
     required this.divider,
     required this.accent,
+    required this.onAccent,
     required this.accentSoft,
     required this.strong,
     required this.onStrong,
@@ -20,6 +26,10 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
     required this.warning,
     required this.error,
     required this.info,
+    required this.vip,
+    required this.onVip,
+    required this.live,
+    required this.scrim,
   });
 
   final Color background;
@@ -31,53 +41,79 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
   final Color textDisabled;
   final Color border;
   final Color divider;
+
+  /// Single brand accent. Used for links, selection, focus and small emphasis.
   final Color accent;
+  final Color onAccent;
   final Color accentSoft;
+
+  /// High-contrast inverse tone used for primary buttons.
   final Color strong;
   final Color onStrong;
+
   final Color success;
   final Color warning;
   final Color error;
   final Color info;
 
+  /// Reserved for VIP / premium markers only.
+  final Color vip;
+  final Color onVip;
+
+  /// Live and recording indicators only.
+  final Color live;
+
+  /// Modal barrier and media overlays.
+  final Color scrim;
+
   static const light = WebsachatColors(
-    background: Color(0xFFF6F3EC),
-    surface: Color(0xFFFCFAF4),
+    background: Color(0xFFF3F4F5),
+    surface: Color(0xFFFAFAFB),
     surfaceElevated: Color(0xFFFFFFFF),
-    card: Color(0xFFFFFDF8),
-    textPrimary: Color(0xFF171714),
-    textSecondary: Color(0xFF66645C),
-    textDisabled: Color(0xFFA3A096),
-    border: Color(0xFFDED9CD),
-    divider: Color(0xFFE9E4D9),
-    accent: Color(0xFFC44727),
-    accentSoft: Color(0xFFF1DCD4),
-    strong: Color(0xFF171714),
-    onStrong: Color(0xFFF6F3EC),
-    success: Color(0xFF2E6B4F),
+    card: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF14181B),
+    textSecondary: Color(0xFF566066),
+    textDisabled: Color(0xFF8F989D),
+    border: Color(0xFFD5DADD),
+    divider: Color(0xFFE5E8EA),
+    accent: Color(0xFF0B7A75),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFD7EEEC),
+    strong: Color(0xFF14181B),
+    onStrong: Color(0xFFF3F4F5),
+    success: Color(0xFF1F7A4D),
     warning: Color(0xFF8A5A12),
     error: Color(0xFFB3261E),
-    info: Color(0xFF2C5E7A),
+    info: Color(0xFF1F5F8F),
+    vip: Color(0xFFB8860B),
+    onVip: Color(0xFF1C1500),
+    live: Color(0xFFD92D3A),
+    scrim: Color(0x990B0D0E),
   );
 
   static const dark = WebsachatColors(
-    background: Color(0xFF15131D),
-    surface: Color(0xFF211E2D),
-    surfaceElevated: Color(0xFF2B2639),
-    card: Color(0xFF211E2D),
-    textPrimary: Color(0xFFF7F4FF),
-    textSecondary: Color(0xFFBFB7CF),
-    textDisabled: Color(0xFF66675F),
-    border: Color(0xFF353048),
-    divider: Color(0xFF2B2639),
-    accent: Color(0xFFD8FF76),
-    accentSoft: Color(0xFF2F3A1A),
-    strong: Color(0xFFF7F4FF),
-    onStrong: Color(0xFF15131D),
-    success: Color(0xFF7FC7A3),
-    warning: Color(0xFFE2B15F),
-    error: Color(0xFFFF8A80),
-    info: Color(0xFF8CC5DF),
+    background: Color(0xFF0F1113),
+    surface: Color(0xFF171A1D),
+    surfaceElevated: Color(0xFF1F2327),
+    card: Color(0xFF171A1D),
+    textPrimary: Color(0xFFECEEEF),
+    textSecondary: Color(0xFFA0A7AB),
+    textDisabled: Color(0xFF5E666B),
+    border: Color(0xFF2A2F33),
+    divider: Color(0xFF202427),
+    accent: Color(0xFF3FD0C2),
+    onAccent: Color(0xFF04201E),
+    accentSoft: Color(0xFF12302E),
+    strong: Color(0xFFECEEEF),
+    onStrong: Color(0xFF0F1113),
+    success: Color(0xFF6FCF97),
+    warning: Color(0xFFE5B454),
+    error: Color(0xFFF2766B),
+    info: Color(0xFF7DB7E6),
+    vip: Color(0xFFE3B84F),
+    onVip: Color(0xFF1C1500),
+    live: Color(0xFFFF5964),
+    scrim: Color(0xB3050607),
   );
 
   @override
@@ -92,6 +128,7 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
     Color? border,
     Color? divider,
     Color? accent,
+    Color? onAccent,
     Color? accentSoft,
     Color? strong,
     Color? onStrong,
@@ -99,6 +136,10 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
     Color? warning,
     Color? error,
     Color? info,
+    Color? vip,
+    Color? onVip,
+    Color? live,
+    Color? scrim,
   }) {
     return WebsachatColors(
       background: background ?? this.background,
@@ -111,6 +152,7 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
       border: border ?? this.border,
       divider: divider ?? this.divider,
       accent: accent ?? this.accent,
+      onAccent: onAccent ?? this.onAccent,
       accentSoft: accentSoft ?? this.accentSoft,
       strong: strong ?? this.strong,
       onStrong: onStrong ?? this.onStrong,
@@ -118,6 +160,10 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       info: info ?? this.info,
+      vip: vip ?? this.vip,
+      onVip: onVip ?? this.onVip,
+      live: live ?? this.live,
+      scrim: scrim ?? this.scrim,
     );
   }
 
@@ -126,24 +172,30 @@ class WebsachatColors extends ThemeExtension<WebsachatColors> {
     if (other is! WebsachatColors) {
       return this;
     }
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
     return WebsachatColors(
-      background: Color.lerp(background, other.background, t)!,
-      surface: Color.lerp(surface, other.surface, t)!,
-      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
-      card: Color.lerp(card, other.card, t)!,
-      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
-      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
-      textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
-      border: Color.lerp(border, other.border, t)!,
-      divider: Color.lerp(divider, other.divider, t)!,
-      accent: Color.lerp(accent, other.accent, t)!,
-      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
-      strong: Color.lerp(strong, other.strong, t)!,
-      onStrong: Color.lerp(onStrong, other.onStrong, t)!,
-      success: Color.lerp(success, other.success, t)!,
-      warning: Color.lerp(warning, other.warning, t)!,
-      error: Color.lerp(error, other.error, t)!,
-      info: Color.lerp(info, other.info, t)!,
+      background: mix(background, other.background),
+      surface: mix(surface, other.surface),
+      surfaceElevated: mix(surfaceElevated, other.surfaceElevated),
+      card: mix(card, other.card),
+      textPrimary: mix(textPrimary, other.textPrimary),
+      textSecondary: mix(textSecondary, other.textSecondary),
+      textDisabled: mix(textDisabled, other.textDisabled),
+      border: mix(border, other.border),
+      divider: mix(divider, other.divider),
+      accent: mix(accent, other.accent),
+      onAccent: mix(onAccent, other.onAccent),
+      accentSoft: mix(accentSoft, other.accentSoft),
+      strong: mix(strong, other.strong),
+      onStrong: mix(onStrong, other.onStrong),
+      success: mix(success, other.success),
+      warning: mix(warning, other.warning),
+      error: mix(error, other.error),
+      info: mix(info, other.info),
+      vip: mix(vip, other.vip),
+      onVip: mix(onVip, other.onVip),
+      live: mix(live, other.live),
+      scrim: mix(scrim, other.scrim),
     );
   }
 }

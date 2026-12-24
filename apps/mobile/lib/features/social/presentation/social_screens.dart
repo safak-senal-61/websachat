@@ -1,15 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/auth/session_controller.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/appearance_sheet.dart';
-import '../../../core/widgets/initials_avatar.dart';
 import '../../feed/presentation/feed_controller.dart';
 import '../data/social_repository.dart';
 import '../domain/social_models.dart';
+import '../../../core/widgets/profile_avatar.dart';
 
 void _close(BuildContext context) {
   if (context.canPop()) {
@@ -78,7 +79,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         leading: IconButton(
           tooltip: 'Kapat',
           onPressed: _busy ? null : () => _close(context),
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
         ),
       ),
       body: SafeArea(
@@ -113,7 +114,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.arrow_upward),
+                  : const Icon(LucideIcons.arrowUp),
               label: Text(live ? 'Paylaş' : 'Cihaza kaydet'),
             ),
           ],
@@ -135,7 +136,7 @@ class MessagesScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Yenile',
             onPressed: () => ref.invalidate(conversationsProvider),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
           ),
         ],
       ),
@@ -173,7 +174,7 @@ class MessagesScreen extends ConsumerWidget {
                               horizontal: 20,
                               vertical: 8,
                             ),
-                            leading: InitialsAvatar(name: chat.name),
+                            leading: ProfileAvatar(name: chat.name),
                             title: Text(chat.name),
                             subtitle: Text(
                               chat.messages.isEmpty
@@ -337,7 +338,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         _sending || !chat.hasValue || _text.text.trim().isEmpty
                         ? null
                         : _send,
-                    icon: const Icon(Icons.arrow_upward),
+                    icon: const Icon(LucideIcons.arrowUp),
                   ),
                 ],
               ),
@@ -364,7 +365,7 @@ class ProfileScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Görünüm',
             onPressed: () => showAppearanceSheet(context),
-            icon: const Icon(Icons.contrast),
+            icon: const Icon(LucideIcons.contrast),
           ),
         ],
       ),
@@ -431,7 +432,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
       key: const PageStorageKey('profile-form'),
       padding: const EdgeInsets.all(20),
       children: [
-        Center(child: InitialsAvatar(name: widget.profile.name, size: 76)),
+        Center(child: ProfileAvatar(name: widget.profile.name, size: 76)),
         const SizedBox(height: 20),
         if (!ref.watch(socialBackendEnabledProvider)) const PreviewNotice(),
         TextFormField(

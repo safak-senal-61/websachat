@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -133,7 +134,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
         leading: IconButton(
           tooltip: 'Geri',
           onPressed: () => context.go('/discover'),
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(LucideIcons.arrowLeft),
         ),
       ),
       body: ListView(
@@ -143,21 +144,21 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Sesli oda aç',
-            icon: Icons.mic_none,
+            icon: LucideIcons.mic,
             loading: spin('host-voice'),
             onPressed: act(() => _host(CallMode.voice)),
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Görüntülü görüşme aç',
-            icon: Icons.videocam_outlined,
+            icon: LucideIcons.video,
             loading: spin('host-video'),
             onPressed: act(() => _host(CallMode.video)),
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Görüntülü yayın aç',
-            icon: Icons.podcasts,
+            icon: LucideIcons.podcast,
             loading: spin('host-broadcast'),
             onPressed: act(() => _host(CallMode.broadcast)),
           ),
@@ -194,7 +195,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
             label: 'Ara',
-            icon: Icons.call,
+            icon: LucideIcons.phone,
             loading: spin('ring'),
             onPressed: act(_ring),
           ),

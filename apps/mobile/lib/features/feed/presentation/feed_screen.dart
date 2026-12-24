@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
@@ -58,12 +59,12 @@ class FeedScreen extends ConsumerWidget {
                               height: 40,
                             ),
                             onPressed: () => context.push('/calls'),
-                            icon: const Icon(Icons.videocam_outlined, size: 22),
+                            icon: const Icon(LucideIcons.video, size: 22),
                           ),
                           IconButton(
                             tooltip: 'Görünüm',
                             onPressed: () => showAppearanceSheet(context),
-                            icon: const Icon(Icons.contrast, size: 22),
+                            icon: const Icon(LucideIcons.contrast, size: 22),
                           ),
                         ],
                       ),

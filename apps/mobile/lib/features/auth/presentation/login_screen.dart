@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/wordmark.dart';
+import '../../../core/widgets/app_text_field.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -90,24 +91,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xl),
-                        TextField(
+                        CustomTextField(
                           controller: _email,
+                          label: 'E-posta',
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'E-posta',
-                          ),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        TextField(
+                        CustomTextField(
                           controller: _password,
-                          obscureText: true,
+                          label: 'Parola',
+                          obscure: true,
                           autofillHints: const [AutofillHints.password],
                           textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'Parola',
-                          ),
                           onSubmitted: (_) => _submit(),
                         ),
                         Align(

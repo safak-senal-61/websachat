@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../domain/gift.dart';
 
@@ -189,7 +190,7 @@ class _GiftCelebrationState extends State<_GiftCelebration>
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
       errorBuilder: (_, _, _) =>
-          Icon(Icons.card_giftcard_rounded, size: size * 0.6, color: _pal[1]),
+          Icon(LucideIcons.gift, size: size * 0.6, color: _pal[1]),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// A soft inline message used instead of bottom snackbars for failures.
 class InlineNotice extends StatelessWidget {
@@ -22,7 +23,7 @@ class InlineNotice extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 1),
-            child: Icon(Icons.error_outline_rounded, size: 18, color: pink),
+            child: Icon(LucideIcons.circleAlert, size: 18, color: pink),
           ),
           const SizedBox(width: 10),
           Expanded(

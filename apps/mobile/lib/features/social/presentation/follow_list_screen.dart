@@ -7,6 +7,7 @@ import '../../../core/app/app_api.dart';
 import '../../../core/media/media_image.dart';
 import '../data/media_uploader.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/custom_app_bar.dart';
 
 /// Followers / following list of a profile.
 class FollowListScreen extends ConsumerStatefulWidget {
@@ -78,20 +79,9 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
     final rows = _rows;
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        surfaceTintColor: Colors.transparent,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-            if (widget.name.isNotEmpty)
-              Text(
-                widget.name,
-                style: const TextStyle(fontSize: 12, color: Colors.white54),
-              ),
-          ],
-        ),
+      appBar: CustomAppBar(
+        title: title,
+        subtitle: widget.name.isEmpty ? null : widget.name,
       ),
       body: rows == null
           ? Center(

@@ -18,6 +18,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
@@ -29,6 +30,7 @@ import 'photo_crop_screen.dart';
 import 'voice_message_bubble.dart';
 import '../../../core/media/media_image.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/custom_bottom_sheet.dart';
 
 class DmChatScreen extends ConsumerStatefulWidget {
   const DmChatScreen({super.key, required this.conversationId});
@@ -537,69 +539,63 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
 
   void _onLongPressMessage(Message msg) {
     final mine = msg.authorId == _myId;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF211E2D),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    showCustomBottomSheet<void>(
+      context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.reply),
+            title: const Text('Yanıtla'),
+            onTap: () {
+              Navigator.pop(ctx);
+              _startReply(msg);
+            },
+          ),
+          if (msg is TextMessage)
             ListTile(
-              leading: const Icon(Icons.reply_rounded),
-              title: const Text('Yanıtla'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _startReply(msg);
-              },
-            ),
-            if (msg is TextMessage)
-              ListTile(
-                leading: const Icon(Icons.copy_rounded),
-                title: const Text('Kopyala'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await Clipboard.setData(ClipboardData(text: msg.text));
-                  if (mounted) {
-                    _showChatNotice('Mesaj kopyalandı.');
-                  }
-                },
-              ),
-            if (mine && msg is TextMessage)
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Düzenle'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _editMessageDialog(msg);
-                },
-              ),
-            if (mine)
-              ListTile(
-                leading: const Icon(
-                  Icons.undo_rounded,
-                  color: Colors.orangeAccent,
-                ),
-                title: const Text('Herkesten Geri Çek'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _runMessageAction('dm_unsend', {'message_id': msg.id});
-                },
-              ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline,
-                color: Colors.redAccent,
-              ),
-              title: const Text('Benden Sil'),
+              leading: const Icon(LucideIcons.copy),
+              title: const Text('Kopyala'),
               onTap: () async {
                 Navigator.pop(ctx);
-                await _runMessageAction('dm_delete_for_me', {
-                  'message_id': msg.id,
-                });
+                await Clipboard.setData(ClipboardData(text: msg.text));
+                if (mounted) {
+                  _showChatNotice('Mesaj kopyalandı.');
+                }
               },
             ),
-          ],
-        ),
+          if (mine && msg is TextMessage)
+            ListTile(
+              leading: const Icon(LucideIcons.pencil),
+              title: const Text('Düzenle'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _editMessageDialog(msg);
+              },
+            ),
+          if (mine)
+            ListTile(
+              leading: const Icon(
+                LucideIcons.undo2,
+                color: Colors.orangeAccent,
+              ),
+              title: const Text('Herkesten Geri Çek'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await _runMessageAction('dm_unsend', {'message_id': msg.id});
+              },
+            ),
+          ListTile(
+            leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
+            title: const Text('Benden Sil'),
+            onTap: () async {
+              Navigator.pop(ctx);
+              await _runMessageAction('dm_delete_for_me', {
+                'message_id': msg.id,
+              });
+            },
+          ),
+        ],
       ),
     );
   }
@@ -726,7 +722,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
           backgroundColor: surface,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(LucideIcons.arrowLeft),
             onPressed: () {
               ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
               ref.invalidate(appQueryProvider(AppQuery('dm_list')));
@@ -848,8 +844,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         children: [
                           Icon(
                             _noticeIsModeration
-                                ? Icons.shield_outlined
-                                : Icons.info_outline_rounded,
+                                ? LucideIcons.shield
+                                : LucideIcons.info,
                             size: 17,
                             color: _noticeIsModeration
                                 ? Colors.white
@@ -1004,7 +1000,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                             width: 180,
                                             height: 140,
                                             child: Center(
-                                              child: Icon(Icons.broken_image),
+                                              child: Icon(LucideIcons.imageOff),
                                             ),
                                           )
                                         : mediaImage(
@@ -1040,7 +1036,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () => setState(() {
                               _replyToId = null;
                               _replyPreview = null;
@@ -1103,7 +1099,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_outlined),
+              leading: const Icon(LucideIcons.image),
               title: const Text('Fotoğraf Gönder'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -1111,7 +1107,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
               },
             ),
             ListTile(
-              leading: const Icon(Icons.emoji_emotions_outlined),
+              leading: const Icon(LucideIcons.smile),
               title: const Text('Emoji Ekle'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -1149,7 +1145,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                       tooltip: 'İptal',
                       onPressed: () => _stopRecording(send: false),
                       icon: const Icon(
-                        Icons.delete_outline,
+                        LucideIcons.trash2,
                         color: Colors.redAccent,
                       ),
                     ),
@@ -1198,7 +1194,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         minimumSize: Size.zero,
                       ),
                       onPressed: () => _stopRecording(send: true),
-                      child: const Icon(Icons.send_rounded, size: 18),
+                      child: const Icon(LucideIcons.send, size: 18),
                     ),
                   ],
                 )
@@ -1207,21 +1203,17 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                     IconButton(
                       tooltip: 'Ekle',
                       onPressed: _busy ? null : _openAttachmentMenu,
-                      icon: const Icon(Icons.add_rounded, size: 24),
+                      icon: const Icon(LucideIcons.plus, size: 24),
                     ),
                     IconButton(
                       tooltip: 'Hediye gönder',
                       onPressed: _peer['id'] == null ? null : _openGiftPicker,
-                      icon: Icon(
-                        Icons.card_giftcard_rounded,
-                        size: 21,
-                        color: lime,
-                      ),
+                      icon: Icon(LucideIcons.gift, size: 21, color: lime),
                     ),
                     IconButton(
                       tooltip: 'Emoji',
                       onPressed: _toggleEmoji,
-                      icon: const Icon(Icons.emoji_emotions_outlined, size: 22),
+                      icon: const Icon(LucideIcons.smile, size: 22),
                     ),
                     Expanded(
                       child: TextField(
@@ -1271,9 +1263,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   ),
                                 )
                               : Icon(
-                                  hasText
-                                      ? Icons.send_rounded
-                                      : Icons.mic_rounded,
+                                  hasText ? LucideIcons.send : LucideIcons.mic,
                                   size: 19,
                                 ),
                         );
@@ -1368,7 +1358,7 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.reply_rounded,
+                    LucideIcons.reply,
                     size: 16,
                     color: Color(0xFFD8FF76),
                   ),

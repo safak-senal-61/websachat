@@ -211,12 +211,12 @@ extension _AccountScreens on _DesignPageState {
                 for (final room in rooms)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.graphic_eq_rounded, color: _lime),
+                    leading: const Icon(LucideIcons.audioLines, color: _lime),
                     title: Text(_s(room['title'], 'Oda')),
                     subtitle: Text(
                       'Seviye ${_level(room['level'] as num? ?? 1)}',
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(LucideIcons.chevronRight),
                     onTap: () => _push('/room-manage?id=${_asMap(room)['id']}'),
                   ),
               ],
@@ -310,7 +310,7 @@ extension _AccountScreens on _DesignPageState {
                       Expanded(
                         child: asset.isEmpty
                             ? const Icon(
-                                Icons.card_giftcard_rounded,
+                                LucideIcons.gift,
                                 color: _pink,
                                 size: 28,
                               )
@@ -318,7 +318,7 @@ extension _AccountScreens on _DesignPageState {
                                 asset,
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => const Icon(
-                                  Icons.card_giftcard_rounded,
+                                  LucideIcons.gift,
                                   color: _pink,
                                   size: 28,
                                 ),
@@ -548,10 +548,10 @@ extension _AccountScreens on _DesignPageState {
                   ),
                   if (verified) ...[
                     const SizedBox(width: 6),
-                    const Icon(
-                      LucideIcons.badgeCheck,
-                      size: 20,
-                      color: Color(0xFF8E7BFF),
+                    const UserBadge(
+                      label: 'Onaylı',
+                      icon: LucideIcons.badgeCheck,
+                      tone: UserBadgeTone.accent,
                     ),
                   ],
                 ],
@@ -1028,7 +1028,7 @@ extension _AccountScreens on _DesignPageState {
                 ],
               ),
             ),
-            child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
+            child: const Icon(LucideIcons.audioLines, color: Colors.white),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1051,7 +1051,7 @@ extension _AccountScreens on _DesignPageState {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, size: 19),
+          const Icon(LucideIcons.chevronRight, size: 19),
         ],
       ),
     ),
@@ -1217,7 +1217,7 @@ extension _AccountScreens on _DesignPageState {
                               Navigator.pop(ctx);
                               _editPost(p);
                             },
-                            icon: const Icon(Icons.edit_outlined),
+                            icon: const Icon(LucideIcons.pencil),
                           ),
                           IconButton(
                             tooltip: 'Sil',
@@ -1225,7 +1225,7 @@ extension _AccountScreens on _DesignPageState {
                               Navigator.pop(ctx);
                               _deletePost(p);
                             },
-                            icon: const Icon(Icons.delete_outline),
+                            icon: const Icon(LucideIcons.trash2),
                           ),
                         ],
                       ),

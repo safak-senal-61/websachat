@@ -2,12 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/initials_avatar.dart';
 import '../../domain/post.dart';
 import '../feed_controller.dart';
+import '../../../../core/widgets/profile_avatar.dart';
 
 Future<void> showCommentSheet(BuildContext context, String postId) {
   return showModalBottomSheet<void>(
@@ -80,7 +81,7 @@ class CommentSheet extends ConsumerWidget {
                   IconButton(
                     tooltip: 'Kapat',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                   ),
                 ],
               ),
@@ -139,7 +140,7 @@ class _CommentRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InitialsAvatar(name: comment.authorName, size: 32),
+        ProfileAvatar(name: comment.authorName, size: 32),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
@@ -277,7 +278,7 @@ class _CommentComposerState extends State<_CommentComposer> {
                     : colors.textDisabled,
                 minimumSize: const Size(48, 48),
               ),
-              icon: const Icon(Icons.arrow_upward, size: 20),
+              icon: const Icon(LucideIcons.arrowUp, size: 20),
             ),
           ],
         ),
