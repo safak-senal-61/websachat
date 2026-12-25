@@ -99,6 +99,17 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
 - Giriş/parola ve kullanıcı adı doğrulaması, iki adımlı kayıt ve ilgi alanı kaydı aynı mevcut işlevleri çağırır.
 - Google/telefon girişi gibi çalışmayan girişler kaldırıldı.
 
+### Keşfet ve odalar (s05–s10)
+
+- `lib/figma/screens_discover_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
+- Keşfet ve Odalar sekmeleri: büyük başlık, arama alanı, yatay filtre çipleri, tek öne çıkan oda bloğu ve ayırıcılı oda satırları. Kart yığını yok.
+- Görüntülü Eşleş satırı gradient yerine tek renkli sakin bir vurgu kullanır.
+- Sesli oda: üst çubuk, sahne ve dinleyici avatarları, ayırıcılı sohbet akışı, sabit mesaj alanı ve mikrofon / el kaldır kontrolleri. Sunucu menüsü, parti oyunları, hoparlör ve oda yönetimi bağlantıları korunur.
+- Oda kur: tek sütun form, ayırıcılı ayar satırları (kapasite, görünürlük, sohbet) ve sabit birincil eylem.
+- Oda yönetimi: sahip bloğu ve ayırıcılı yönetim satırları; kapatma eylemi hata rengiyle ayrılır.
+- Oda seviyesi: büyük seviye numarası, ilerleme çubuğu, avantaj satırları ve günlük görev ilerlemeleri.
+- Boş durumlar `EmptyState`, hata ve bilgi mesajları `InlineNotice` ile gösterilir.
+
 ### Profil ve diğer modüller
 
 Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
