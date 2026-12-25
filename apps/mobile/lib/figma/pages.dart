@@ -23,9 +23,13 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/appearance_sheet.dart';
 import '../core/widgets/double_tap_like.dart';
+import '../core/widgets/app_text_field.dart';
 import '../core/widgets/inline_notice.dart';
+import '../core/widgets/pressable.dart';
+import '../core/widgets/primary_button.dart';
 import '../core/widgets/profile_avatar.dart';
 import '../core/widgets/shimmer_skeleton.dart';
+import '../core/widgets/wordmark.dart';
 import '../features/calls/data/call_engine.dart';
 import '../features/calls/data/call_invites.dart';
 import '../features/calls/domain/call_mode.dart';
@@ -42,6 +46,7 @@ import 'figma_screen.dart';
 import 'figma_view.dart';
 import '../core/widgets/badges.dart';
 
+part 'screens_auth.dart';
 part 'screens_discover.dart';
 part 'screens_rooms.dart';
 part 'screens_social.dart';
@@ -722,6 +727,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isAuthEditorial) return _authEditorial(context);
     ref.watch(callControllerProvider);
     final message = _error ?? _notice;
     _loadingNow = false;

@@ -90,6 +90,15 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
 - Süs illüstrasyonu yerine tipografi ve ince çizgi kompozisyonu.
 - Hareket yalnızca sayfa geçişinde ve girişte.
 
+### Onboarding ve hesap (s01–s04)
+
+- `lib/figma/screens_auth.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
+- Her ekranda tek düşünce: küçük etiket, Fraunces başlık, kısa açıklama, sabit birincil eylem.
+- Kart yerine ince çizgi satırları: karşılama özellik listesi ve ilgi alanı seçenekleri.
+- Hesap adımları iki parçalı ilerleme çizgisi ve tek adım başlığı gösterir.
+- Giriş/parola ve kullanıcı adı doğrulaması, iki adımlı kayıt ve ilgi alanı kaydı aynı mevcut işlevleri çağırır.
+- Google/telefon girişi gibi çalışmayan girişler kaldırıldı.
+
 ### Profil ve diğer modüller
 
 Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
