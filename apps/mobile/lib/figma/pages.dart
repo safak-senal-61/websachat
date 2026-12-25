@@ -23,6 +23,7 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/appearance_sheet.dart';
 import '../core/widgets/double_tap_like.dart';
+import '../core/widgets/gift_item.dart';
 import '../core/widgets/animated_icon_button.dart';
 import '../core/widgets/app_text_field.dart';
 import '../core/widgets/inline_notice.dart';
@@ -50,6 +51,7 @@ import '../core/widgets/badges.dart';
 
 part 'screens_auth.dart';
 part 'screens_discover_native.dart';
+part 'screens_live_native.dart';
 part 'screens_discover.dart';
 part 'screens_rooms.dart';
 part 'screens_social.dart';
@@ -732,6 +734,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
   Widget build(BuildContext context) {
     if (_isAuthEditorial) return _authEditorial(context);
     if (_isDiscoverEditorial) return _discoverEditorial(context);
+    if (_isLiveEditorial) return _liveEditorial(context);
     ref.watch(callControllerProvider);
     final message = _error ?? _notice;
     _loadingNow = false;

@@ -110,6 +110,15 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
 - Oda seviyesi: büyük seviye numarası, ilerleme çubuğu, avantaj satırları ve günlük görev ilerlemeleri.
 - Boş durumlar `EmptyState`, hata ve bilgi mesajları `InlineNotice` ile gösterilir.
 
+### Canlı yayın, kısa videolar ve hediyeler (s11–s15)
+
+- `lib/figma/screens_live_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
+- Canlı yayın keşfi: büyük başlık, filtre çipleri, tek öne çıkan yayın bloğu, ayırıcılı diğer yayın satırları. Alt gezinme şeridi çalışan sekme bağlantılarını korur.
+- Canlı izleme: yayıncı satırı ve takip düğmesi, canlı durum etiketi, gerçek video yüzeyi (yoksa "Yayıncı bekleniyor…" yer tutucusu), izleyici sayısı, ayırıcılı sohbet ve sabit mesaj alanı.
+- Yayın kurulumu: mevcut stüdyo görseliyle kamera önizleme, mikrofon / kamera / çevir kontrolleri, ayırıcılı kategori ve görünürlük satırları, sabit "Yayını başlat" eylemi.
+- Kısa videolar: mevcut gece görseliyle dikey medya, sahip ve takip düğmesi, başlık, açıklama, ses bilgisi ve beğeni / yorum / paylaşım satırı. Çalışmayan ek düğme eklenmedi.
+- Hediyeler: alıcı ve bakiye satırı, filtre çipleri, ortak `GiftItem` karolarından 3 sütunlu ızgara, adet seçimi ve toplam jeton bilgisi. `gift_send` çağrısı aynı kaldı.
+
 ### Profil ve diğer modüller
 
 Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
