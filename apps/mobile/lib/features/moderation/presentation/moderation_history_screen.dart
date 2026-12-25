@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_theme.dart';
@@ -42,7 +43,7 @@ class ModerationHistoryScreen extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.shield_outlined, color: colors.accent, size: 21),
+                  Icon(LucideIcons.shield, color: colors.accent, size: 21),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -65,12 +66,12 @@ class ModerationHistoryScreen extends ConsumerWidget {
               )
             else if (async.hasError && items.isEmpty)
               _MessageCard(
-                icon: Icons.cloud_off_rounded,
+                icon: LucideIcons.cloudOff,
                 text: appErrorText(async.error!),
               )
             else if (items.isEmpty)
               const _MessageCard(
-                icon: Icons.verified_user_outlined,
+                icon: LucideIcons.shieldCheck,
                 text: 'Moderasyon kaydın yok. Topluluk kurallarına uyduğun için teşekkürler.',
               )
             else
@@ -212,7 +213,7 @@ class _ModerationCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
                 onPressed: onAppeal,
-                icon: const Icon(Icons.gavel_rounded, size: 16),
+                icon: const Icon(LucideIcons.gavel, size: 16),
                 label: const Text('İtiraz et'),
               ),
             ),
@@ -369,7 +370,7 @@ class _AppealSheetState extends State<_AppealSheet> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.send_rounded, size: 18),
+                  : const Icon(LucideIcons.send, size: 18),
               label: Text(_sending ? 'Gönderiliyor...' : 'İtirazı gönder'),
             ),
           ),

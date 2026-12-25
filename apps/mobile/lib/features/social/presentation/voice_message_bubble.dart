@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/media_uploader.dart';
 
@@ -176,7 +177,7 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
                       ),
                     )
                   : Icon(
-                      _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      _playing ? LucideIcons.pause : LucideIcons.play,
                       color: activeColor,
                       size: 22,
                     ),

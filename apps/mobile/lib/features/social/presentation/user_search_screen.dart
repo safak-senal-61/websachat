@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../social/data/media_uploader.dart';
-import '../../../core/media/media_image.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/profile_avatar.dart';
 
 class UserSearchScreen extends ConsumerStatefulWidget {
   const UserSearchScreen({super.key});
@@ -122,53 +125,30 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: TextField(
+            child: SearchField(
               controller: _searchCtrl,
+              hint: 'İsim veya @kullanıcı adı ara…',
               onChanged: _onQueryChanged,
-              textInputAction: TextInputAction.search,
               onSubmitted: (v) {
                 _debounce?.cancel();
                 setState(() => _query = v.trim());
                 _load();
               },
-              decoration: InputDecoration(
-                hintText: 'İsim veya @kullanıcı adı ara…',
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: surface,
-                suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = '');
-                          _load();
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide.none,
-                ),
-              ),
+              onClear: () {
+                _debounce?.cancel();
+                setState(() => _query = '');
+                _load();
+              },
             ),
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const SkeletonLoader(rows: 7)
                 : _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_error!),
-                        const SizedBox(height: 8),
-                        FilledButton(
-                          onPressed: _load,
-                          child: const Text('Tekrar dene'),
-                        ),
-                      ],
-                    ),
+                ? ErrorState(
+                    title: 'Kişiler yüklenemedi',
+                    message: _error,
+                    onRetry: _load,
                   )
                 : _query.isEmpty
                 ? const Center(
@@ -213,40 +193,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
                             onTap: () => context.push('/profile?u=$uid'),
-                            leading: Stack(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor: const Color(0xFF2D2742),
-                                  backgroundImage: avatarUrl != null
-                                      ? mediaImageProvider(avatarUrl)
-                                      : null,
-                                  child: avatarUrl == null
-                                      ? Text(
-                                          name.isEmpty
-                                              ? '?'
-                                              : name[0].toUpperCase(),
-                                          style: const TextStyle(color: lime),
-                                        )
-                                      : null,
-                                ),
-                                if (online)
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      width: 11,
-                                      height: 11,
-                                      decoration: BoxDecoration(
-                                        color: lime,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: surface,
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                            leading: ProfileAvatar(
+                              name: name,
+                              imageUrl: avatarUrl,
+                              online: online,
                             ),
                             title: Text(
                               name,

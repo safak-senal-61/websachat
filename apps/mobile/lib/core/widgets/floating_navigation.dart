@@ -1,5 +1,6 @@
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_theme.dart';
 
@@ -82,12 +83,12 @@ class FloatingNavigation extends StatelessWidget {
               },
               indicator: BottomBarIndicator.none(),
               children: [
-                _item('home', 'Ana sayfa', Icons.home_outlined, Icons.home_rounded),
+                _item('home', 'Ana sayfa', LucideIcons.house, LucideIcons.house),
                 _item(
                   'explore',
                   'Keşfet',
-                  Icons.explore_outlined,
-                  Icons.explore_rounded,
+                  LucideIcons.compass,
+                  LucideIcons.compass,
                   badge: BottomBarBadge.dot(
                     show: hasUpdates,
                     semanticLabel: 'Yeni içerik',
@@ -96,14 +97,14 @@ class FloatingNavigation extends StatelessWidget {
                 _item(
                   'users',
                   'Kişiler',
-                  Icons.person_search_outlined,
-                  Icons.person_search_rounded,
+                  LucideIcons.userSearch,
+                  LucideIcons.userSearch,
                 ),
                 _item(
                   'messages',
                   'Mesajlar',
-                  Icons.chat_bubble_outline_rounded,
-                  Icons.chat_bubble_rounded,
+                  LucideIcons.messageCircle,
+                  LucideIcons.messageCircle,
                   badge: BottomBarBadge.count(
                     unreadCount,
                     max: 99,
@@ -113,8 +114,8 @@ class FloatingNavigation extends StatelessWidget {
                 _item(
                   'profile',
                   'Profil',
-                  Icons.account_circle_outlined,
-                  Icons.account_circle_rounded,
+                  LucideIcons.circleUser,
+                  LucideIcons.circleUser,
                 ),
               ],
             ),

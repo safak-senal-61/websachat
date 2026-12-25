@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_theme.dart';
@@ -114,7 +115,7 @@ class GiftCollectionScreen extends ConsumerWidget {
               color: colors.accent.withValues(alpha: .16),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.redeem_rounded, color: colors.accent),
+            child: Icon(LucideIcons.gift, color: colors.accent),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -149,7 +150,7 @@ class GiftCollectionScreen extends ConsumerWidget {
     ),
     child: Column(
       children: [
-        Icon(Icons.card_giftcard_rounded, color: context.colors.textSecondary, size: 32),
+        Icon(LucideIcons.gift, color: context.colors.textSecondary, size: 32),
         const SizedBox(height: 10),
         Text(
           message,
@@ -204,7 +205,7 @@ class _GiftCard extends StatelessWidget {
                 gift.asset,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => Icon(
-                  Icons.card_giftcard_rounded,
+                  LucideIcons.gift,
                   color: colors.textSecondary,
                   size: 38,
                 ),

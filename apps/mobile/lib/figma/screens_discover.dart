@@ -98,9 +98,9 @@ extension _DiscoverScreens on _DesignPageState {
                     autofocus: true,
                     decoration: InputDecoration(
                       hintText: 'Oda, yayın veya kişi ara…',
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      prefixIcon: const Icon(LucideIcons.search),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(LucideIcons.x),
                         onPressed: () => _set(() {
                           _discoverSearchOpen = false;
                           _search.clear();
@@ -161,7 +161,7 @@ extension _DiscoverScreens on _DesignPageState {
                 children: [
                   CircleAvatar(
                     backgroundColor: Colors.white24,
-                    child: Icon(Icons.videocam_rounded, color: Colors.white),
+                    child: Icon(LucideIcons.video, color: Colors.white),
                   ),
                   SizedBox(width: 12),
                   Expanded(
@@ -183,7 +183,7 @@ extension _DiscoverScreens on _DesignPageState {
                       ],
                     ),
                   ),
-                  Icon(Icons.swipe_rounded, color: Colors.white),
+                  Icon(LucideIcons.moveHorizontal, color: Colors.white),
                 ],
               ),
             ),

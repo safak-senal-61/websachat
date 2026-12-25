@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
@@ -58,21 +59,21 @@ class AppearanceSheet extends ConsumerWidget {
             _AppearanceOption(
               label: 'Sistem',
               description: 'Cihazının açık veya koyu ayarını izle',
-              icon: Icons.brightness_auto_outlined,
+              icon: LucideIcons.sunMoon,
               mode: ThemeMode.system,
               selected: selected == ThemeMode.system,
             ),
             _AppearanceOption(
               label: 'Açık',
               description: 'Sıcak kâğıt zemin',
-              icon: Icons.light_mode_outlined,
+              icon: LucideIcons.sun,
               mode: ThemeMode.light,
               selected: selected == ThemeMode.light,
             ),
             _AppearanceOption(
               label: 'Koyu',
               description: 'Düşük ışıkta sakin yüzeyler',
-              icon: Icons.dark_mode_outlined,
+              icon: LucideIcons.moon,
               mode: ThemeMode.dark,
               selected: selected == ThemeMode.dark,
             ),
@@ -132,7 +133,7 @@ class _AppearanceOption extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (selected) Icon(Icons.check, size: 20, color: colors.accent),
+              if (selected) Icon(LucideIcons.check, size: 20, color: colors.accent),
             ],
           ),
         ),

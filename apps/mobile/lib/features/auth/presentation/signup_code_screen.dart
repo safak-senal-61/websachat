@@ -3,6 +3,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
@@ -132,7 +133,7 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
                           height: 44,
                         ),
                         onPressed: () => context.go('/register'),
-                        icon: const Icon(Icons.arrow_back),
+                        icon: const Icon(LucideIcons.arrowLeft),
                       ),
                       const Spacer(),
                       const Wordmark(fontSize: 23),

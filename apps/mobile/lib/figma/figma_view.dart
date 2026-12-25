@@ -5,6 +5,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/widgets/wordmark.dart';
 import 'figma_node.dart';
 import '../core/media/media_image.dart';
+import '../core/theme/app_colors.dart';
+import 'figma_palette.dart';
 
 /// A text input that replaces a placeholder text of the design.
 class FigmaInput {
@@ -198,8 +200,8 @@ class FigmaBuilder {
     final style = hooks.restyle[source.id];
     if (style != null) {
       node = style
-          ? node.restyled(const Color(0xFF293025), const Color(0xFF829348))
-          : node.restyled(const Color(0xFF211E2D), const Color(0xFF3B344A));
+          ? node.restyled(FigmaPalette.map(const Color(0xFF293025)), FigmaPalette.map(const Color(0xFF829348)))
+          : node.restyled(FigmaPalette.map(const Color(0xFF211E2D)), FigmaPalette.map(const Color(0xFF3B344A)));
     }
     final custom = hooks.replace[node.id];
     final outer = _scrollNode;
@@ -335,13 +337,7 @@ class FigmaBuilder {
   Widget _avatarFallback(FigmaNode n) {
     final seed = (n.avatarSeed ?? '').trim();
     final initial = seed.isEmpty ? '?' : seed.characters.first.toUpperCase();
-    const palette = [
-      Color(0xFFD8FF76),
-      Color(0xFFFF8DBA),
-      Color(0xFFA99BFF),
-      Color(0xFF7BE8C6),
-      Color(0xFFFFC27A),
-    ];
+    const palette = FigmaPalette.avatarTones;
     final color = palette[seed.codeUnits.fold<int>(0, (a, b) => a + b) % 5];
     return Container(
       width: n.w,
@@ -351,7 +347,7 @@ class FigmaBuilder {
       child: Text(
         initial,
         style: TextStyle(
-          color: const Color(0xFF15131D),
+          color: WebsachatColors.dark.background,
           fontFamily: 'Inter',
           fontWeight: FontWeight.w700,
           fontSize: (n.h * 0.4).clamp(10, 28).toDouble(),
@@ -393,8 +389,8 @@ class FigmaBuilder {
       keyboardType: input.keyboard,
       maxLines: input.obscure ? 1 : input.maxLines,
       minLines: 1,
-      cursorColor: const Color(0xFFD8FF76),
-      style: hint.copyWith(color: const Color(0xFFF7F4FF)),
+      cursorColor: WebsachatColors.dark.accent,
+      style: hint.copyWith(color: WebsachatColors.dark.textPrimary),
       onSubmitted: (_) => input.onSubmit?.call(),
       decoration: InputDecoration.collapsed(
         hintText: hooks.textOverrides[n.text] ?? n.text,

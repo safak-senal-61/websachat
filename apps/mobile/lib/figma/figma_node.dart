@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'figma_palette.dart';
+
 /// A node of the exported Figma design (see `assets/figma/sNN.json`).
 class FigmaNode {
   FigmaNode(Map<String, dynamic> json)
@@ -271,7 +273,7 @@ class FigmaNode {
     return walk(this, true);
   }
 
-  static Color _color(String argb) => Color(int.parse(argb, radix: 16));
+  static Color _color(String argb) => FigmaPalette.parse(argb);
 
   static final _cache = <String, Future<FigmaNode>>{};
 
@@ -296,13 +298,13 @@ class FigmaFill {
     : kind = json['k'] as String,
       color = json['c'] == null
           ? null
-          : Color(int.parse(json['c'] as String, radix: 16)),
+          : FigmaPalette.parse(json['c'] as String),
       imageRef = json['ref'] as String?,
       stops = [
         for (final s in (json['st'] as List? ?? const []))
           (
             (s[0] as num).toDouble(),
-            Color(int.parse(s[1] as String, radix: 16)),
+            FigmaPalette.parse(s[1] as String),
           ),
       ];
 

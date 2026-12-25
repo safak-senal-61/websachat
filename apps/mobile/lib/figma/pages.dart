@@ -36,6 +36,7 @@ import '../features/social/presentation/photo_crop_screen.dart';
 import 'figma_node.dart';
 import 'figma_screen.dart';
 import 'figma_view.dart';
+import '../core/widgets/badges.dart';
 
 part 'screens_discover.dart';
 part 'screens_rooms.dart';

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import 'gift_picker.dart';
+import '../../../core/widgets/custom_app_bar.dart';
 
 class GiftScreen extends StatelessWidget {
   const GiftScreen({
@@ -23,12 +24,8 @@ class GiftScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.background,
-      appBar: AppBar(
-        title: Text(
-          toName.trim().isEmpty ? 'Hediye Gönder' : '$toName için hediye',
-        ),
-        backgroundColor: context.colors.surface,
-        surfaceTintColor: Colors.transparent,
+      appBar: CustomAppBar(
+        title: toName.trim().isEmpty ? 'Hediye Gönder' : '$toName için hediye',
       ),
       body: GiftPicker(
         toUserId: toUserId,

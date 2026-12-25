@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/notification_item.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 
 /// Bildirim merkezi: sosyal etkileşimler tek listede, okunmamışlar öne çıkar.
@@ -90,25 +93,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             if (async.isLoading && items.isEmpty)
               const SizedBox(height: 420, child: ShimmerSkeleton(rows: 6))
             else if (async.hasError && items.isEmpty)
-              _placeholder(
-                icon: Icons.wifi_off_rounded,
+              ErrorState(
                 title: 'Bildirimler yüklenemedi',
-                body: appErrorText(async.error!),
-                action: TextButton(
-                  onPressed: () => ref.invalidate(appQueryProvider(_query)),
-                  child: const Text('Yeniden dene'),
-                ),
+                message: appErrorText(async.error!),
+                onRetry: () => ref.invalidate(appQueryProvider(_query)),
               )
             else if (visible.isEmpty)
-              _placeholder(
-                icon: Icons.notifications_none_rounded,
+              EmptyState(
+                icon: LucideIcons.bell,
                 title: switch (_filter) {
                   _Filter.unread => 'Okunmamış bildirim kalmadı',
                   _Filter.social => 'Henüz etkileşim yok',
                   _Filter.gifts => 'Henüz hediye yok',
                   _Filter.all => 'Henüz bildirimin yok',
                 },
-                body: switch (_filter) {
+                message: switch (_filter) {
                   _Filter.unread => 'Yeni bir beğeni, yorum ya da takip geldiğinde burada görünür.',
                   _Filter.social => 'Biri gönderini beğendiğinde, yorum yaptığında ya da seni takip ettiğinde burada görünür.',
                   _Filter.gifts =>
@@ -189,55 +188,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   String _text(Object? value) => value?.toString().trim() ?? '';
-
-  Widget _placeholder({
-    required IconData icon,
-    required String title,
-    required String body,
-    Widget? action,
-  }) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.huge,
-      ),
-      child: Column(
-        children: [
-          Container(
-            height: 64,
-            width: 64,
-            decoration: BoxDecoration(
-              color: colors.surfaceElevated,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: colors.textSecondary, size: 30),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: context.text.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: context.text.bodySmall?.copyWith(
-              color: colors.textSecondary,
-              height: 1.45,
-            ),
-          ),
-          if (action != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            action,
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class _UnreadPill extends StatelessWidget {
@@ -308,91 +258,26 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final kind = item['kind']?.toString() ?? '';
-    final read = item['read'] == true;
     final body = item['body']?.toString() ?? '';
-    final icon = _iconFor(kind);
-    final tint = _tintFor(kind, colors);
-
-    return Material(
-      color: read ? colors.surface : colors.surfaceElevated,
-      borderRadius: BorderRadius.circular(AppRadii.media),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.media),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 40,
-                width: 40,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: .14),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 20, color: tint),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _labelFor(kind),
-                      style: context.text.labelSmall?.copyWith(
-                        color: read ? colors.textSecondary : tint,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .3,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      body.isEmpty ? 'Yeni bir bildirim var.' : body,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: read ? colors.textSecondary : colors.textPrimary,
-                        fontWeight: read ? FontWeight.w400 : FontWeight.w600,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      _ago(item['created_at']),
-                      style: context.text.labelSmall?.copyWith(
-                        color: colors.textDisabled,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (!read)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.xs, top: 6),
-                  child: Container(
-                    height: 8,
-                    width: 8,
-                    decoration: BoxDecoration(
-                      color: tint,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return NotificationItem(
+      icon: _iconFor(kind),
+      tint: _tintFor(kind, context.colors),
+      label: _labelFor(kind),
+      body: body.isEmpty ? 'Yeni bir bildirim var.' : body,
+      timeLabel: _ago(item['created_at']),
+      read: item['read'] == true,
+      onTap: onTap,
     );
   }
 
   static IconData _iconFor(String kind) => switch (kind) {
     'like' => Icons.favorite_rounded,
-    'comment' => Icons.mode_comment_rounded,
-    'follow' => Icons.person_add_alt_1_rounded,
-    'friend' || 'friend_request' => Icons.people_alt_rounded,
-    'gift' => Icons.card_giftcard_rounded,
-    _ => Icons.notifications_rounded,
+    'comment' => LucideIcons.messageSquare,
+    'follow' => LucideIcons.userPlus,
+    'friend' || 'friend_request' => LucideIcons.users,
+    'gift' => LucideIcons.gift,
+    _ => LucideIcons.bell,
   };
 
   static String _labelFor(String kind) => switch (kind) {

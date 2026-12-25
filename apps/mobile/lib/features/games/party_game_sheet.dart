@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'game_controller.dart';
 import 'game_models.dart';
@@ -48,7 +49,7 @@ class _PartyGameSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.sports_esports_rounded, color: colors.primary),
+              Icon(LucideIcons.gamepad2, color: colors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -73,16 +74,16 @@ class _PartyGameSheet extends ConsumerWidget {
                     backgroundColor: colors.primaryContainer,
                     child: Icon(
                       switch (kind) {
-                        PartyGameKind.spy => Icons.visibility_outlined,
-                        PartyGameKind.truthOrDare => Icons.casino_outlined,
-                        PartyGameKind.trivia => Icons.bolt_rounded,
+                        PartyGameKind.spy => LucideIcons.eye,
+                        PartyGameKind.truthOrDare => LucideIcons.dices,
+                        PartyGameKind.trivia => LucideIcons.zap,
                       },
                       color: colors.primary,
                     ),
                   ),
                   title: Text(kind.title),
                   subtitle: Text(kind.subtitle),
-                  trailing: const Icon(Icons.play_arrow_rounded),
+                  trailing: const Icon(LucideIcons.play),
                   onTap: () => ctrl.startGame(
                     game: kind,
                     playerNames: playerNames,
@@ -136,7 +137,7 @@ class _PartyGameSheet extends ConsumerWidget {
                 playerNames: playerNames,
                 roomUserIds: roomUserIds,
               ),
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text('Çarkı tekrar çevir'),
             ),
           ] else if (active == PartyGameKind.trivia) ...[

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../calls/data/call_engine.dart';
@@ -360,20 +361,20 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
         surfaceTintColor: Colors.transparent,
         title: const Text('Görüntülü Eşleş'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.pop(),
         ),
         actions: [
           if (peer != null)
             IconButton(
               tooltip: 'Hediye gönder',
-              icon: const Icon(Icons.card_giftcard_rounded),
+              icon: const Icon(LucideIcons.gift),
               onPressed: _openGiftPicker,
             ),
           if (peer != null)
             IconButton(
               tooltip: 'Şikayet Et',
-              icon: const Icon(Icons.flag_outlined),
+              icon: const Icon(LucideIcons.flag),
               onPressed: () => _reportUser(peer['id'].toString()),
             ),
         ],
@@ -699,7 +700,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                             ),
                           ),
                           onPressed: _connecting ? null : _nextCandidate,
-                          icon: const Icon(Icons.skip_next_rounded, size: 20),
+                          icon: const Icon(LucideIcons.skipForward, size: 20),
                           label: const Text(
                             'Sonraki',
                             maxLines: 1,
@@ -718,7 +719,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           icon: Icon(
                             followed
                                 ? Icons.favorite_rounded
-                                : Icons.person_add_alt_1_rounded,
+                                : LucideIcons.userPlus,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -739,7 +740,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                       color: bg,
                                     ),
                                   )
-                                : const Icon(Icons.videocam_rounded),
+                                : const Icon(LucideIcons.video),
                             label: const Text(
                               'Görüntülü Bağlan',
                               maxLines: 1,
@@ -801,7 +802,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
               : const ColoredBox(
                   color: Color(0xFF1E1B2E),
                   child: Center(
-                    child: Icon(Icons.videocam_off, color: Colors.white54),
+                    child: Icon(LucideIcons.videoOff, color: Colors.white54),
                   ),
                 );
 
@@ -856,8 +857,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                               ),
                               child: Icon(
                                 _pipExpanded
-                                    ? Icons.close_fullscreen_rounded
-                                    : Icons.open_in_full_rounded,
+                                    ? LucideIcons.minimize2
+                                    : LucideIcons.maximize2,
                                 size: 13,
                                 color: Colors.white70,
                               ),
@@ -890,7 +891,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                       IconButton.filledTonal(
                         tooltip: 'Hediye gönder',
                         onPressed: peer == null ? null : _openGiftPicker,
-                        icon: const Icon(Icons.card_giftcard_rounded),
+                        icon: const Icon(LucideIcons.gift),
                       ),
                       const SizedBox(width: 6),
                       IconButton.filledTonal(
@@ -898,12 +899,12 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                         onPressed: peer == null
                             ? null
                             : () => _reportUser(peer['id'].toString()),
-                        icon: const Icon(Icons.flag_outlined),
+                        icon: const Icon(LucideIcons.flag),
                       ),
                       const SizedBox(width: 6),
                       FilledButton.tonalIcon(
                         onPressed: () => _endAndNext(next: true),
-                        icon: const Icon(Icons.skip_next_rounded),
+                        icon: const Icon(LucideIcons.skipForward),
                         label: const Text('Sonraki'),
                       ),
                     ],
@@ -935,7 +936,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                         icon: Icon(
                           followed
                               ? Icons.favorite_rounded
-                              : Icons.person_add_alt_1_rounded,
+                              : LucideIcons.userPlus,
                         ),
                       ),
                     const SizedBox(height: 6),
@@ -1066,7 +1067,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 ),
                                 onPressed: ctrl.toggleMic,
                                 icon: Icon(
-                                  media.micOn ? Icons.mic : Icons.mic_off,
+                                  media.micOn ? LucideIcons.mic : LucideIcons.micOff,
                                 ),
                               ),
                               IconButton.filledTonal(
@@ -1078,8 +1079,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 onPressed: ctrl.toggleCamera,
                                 icon: Icon(
                                   media.cameraOn
-                                      ? Icons.videocam
-                                      : Icons.videocam_off,
+                                      ? LucideIcons.video
+                                      : LucideIcons.videoOff,
                                 ),
                               ),
                               IconButton.filledTonal(
@@ -1089,7 +1090,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: ctrl.switchCamera,
-                                icon: const Icon(Icons.cameraswitch_outlined),
+                                icon: const Icon(LucideIcons.switchCamera),
                               ),
                               IconButton.filledTonal(
                                 style: IconButton.styleFrom(
@@ -1098,14 +1099,14 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: peer == null ? null : _openGiftPicker,
-                                icon: const Icon(Icons.card_giftcard_rounded),
+                                icon: const Icon(LucideIcons.gift),
                               ),
                               IconButton.filled(
                                 style: IconButton.styleFrom(
                                   backgroundColor: colors.error,
                                 ),
                                 onPressed: () => _endAndNext(),
-                                icon: const Icon(Icons.call_end),
+                                icon: const Icon(LucideIcons.phoneOff),
                               ),
                             ],
                           ),
@@ -1124,7 +1125,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 IconButton(
                                   tooltip: 'Emoji',
                                   icon: const Icon(
-                                    Icons.emoji_emotions_outlined,
+                                    LucideIcons.smile,
                                     color: Colors.white70,
                                   ),
                                   onPressed: () {
@@ -1149,7 +1150,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 IconButton(
                                   tooltip: 'Gönder',
                                   icon: Icon(
-                                    Icons.send_rounded,
+                                    LucideIcons.send,
                                     color: colors.primary,
                                   ),
                                   onPressed: _sendCallMessage,

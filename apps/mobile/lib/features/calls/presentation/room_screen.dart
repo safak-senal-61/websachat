@@ -1,9 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/room_participant.dart';
 import '../data/call_engine.dart';
 import 'call_controller.dart';
 
@@ -48,7 +51,7 @@ class RoomScreen extends ConsumerWidget {
                   );
                 }
               },
-              icon: const Icon(Icons.copy),
+              icon: const Icon(LucideIcons.copy),
             ),
           ],
         ),
@@ -69,8 +72,8 @@ class RoomScreen extends ConsumerWidget {
                     children: [
                       Icon(
                         media.canPublish
-                            ? (media.micOn ? Icons.mic : Icons.mic_off)
-                            : Icons.headphones,
+                            ? (media.micOn ? LucideIcons.mic : LucideIcons.micOff)
+                            : LucideIcons.headphones,
                         size: 18,
                         color: media.canPublish && media.micOn
                             ? Theme.of(context).colorScheme.primary
@@ -110,15 +113,15 @@ class RoomScreen extends ConsumerWidget {
                       IconButton.filledTonal(
                         tooltip: media.micOn ? 'Sessize al' : 'Sesi aç',
                         onPressed: controller.toggleMic,
-                        icon: Icon(media.micOn ? Icons.mic : Icons.mic_off),
+                        icon: Icon(media.micOn ? LucideIcons.mic : LucideIcons.micOff),
                       ),
                     IconButton.filledTonal(
                       tooltip: media.speakerphoneOn ? 'Ahizeye geç' : 'Hoparlör',
                       onPressed: controller.toggleSpeakerphone,
                       icon: Icon(
                         media.speakerphoneOn
-                            ? Icons.volume_up_outlined
-                            : Icons.hearing_outlined,
+                            ? LucideIcons.volume2
+                            : LucideIcons.ear,
                       ),
                     ),
                     if (media.canPublish && room.mode.hasVideo) ...[
@@ -128,13 +131,13 @@ class RoomScreen extends ConsumerWidget {
                             : 'Kamerayı aç',
                         onPressed: controller.toggleCamera,
                         icon: Icon(
-                          media.cameraOn ? Icons.videocam : Icons.videocam_off,
+                          media.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                         ),
                       ),
                       IconButton.filledTonal(
                         tooltip: 'Kamerayı çevir',
                         onPressed: controller.switchCamera,
-                        icon: const Icon(Icons.cameraswitch_outlined),
+                        icon: const Icon(LucideIcons.switchCamera),
                       ),
                     ],
                     IconButton.filled(
@@ -143,7 +146,7 @@ class RoomScreen extends ConsumerWidget {
                         backgroundColor: Theme.of(context).colorScheme.error,
                       ),
                       onPressed: controller.end,
-                      icon: const Icon(Icons.call_end),
+                      icon: const Icon(LucideIcons.phoneOff),
                     ),
                   ],
                 ),
@@ -179,7 +182,7 @@ class _Stage extends StatelessWidget {
             if (!media.connected)
               const Padding(
                 padding: EdgeInsets.all(AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: LoadingIndicator()),
               ),
             if (call.isAudience && videoPeers.isEmpty && media.connected)
               const Padding(
@@ -268,18 +271,10 @@ class _Stage extends StatelessWidget {
                 ),
               ),
             for (final peer in audioOnly)
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: peer.isSpeaking
-                      ? colors.primaryContainer
-                      : colors.surfaceContainerHighest,
-                  child: Icon(
-                    peer.hasAudio ? Icons.mic : Icons.mic_off,
-                    color: peer.isSpeaking ? colors.primary : null,
-                  ),
-                ),
-                title: Text(peer.name),
-                subtitle: peer.isSpeaking ? const Text('Konuşuyor…') : null,
+              RoomParticipant(
+                name: peer.name,
+                speaking: peer.isSpeaking,
+                micOn: peer.hasAudio,
               ),
             if (media.peers.isEmpty && media.connected && !call.isAudience)
               const Padding(

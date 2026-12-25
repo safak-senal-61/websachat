@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/initials_avatar.dart';
 import '../../domain/post.dart';
 import '../feed_controller.dart';
 import 'comment_sheet.dart';
+import '../../../../core/widgets/animated_icon_button.dart';
+import '../../../../core/widgets/profile_avatar.dart';
 
 class PostCard extends ConsumerWidget {
   const PostCard({required this.post, super.key});
@@ -30,7 +32,7 @@ class PostCard extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              InitialsAvatar(name: post.author.displayName, size: 34),
+              ProfileAvatar(name: post.author.displayName, size: 34),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
@@ -78,24 +80,21 @@ class PostCard extends ConsumerWidget {
                 liked: post.isLiked,
                 onPressed: () => controller.toggleLike(post.id),
               ),
-              IconButton(
+              AnimatedIconButton(
                 key: Key('comments-${post.id}'),
-                tooltip: 'Yorumlar',
+                semanticLabel: 'Yorumlar',
                 onPressed: () => showCommentSheet(context, post.id),
-                icon: const Icon(Icons.chat_bubble_outline, size: 23),
+                icon: LucideIcons.messageCircle,
               ),
               const Spacer(),
-              IconButton(
+              AnimatedIconButton(
                 key: Key('save-${post.id}'),
-                tooltip: post.isSaved ? 'Kaydetmeyi kaldır' : 'Kaydet',
+                semanticLabel: post.isSaved ? 'Kaydetmeyi kaldır' : 'Kaydet',
                 onPressed: () => controller.toggleSaved(post.id),
-                icon: Icon(
-                  post.isSaved ? Icons.bookmark : Icons.bookmark_border,
-                  size: 24,
-                  color: post.isSaved
-                      ? colors.textPrimary
-                      : colors.textSecondary,
-                ),
+                icon: LucideIcons.bookmark,
+                activeIcon: Icons.bookmark,
+                active: post.isSaved,
+                activeColor: colors.textPrimary,
               ),
             ],
           ),
@@ -225,7 +224,7 @@ class _LikeButtonState extends State<_LikeButton>
         tooltip: widget.liked ? 'Beğeniyi geri al' : 'Beğen',
         onPressed: _handleTap,
         icon: Icon(
-          widget.liked ? Icons.favorite : Icons.favorite_border,
+          widget.liked ? Icons.favorite : LucideIcons.heart,
           size: 24,
           color: widget.liked ? colors.accent : colors.textPrimary,
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/wordmark.dart';
@@ -37,12 +38,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                   const SizedBox(width: 8),
                   _RoundIcon(
-                    icon: Icons.search,
+                    icon: LucideIcons.search,
                     onTap: () => _toast('Arama yakında burada'),
                   ),
                   const SizedBox(width: 10),
                   _RoundIcon(
-                    icon: Icons.notifications_none,
+                    icon: LucideIcons.bell,
                     onTap: () => _toast('Bildirimlerin burada görünecek'),
                   ),
                 ],
