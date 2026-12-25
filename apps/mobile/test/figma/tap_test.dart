@@ -156,6 +156,10 @@ class FakeApi implements AppApi {
       case 'people':
       case 'blocks':
         return [_user];
+      case 'match_candidates':
+        return [
+          {..._user, 'interests': ['Müzik', 'Oyun'], 'followed': false},
+        ];
     }
     return {'ok': true};
   }

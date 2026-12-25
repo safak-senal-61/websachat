@@ -265,6 +265,7 @@ class _WelcomeView extends StatelessWidget {
               height: 200,
               width: double.infinity,
               fit: BoxFit.cover,
+              cacheWidth: 720,
               semanticLabel: 'Gece frekansı kapak görseli',
             ),
           ),

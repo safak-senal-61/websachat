@@ -41,9 +41,10 @@ Accent, arayüzün tamamını boyamaz. Beğeni, odak halkası, aktif sekme işar
 
 ## Tipografi
 
-- **Fraunces** yalnızca display ve büyük editoryal başlıklarda.
-- **Manrope** tüm arayüz, gövde ve etiket metinlerinde.
-- Türkçe karakterler iki fontta da doğrulanmıştır.
+- **Fraunces** yalnızca display ve büyük editoryal başlıklarda (`AppTypography.displayFamily`).
+- **Inter** tüm arayüz, gövde ve etiket metinlerinde (`AppTypography.uiFamily`).
+- **Manrope** logo, baş harf avatarı ve alt gezinme çubuğunda kullanılır.
+- Türkçe karakterler fontlarda doğrulanmıştır.
 - Fontlar uygulama içinde paketlenmiştir; çalışma anında indirilmez.
 
 Ölçek:
@@ -141,6 +142,14 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
 - Güvenlik merkezi: şikâyet formu, engellenen hesaplar ve topluluk kuralları satırları, sabit gönderme eylemi.
 
 Tüm s01–s30 JSON ekranları artık yerel Flutter düzeni kullanır.
+
+### Görüntülü Eşleş (`/match`)
+
+- Faz 5'te editoryal düzene taşındı; eski mor/neon palet kaldırıldı.
+- Üst çubuk: geri, başlık, hediye ve şikâyet eylemleri.
+- Aday sahnesi: kenarlıksız 4:5 medya, ad, kullanıcı adı, biyografi ve etiket satırı.
+- "Sonraki", takip ve "Görüntülü bağlan" eylemleri; aday yokken `EmptyState`, yüklenirken iskelet, hata `InlineNotice`.
+- Canlı görüntülü aramada kontroller siyah yarı saydam katmanla video üzerinde kalır; gradyan ve `ShaderMask` kaldırıldı.
 
 ## Hareket
 

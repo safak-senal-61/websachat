@@ -338,6 +338,7 @@ extension _AccountScreens on _DesignPageState {
                             : Image.asset(
                                 asset,
                                 fit: BoxFit.contain,
+                                cacheWidth: 320,
                                 errorBuilder: (_, _, _) => Icon(
                                   LucideIcons.gift,
                                   color: colors.accent,

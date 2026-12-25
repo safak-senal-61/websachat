@@ -565,6 +565,7 @@ extension _LiveEditorial on _DesignPageState {
                 Image.asset(
                   'assets/images/studio_night.png',
                   fit: BoxFit.cover,
+                  cacheWidth: 720,
                   semanticLabel: 'Kamera önizleme görseli',
                 ),
                 Positioned(
@@ -746,6 +747,7 @@ extension _LiveEditorial on _DesignPageState {
                               Image.asset(
                                 'assets/images/night_frequency.png',
                                 fit: BoxFit.cover,
+                                cacheWidth: 720,
                                 semanticLabel: 'İstanbul kısa video görseli',
                               ),
                               Positioned(

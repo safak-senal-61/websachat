@@ -16,6 +16,14 @@ import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../../social/data/media_uploader.dart';
 import '../../../core/media/media_image.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/animated_icon_button.dart';
+import '../../../core/widgets/inline_notice.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
 
 class _FloatingReaction {
   _FloatingReaction({
@@ -43,6 +51,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   int _index = 0;
   bool _loading = true;
   bool _connecting = false;
+  String? _loadError;
   String? _conversationId;
   List<Map<String, dynamic>> _chatMessages = const [];
   StreamSubscription<RealtimeMessage>? _rtSub;
@@ -123,7 +132,10 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   }
 
   Future<void> _loadCandidates() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final res = await ref.read(appApiProvider).call('match_candidates', {});
       if (!mounted) return;
@@ -135,8 +147,13 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
         _index = 0;
         _loading = false;
       });
-    } on Object {
-      if (mounted) setState(() => _loading = false);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = appErrorText(e);
+        });
+      }
     }
   }
 
@@ -321,439 +338,328 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   }
 
   Widget _buildDiscoveryDeck(BuildContext context) {
-    final meAsync = ref.watch(appQueryProvider(AppQuery('me')));
-    final me = meAsync.value is Map
-        ? Map<String, dynamic>.from(meAsync.value as Map)
-        : const <String, dynamic>{};
-    final myName = (me['name']?.toString().trim() ?? '').isNotEmpty
-        ? me['name'].toString().trim()
-        : 'Sen';
-    final myHandle = me['handle']?.toString().trim() ?? '';
-    final myAvatarId = me['avatar_media_id']?.toString() ?? '';
-    final myAvatarUrl = myAvatarId.isEmpty
-        ? null
-        : mediaUrlOf(ref, myAvatarId);
-
+    final colors = context.colors;
     final peer = _current;
+    final gutter = context.pageGutter;
     final avatarId = peer?['avatar_media_id']?.toString() ?? '';
-    final avatarUrl =
-        avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
+    final avatarUrl = avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
     final rawName = peer?['name']?.toString().trim() ?? '';
     final rawHandle = peer?['handle']?.toString().trim() ?? '';
     final displayName = rawName.isEmpty ? 'Kullanıcı' : rawName;
     final bio = peer?['bio']?.toString().trim() ?? '';
-    final interests = (peer?['interests'] as List?)
+    final interests =
+        (peer?['interests'] as List?)
             ?.map((e) => e.toString())
             .where((e) => e.isNotEmpty)
-            .take(3)
+            .take(4)
             .toList() ??
         const <String>[];
     final followed = peer?['followed'] == true;
-    const bg = Color(0xFF14111D);
-    const surface = Color(0xFF211E2D);
-    const lime = Color(0xFFD8FF76);
-    const pink = Color(0xFFFF8DBA);
+    final position = _candidates.isEmpty
+        ? 0
+        : (_index % _candidates.length) + 1;
 
-    return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: bg,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Görüntülü Eşleş'),
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          if (peer != null)
-            IconButton(
-              tooltip: 'Hediye gönder',
-              icon: const Icon(LucideIcons.gift),
-              onPressed: _openGiftPicker,
-            ),
-          if (peer != null)
-            IconButton(
-              tooltip: 'Şikayet Et',
-              icon: const Icon(LucideIcons.flag),
-              onPressed: () => _reportUser(peer['id'].toString()),
-            ),
-        ],
+    final header = Padding(
+      padding: EdgeInsets.fromLTRB(
+        gutter - 12,
+        AppSpacing.xxs,
+        gutter - 12,
+        0,
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : peer == null
-          ? Center(
+      child: SizedBox(
+        height: AppSizes.minTapTarget,
+        child: Row(
+          children: [
+            AnimatedIconButton(
+              icon: LucideIcons.arrowLeft,
+              semanticLabel: 'Geri',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/discover');
+                }
+              },
+            ),
+            Expanded(
+              child: Text(
+                'Görüntülü Eşleş',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (peer != null)
+              AnimatedIconButton(
+                icon: LucideIcons.gift,
+                semanticLabel: 'Hediye gönder',
+                onPressed: _openGiftPicker,
+              ),
+            if (peer != null)
+              AnimatedIconButton(
+                icon: LucideIcons.flag,
+                semanticLabel: 'Şikâyet et',
+                onPressed: () => _reportUser(peer['id'].toString()),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    Widget body;
+    if (_loading) {
+      body = Padding(
+        padding: EdgeInsets.symmetric(horizontal: gutter),
+        child: const SkeletonShimmer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: AppSpacing.sm),
+              SkeletonBox(height: 26, width: 210),
+              SizedBox(height: AppSpacing.xs),
+              SkeletonBox(height: 13, width: 240),
+              SizedBox(height: AppSpacing.lg),
+              SkeletonBox(height: 360, radius: AppRadii.media),
+              SizedBox(height: AppSpacing.md),
+              SkeletonBox(height: 22, width: 160),
+              SizedBox(height: AppSpacing.xs),
+              SkeletonBox(height: 13, width: 220),
+            ],
+          ),
+        ),
+      );
+    } else if (peer == null) {
+      body = Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_loadError != null) ...[
+                InlineNotice(message: _loadError!),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              EmptyState(
+                icon: LucideIcons.video,
+                title: 'Şu an eşleşilecek aktif kullanıcı bulunamadı.',
+                message: 'Biraz sonra yeniden dene.',
+                actionLabel: 'Yenile',
+                onAction: _loadCandidates,
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      body = SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          AppSpacing.sm,
+          gutter,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const RevealOnMount(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Şu an eşleşilecek aktif kullanıcı bulunamadı.'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _loadCandidates,
-                    child: const Text('Yenile'),
+                  _DeckLabel('CANLI EŞLEŞME'),
+                  SizedBox(height: AppSpacing.xs),
+                  _DeckHeadline('Kamera aç, yeni biriyle tanış.'),
+                  SizedBox(height: AppSpacing.sm),
+                  _DeckLead(
+                    'Beğendiğin profille hemen görüntülü konuşmaya başla.',
                   ),
                 ],
               ),
-            )
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            ),
+            if (_loadError != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              InlineNotice(message: _loadError!),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Text(
+                  '$position / ${_candidates.length}',
+                  style: context.text.labelSmall?.copyWith(
+                    color: colors.textSecondary,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'Yana kaydırarak ilerle',
+                  style: context.text.labelSmall?.copyWith(
+                    color: colors.textDisabled,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (velocity < -200) {
+                  _nextCandidate();
+                } else if (velocity > 200) {
+                  _startMatchCall();
+                }
+              },
+              child: AnimatedSwitcher(
+                duration: MotionSpec.of(context, MotionSpec.standard),
+                switchInCurve: MotionSpec.emphasized,
+                switchOutCurve: MotionSpec.exit,
                 child: Column(
+                  key: ValueKey(peer['id']),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // My profile status bar (proves real user name & avatar)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: const Color(0xFF2D2742),
-                            backgroundImage: myAvatarUrl != null
-                                ? mediaImageProvider(myAvatarUrl)
-                                : null,
-                            child: myAvatarUrl == null
-                                ? Text(
-                                    myName.characters.first.toUpperCase(),
-                                    style: const TextStyle(
-                                      color: lime,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  myName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                if (myHandle.isNotEmpty)
-                                  Text(
-                                    '@$myHandle · Eşleşmeye hazır',
-                                    style: const TextStyle(
-                                      color: Colors.white60,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: lime.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${(_index % _candidates.length) + 1} / ${_candidates.length}',
-                              style: const TextStyle(
-                                color: lime,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.media),
+                      child: AspectRatio(
+                        aspectRatio: 4 / 5,
+                        child: avatarUrl != null
+                            ? mediaImage(
+                                avatarUrl,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                              )
+                            : Image.asset(
+                                'assets/images/post_studio.jpg',
+                                fit: BoxFit.cover,
+                                cacheWidth: 900,
                               ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.headlineMedium,
+                          ),
+                        ),
+                        if (peer['online'] == true) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: colors.success,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'ÇEVRİMİÇİ',
+                            style: context.text.labelSmall?.copyWith(
+                              color: colors.success,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    // Compact sleek candidate card (not oversized empty box)
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 410),
-                          child: GestureDetector(
-                            onHorizontalDragEnd: (details) {
-                              if ((details.primaryVelocity ?? 0) < -200) {
-                                _nextCandidate();
-                              } else if ((details.primaryVelocity ?? 0) > 200) {
-                                _startMatchCall();
-                              }
-                            },
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 260),
-                              child: Container(
-                                key: ValueKey(peer['id']),
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: surface,
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.08),
-                                  ),
+                    if (rawHandle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '@$rawHandle',
+                        style: context.text.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                    if (bio.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(bio, style: context.text.bodyMedium),
+                    ],
+                    if (interests.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (final tag in interests)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xs,
+                                vertical: AppSpacing.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: colors.border),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.pill,
                                 ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    if (avatarUrl != null)
-                                      mediaImage(
-                                        avatarUrl,
-                                        fit: BoxFit.cover,
-                                        gaplessPlayback: true,
-                                      )
-                                    else
-                                      Image.asset(
-                                        'assets/images/post_studio.jpg',
-                                        fit: BoxFit.cover,
-                                      ),
-                                    DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.black.withValues(alpha: 0.25),
-                                            Colors.black.withValues(alpha: 0.18),
-                                            Colors.black.withValues(alpha: 0.88),
-                                          ],
-                                          stops: const [0.0, 0.42, 1.0],
-                                        ),
-                                      ),
-                                    ),
-                                    if (avatarUrl == null)
-                                      Center(
-                                        child: Container(
-                                          width: 84,
-                                          height: 84,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: surface.withValues(alpha: 0.85),
-                                            border: Border.all(
-                                              color: lime,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            displayName.characters.first
-                                                .toUpperCase(),
-                                            style: const TextStyle(
-                                              color: lime,
-                                              fontSize: 34,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    Positioned(
-                                      left: 14,
-                                      top: 14,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.52,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Container(
-                                              width: 8,
-                                              height: 8,
-                                              decoration: BoxDecoration(
-                                                color: peer['online'] == true
-                                                    ? lime
-                                                    : Colors.white54,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              peer['online'] == true
-                                                  ? 'ÇEVRİMİÇİ'
-                                                  : 'EŞLEŞMEYE HAZIR',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      left: 16,
-                                      right: 16,
-                                      bottom: 16,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            displayName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 21,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          Text(
-                                            '@$rawHandle',
-                                            style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                          if (bio.isNotEmpty) ...[
-                                            const SizedBox(height: 6),
-                                            Text(
-                                              bio,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 12.5,
-                                              ),
-                                            ),
-                                          ],
-                                          if (interests.isNotEmpty) ...[
-                                            const SizedBox(height: 8),
-                                            Wrap(
-                                              spacing: 6,
-                                              runSpacing: 6,
-                                              children: [
-                                                for (final tag in interests)
-                                                  Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 4,
-                                                        ),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.white
-                                                          .withValues(
-                                                            alpha: 0.14,
-                                                          ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            999,
-                                                          ),
-                                                    ),
-                                                    child: Text(
-                                                      tag,
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                              ),
+                              child: Text(
+                                tag,
+                                style: context.text.labelSmall?.copyWith(
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          onPressed: _connecting ? null : _nextCandidate,
-                          icon: const Icon(LucideIcons.skipForward, size: 20),
-                          label: const Text(
-                            'Sonraki',
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          tooltip: followed ? 'Takipten Çık' : 'Takip Et',
-                          style: IconButton.styleFrom(
-                            backgroundColor: surface,
-                            foregroundColor: followed ? pink : Colors.white,
-                            padding: const EdgeInsets.all(14),
-                          ),
-                          onPressed: () => _toggleFollow(peer),
-                          icon: Icon(
-                            followed
-                                ? Icons.favorite_rounded
-                                : LucideIcons.userPlus,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: lime,
-                              foregroundColor: bg,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
-                            onPressed: _connecting ? null : _startMatchCall,
-                            icon: _connecting
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: bg,
-                                    ),
-                                  )
-                                : const Icon(LucideIcons.video),
-                            label: const Text(
-                              'Görüntülü Bağlan',
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ],
                 ),
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: SecondaryButton(
+                    label: 'Sonraki',
+                    icon: LucideIcons.skipForward,
+                    onPressed: _connecting ? null : _nextCandidate,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                AnimatedIconButton(
+                  icon: LucideIcons.userPlus,
+                  activeIcon: LucideIcons.heart,
+                  active: followed,
+                  activeColor: colors.accent,
+                  semanticLabel: followed ? 'Takipten çık' : 'Takip et',
+                  onPressed: () => _toggleFollow(peer),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            PrimaryButton(
+              label: 'Görüntülü bağlan',
+              icon: LucideIcons.video,
+              loading: _connecting,
+              onPressed: _connecting ? null : _startMatchCall,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Expanded(child: body),
+          ],
+        ),
+      ),
     );
   }
 
@@ -770,7 +676,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     final pipW = _pipExpanded ? 144.0 : 104.0;
     final pipH = _pipExpanded ? 200.0 : 146.0;
     final followed = peer?['followed'] == true;
-    const pink = Color(0xFFFF8DBA);
+    final followTint = context.colors.accent;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -799,9 +705,9 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
 
           Widget localSurface() => media.cameraOn
               ? engine.localView()
-              : const ColoredBox(
-                  color: Color(0xFF1E1B2E),
-                  child: Center(
+              : ColoredBox(
+                  color: colors.surface,
+                  child: const Center(
                     child: Icon(LucideIcons.videoOff, color: Colors.white54),
                   ),
                 );
@@ -930,7 +836,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                         tooltip: followed ? 'Takipten Çık' : 'Takip Et',
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.black.withValues(alpha: 0.45),
-                          foregroundColor: followed ? pink : Colors.white,
+                          foregroundColor: followed ? followTint : Colors.white,
                         ),
                         onPressed: () => _toggleFollow(peer),
                         icon: Icon(
@@ -972,18 +878,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.35),
-                        Colors.black.withValues(alpha: 0.65),
-                      ],
-                    ),
-                  ),
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.55),
                   child: SafeArea(
                     top: false,
                     child: Padding(
@@ -994,19 +890,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           if (_chatMessages.isNotEmpty)
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxHeight: 140),
-                              child: ShaderMask(
-                                shaderCallback: (bounds) =>
-                                    const LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.white,
-                                      ],
-                                      stops: [0.0, 0.22],
-                                    ).createShader(bounds),
-                                blendMode: BlendMode.dstIn,
-                                child: ListView.builder(
+                              child: ListView.builder(
                                   shrinkWrap: true,
                                   reverse: true,
                                   itemCount: _chatMessages.length,
@@ -1054,7 +938,6 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                   },
                                 ),
                               ),
-                            ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1170,6 +1053,49 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       ),
     );
   }
+}
+
+
+class _DeckLabel extends StatelessWidget {
+  const _DeckLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.text.labelSmall?.copyWith(
+      color: context.colors.accent,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.2,
+    ),
+  );
+}
+
+class _DeckHeadline extends StatelessWidget {
+  const _DeckHeadline(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.text.headlineMedium,
+  );
+}
+
+class _DeckLead extends StatelessWidget {
+  const _DeckLead(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.text.bodyMedium?.copyWith(
+      color: context.colors.textSecondary,
+    ),
+  );
 }
 
 class _FloatingEmojiWidget extends StatelessWidget {

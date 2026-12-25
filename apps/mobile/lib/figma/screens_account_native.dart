@@ -144,18 +144,24 @@ extension _AccountEditorial on _DesignPageState {
                       onSelect: (l) => _set(() => _notifTab = l),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Text(
-                          'Son bildirimler',
-                          style: context.text.titleMedium,
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: markAll,
-                          child: const Text('Tümünü okundu işaretle'),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xxs,
+                        children: [
+                          Text(
+                            'Son bildirimler',
+                            style: context.text.titleMedium,
+                          ),
+                          TextButton(
+                            onPressed: markAll,
+                            child: const Text('Tümünü okundu işaretle'),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     if (items.isEmpty)
