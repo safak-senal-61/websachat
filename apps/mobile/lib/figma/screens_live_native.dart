@@ -563,7 +563,7 @@ extension _LiveEditorial on _DesignPageState {
               fit: StackFit.expand,
               children: [
                 Image.asset(
-                  'assets/images/studio_night.png',
+                  'assets/images/studio_night.webp',
                   fit: BoxFit.cover,
                   cacheWidth: 720,
                   semanticLabel: 'Kamera önizleme görseli',
@@ -745,7 +745,7 @@ extension _LiveEditorial on _DesignPageState {
                             fit: StackFit.expand,
                             children: [
                               Image.asset(
-                                'assets/images/night_frequency.png',
+                                'assets/images/night_frequency.webp',
                                 fit: BoxFit.cover,
                                 cacheWidth: 720,
                                 semanticLabel: 'İstanbul kısa video görseli',

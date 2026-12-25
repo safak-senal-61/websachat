@@ -63,7 +63,9 @@ class PrimaryButton extends StatelessWidget {
                   key: ValueKey('label:$label'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(label),
+                    Flexible(
+                      child: Text(label, textAlign: TextAlign.center),
+                    ),
                     if (icon != null) ...[
                       const SizedBox(width: AppSpacing.xs),
                       Icon(icon, size: 18),
@@ -107,8 +109,8 @@ class SecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final button = SizedBox(
-      height: 44,
+    final button = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
@@ -125,7 +127,9 @@ class SecondaryButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label),
+            Flexible(
+              child: Text(label, textAlign: TextAlign.center),
+            ),
             if (icon != null) ...[
               const SizedBox(width: AppSpacing.xs),
               Icon(icon, size: 18),

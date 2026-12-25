@@ -59,10 +59,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         surfaceTintColor: Colors.transparent,
         title: Row(
           children: [
-            Text(
-              'Bildirimler',
-              style: context.text.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                'Bildirimler',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (unread > 0) ...[

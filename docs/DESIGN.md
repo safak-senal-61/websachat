@@ -151,6 +151,13 @@ Tüm s01–s30 JSON ekranları artık yerel Flutter düzeni kullanır.
 - "Sonraki", takip ve "Görüntülü bağlan" eylemleri; aday yokken `EmptyState`, yüklenirken iskelet, hata `InlineNotice`.
 - Canlı görüntülü aramada kontroller siyah yarı saydam katmanla video üzerinde kalır; gradyan ve `ShaderMask` kaldırıldı.
 
+## Görsel varlıklar ve temizlik (Faz 5)
+
+- Büyük kapak görselleri WebP biçiminde paketlenir (`night_frequency.webp`, `studio_night.webp`, `city_sound.webp`, `websachat_logo.webp`). Toplam boyut yaklaşık 5,4 MB azaldı.
+- Kart ve liste görselleri `cacheWidth` ile daha küçük çözünürlükte çözülür.
+- Rotası olmayan eski ekran dosyaları kaldırıldı (`login_screen`, `register_screen`, `onboarding_screen`, `explore_screen`, `feed_screen`, `social_screens`, `post_card`, `comment_sheet`). Onboarding anahtarı `onboarding_keys.dart` içinde.
+- Tüm erişilebilir 45 ekran, 320 dp genişlikte, 1.0 / 1.3 / 1.6 yazı ölçeğinde, açık ve koyu temada taşma olmadan açılır (`test/figma/responsive_test.dart`).
+
 ## Hareket
 
 Tüm hareket `lib/core/motion/motion_system.dart` içindeki `MotionSpec` üzerinden gelir. Ekranlar ve ortak bileşenler süre, eğri ve giriş efektlerini oradan okur.

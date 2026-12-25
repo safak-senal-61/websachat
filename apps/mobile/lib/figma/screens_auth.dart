@@ -261,7 +261,7 @@ class _WelcomeView extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.media),
             child: Image.asset(
-              'assets/images/night_frequency.png',
+              'assets/images/night_frequency.webp',
               height: 200,
               width: double.infinity,
               fit: BoxFit.cover,
