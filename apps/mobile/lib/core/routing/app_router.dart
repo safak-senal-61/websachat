@@ -20,7 +20,7 @@ import '../../features/social/presentation/follow_list_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../figma/pages.dart';
-import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/onboarding/presentation/onboarding_keys.dart';
 import '../auth/session_controller.dart';
 import '../theme/theme_controller.dart';
 

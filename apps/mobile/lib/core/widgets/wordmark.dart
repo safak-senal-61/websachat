@@ -14,7 +14,7 @@ class Wordmark extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/websachat_logo.png',
+            'assets/images/websachat_logo.webp',
             width: fontSize + 10,
             height: fontSize + 10,
             fit: BoxFit.contain,

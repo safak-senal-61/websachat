@@ -169,15 +169,24 @@ extension _DiscoverEditorial on _DesignPageState {
                         onAction: () => _push('/room-new'),
                       ),
                     const SizedBox(height: AppSpacing.xl),
-                    Row(
-                      children: [
-                        Text('Şu an yayında', style: context.text.titleMedium),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () => context.go('/live'),
-                          child: const Text('Tümünü gör'),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xxs,
+                        children: [
+                          Text(
+                            'Şu an yayında',
+                            style: context.text.titleMedium,
+                          ),
+                          TextButton(
+                            onPressed: () => context.go('/live'),
+                            child: const Text('Tümünü gör'),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     if (liveShown.isEmpty)

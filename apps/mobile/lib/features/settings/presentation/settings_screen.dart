@@ -527,13 +527,16 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Icon(LucideIcons.coins, size: 16, color: colors.accent),
                       const SizedBox(width: 4),
-                      Text(
-                        '${_number(coins)} jeton',
-                        style: context.text.labelLarge?.copyWith(
-                          color: colors.accent,
+                      Expanded(
+                        child: Text(
+                          '${_number(coins)} jeton',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge?.copyWith(
+                            color: colors.accent,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       TextButton(
                         onPressed: () => context.push('/wallet'),
                         child: const Text('Cüzdan'),

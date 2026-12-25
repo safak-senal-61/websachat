@@ -13,10 +13,10 @@ packages:
     dependency: "direct main"
     description:
       name: animations
-      sha256: "9cb469212ea51be27097f23b519d594c01171721347b55df9334fff653659e7f"
+      sha256: "5ec868ffa78851e6f3f32e9377b780c7ae2087a5523d8b5e6df59bd8287ac5dd"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.0"
+    version: "3.0.0"
   args:
     dependency: transitive
     description:
@@ -346,10 +346,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_floating_bottom_bar
-      sha256: ec5acf3347e4539d28b96460276984f267159a08f0e8aaa435306c2c71cbeb54
+      sha256: "552d5807f335792f61699e1ec2c41b72e6d5b9ab2fc15f34ca5e000095fca745"
       url: "https://pub.dev"
     source: hosted
-    version: "3.2.0"
+    version: "3.3.1"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -713,10 +713,10 @@ packages:
     dependency: "direct main"
     description:
       name: onesignal_flutter
-      sha256: f1f5af234d038238ff0feee117b3919951fa33bf84143a849132e11f7772726f
+      sha256: a10c55f9181a32968c6a15ceb89e49bedddc115f42832ea10b0fc40ce56cd70f
       url: "https://pub.dev"
     source: hosted
-    version: "5.5.2"
+    version: "5.9.1"
   package_config:
     dependency: transitive
     description:

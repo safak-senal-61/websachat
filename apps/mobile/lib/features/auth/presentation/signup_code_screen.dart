@@ -12,7 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/wordmark.dart';
-import '../../onboarding/presentation/onboarding_screen.dart';
+import '../../onboarding/presentation/onboarding_keys.dart';
 
 /// Kayıt sonrası e-postaya gelen doğrulama kodunu girer. Kod doğrulanınca
 /// hesap onaylanır, oturum açılır ve profil bilgileri kaydedilir.

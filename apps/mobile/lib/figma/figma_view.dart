@@ -275,7 +275,7 @@ class FigmaBuilder {
     if (n.name == 'Yankı işareti' || n.name == 'Alt imza') {
       if (!hooks.showBrand) return const SizedBox.shrink();
       return Image.asset(
-        'assets/images/websachat_logo.png',
+        'assets/images/websachat_logo.webp',
         width: n.w,
         height: n.h,
         fit: BoxFit.contain,
