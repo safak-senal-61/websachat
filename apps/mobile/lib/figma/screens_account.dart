@@ -118,9 +118,14 @@ extension _AccountScreens on _DesignPageState {
     required Map<String, dynamic> prof,
   }) {
     if (prof.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 72),
-        child: Center(child: CircularProgressIndicator()),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 72),
+        child: Center(
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: context.colors.accent,
+          ),
+        ),
       );
     }
     final posts = [
@@ -145,22 +150,35 @@ extension _AccountScreens on _DesignPageState {
     final interests = [for (final i in _asList(prof['interests'])) _s(i)]
         .where((e) => e.isNotEmpty)
         .toList();
+    var step = 0;
+    Widget reveal(Widget child) => RevealOnMount(
+      delay: Duration(milliseconds: 30 * step++),
+      offset: const Offset(0, 0.05),
+      child: child,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+        AppSpacing.xxl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _profileHeader(
-            prof: prof,
-            name: name,
-            handle: handle,
-            level: level,
-            online: online,
-            bio: bio,
+          reveal(
+            _profileHeader(
+              prof: prof,
+              name: name,
+              handle: handle,
+              level: level,
+              online: online,
+              bio: bio,
+            ),
           ),
-          const SizedBox(height: 16),
-          _profileStatsCard(prof),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
+          reveal(_profileStatsCard(prof)),
+          const SizedBox(height: AppSpacing.sm),
           _profileActions(
             self: self,
             uid: uid,
@@ -170,29 +188,31 @@ extension _AccountScreens on _DesignPageState {
             hasPosts: posts.isNotEmpty,
           ),
           if (_asList(giftCollection['items']).isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _profileGiftCollection(
-              self: self,
-              uid: uid,
-              name: name,
-              collection: giftCollection,
+            const SizedBox(height: AppSpacing.sm),
+            reveal(
+              _profileGiftCollection(
+                self: self,
+                uid: uid,
+                name: name,
+                collection: giftCollection,
+              ),
             ),
           ],
           if (self && xp != null) ...[
-            const SizedBox(height: 14),
-            _profileLevelCard(level, xp),
+            const SizedBox(height: AppSpacing.sm),
+            reveal(_profileLevelCard(level, xp)),
           ],
           if (interests.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _profileInterests(interests),
+            const SizedBox(height: AppSpacing.sm),
+            reveal(_profileInterests(interests)),
           ],
           if (rooms.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _profileRoomCard(rooms.first),
+            const SizedBox(height: AppSpacing.sm),
+            reveal(_profileRoomCard(rooms.first)),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.lg),
           _profileTabs(),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.sm),
           if (_profileTab == 'Gönderiler')
             posts.isEmpty
                 ? _profileEmpty('Henüz gönderi yok.')
@@ -211,7 +231,10 @@ extension _AccountScreens on _DesignPageState {
                 for (final room in rooms)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(LucideIcons.audioLines, color: _lime),
+                    leading: Icon(
+                      LucideIcons.audioLines,
+                      color: context.colors.accent,
+                    ),
                     title: Text(_s(room['title'], 'Oda')),
                     subtitle: Text(
                       'Seviye ${_level(room['level'] as num? ?? 1)}',
@@ -226,12 +249,14 @@ extension _AccountScreens on _DesignPageState {
     );
   }
 
+  /// Hediye koleksiyonu şeridi: sade kart, yatay hızlı bakış.
   Widget _profileGiftCollection({
     required bool self,
     required String? uid,
     required String name,
     required Map<String, dynamic> collection,
   }) {
+    final colors = context.colors;
     final items = [
       for (final item in _asList(collection['items'])) _asMap(item),
     ];
@@ -239,35 +264,33 @@ extension _AccountScreens on _DesignPageState {
     final unique = _s(collection['total_unique'], '${items.length}');
     final total = _s(collection['total_received'], '${items.length}');
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: const Color(0xFF211E2D),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: .07)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.gift, color: _pink, size: 19),
-              const SizedBox(width: 7),
+              Icon(LucideIcons.gift, color: colors.accent, size: 19),
+              const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Hediye koleksiyonu',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    Text('Hediye koleksiyonu', style: context.text.titleSmall),
                     Text(
                       '$unique farklı · $total hediye',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .5),
-                        fontSize: 11.5,
+                      style: context.text.labelSmall?.copyWith(
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -284,42 +307,40 @@ extension _AccountScreens on _DesignPageState {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           SizedBox(
-            height: 92,
+            height: 84,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: items.length > 8 ? 8 : items.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
               itemBuilder: (_, index) {
                 final item = items[index];
                 final asset = _s(item['asset']);
                 final count = item['count'] as num? ?? 1;
                 return Container(
-                  width: 76,
+                  width: 68,
                   padding: const EdgeInsets.fromLTRB(6, 5, 6, 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .035),
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .06),
-                    ),
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    border: Border.all(color: colors.divider),
                   ),
                   child: Column(
                     children: [
                       Expanded(
                         child: asset.isEmpty
-                            ? const Icon(
+                            ? Icon(
                                 LucideIcons.gift,
-                                color: _pink,
+                                color: colors.accent,
                                 size: 28,
                               )
                             : Image.asset(
                                 asset,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
+                                errorBuilder: (_, _, _) => Icon(
                                   LucideIcons.gift,
-                                  color: _pink,
+                                  color: colors.accent,
                                   size: 28,
                                 ),
                               ),
@@ -327,10 +348,9 @@ extension _AccountScreens on _DesignPageState {
                       const SizedBox(height: 3),
                       Text(
                         '×${_coins(count)}',
-                        style: const TextStyle(
-                          color: _lime,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                        style: context.text.labelSmall?.copyWith(
+                          color: colors.accent,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -345,67 +365,13 @@ extension _AccountScreens on _DesignPageState {
   }
 
   Widget _profileAvatar(Object? mediaId, String name, double size) {
-    final image = _avatarImage(mediaId);
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [_lime, _pink, _lime.withValues(alpha: .35)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: ClipOval(
-        child: image == null
-            ? ColoredBox(
-                color: const Color(0xFF2A253B),
-                child: Center(
-                  child: Text(
-                    _first(name).isEmpty ? '?' : _first(name)[0].toUpperCase(),
-                    style: const TextStyle(
-                      color: _lime,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              )
-            : Image(
-                image: image,
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => ColoredBox(
-                  color: const Color(0xFF2A253B),
-                  child: Center(
-                    child: Text(
-                      _first(name).isEmpty
-                          ? '?'
-                          : _first(name)[0].toUpperCase(),
-                      style: const TextStyle(
-                        color: _lime,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-      ),
+    return ProfileAvatar(
+      name: name,
+      imageUrl: _mediaUrl(_s(mediaId)),
+      size: size,
+      heroTag: 'profile-avatar-$name',
     );
   }
-
-  static const _coverPalettes = <List<Color>>[
-    [Color(0xFF2B1B54), Color(0xFFB4457A), Color(0xFFFF9A62)],
-    [Color(0xFF12304D), Color(0xFF3F6BFF), Color(0xFF7CF0D0)],
-    [Color(0xFF3A1747), Color(0xFF8E3DFF), Color(0xFFFF6FB5)],
-    [Color(0xFF1F2F1A), Color(0xFF4C9F5A), Color(0xFFD8FF76)],
-    [Color(0xFF3B1F12), Color(0xFFD9573F), Color(0xFFFFC46B)],
-  ];
 
   Widget _profileHeader({
     required Map<String, dynamic> prof,
@@ -415,232 +381,95 @@ extension _AccountScreens on _DesignPageState {
     required bool online,
     required String bio,
   }) {
-    final pal =
-        _coverPalettes[_s(prof['id']).hashCode.abs() % _coverPalettes.length];
+    final colors = context.colors;
     final verified = prof['verified'] == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Stack(
-          clipBehavior: Clip.none,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 132,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: pal,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -30,
-                      top: -40,
-                      child: Container(
-                        width: 160,
-                        height: 160,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: .22),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: -20,
-                      bottom: -50,
-                      child: Container(
-                        width: 190,
-                        height: 130,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              pal[2].withValues(alpha: .35),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              const Color(0xFF15131D).withValues(alpha: .55),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 14,
-              bottom: -48,
-              child: Stack(
+            _profileAvatar(prof['avatar_media_id'], name, 84),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFF15131D),
-                    ),
-                    child: _profileAvatar(prof['avatar_media_id'], name, 96),
-                  ),
-                  if (online)
-                    Positioned(
-                      right: 6,
-                      bottom: 6,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: _lime,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFF15131D),
-                            width: 3,
-                          ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.headlineMedium,
                         ),
                       ),
+                      if (verified) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        const UserBadge(
+                          label: 'Onaylı',
+                          icon: LucideIcons.badgeCheck,
+                          tone: UserBadgeTone.accent,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    handle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: colors.textSecondary,
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xxs,
+                    children: [
+                      UserBadge(
+                        label: 'SV. $level',
+                        icon: LucideIcons.sparkles,
+                      ),
+                      if (online)
+                        UserBadge(
+                          label: 'Çevrimiçi',
+                          tone: UserBadgeTone.success,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 56),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4,
-                      ),
-                    ),
-                  ),
-                  if (verified) ...[
-                    const SizedBox(width: 6),
-                    const UserBadge(
-                      label: 'Onaylı',
-                      icon: LucideIcons.badgeCheck,
-                      tone: UserBadgeTone.accent,
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      handle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .6),
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _lime.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'SV. $level',
-                      style: const TextStyle(
-                        color: _lime,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (bio.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .05),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .06),
-                    ),
-                  ),
-                  child: Text(
-                    bio,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: .82),
-                      height: 1.35,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+        if (bio.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            bio,
+            style: context.text.bodyMedium?.copyWith(height: 1.4),
           ),
-        ),
+        ],
       ],
     );
   }
 
   Widget _profileStatsCard(Map<String, dynamic> prof) {
-    Widget divider() => Container(
-      width: 1,
-      height: 32,
-      color: Colors.white.withValues(alpha: .08),
-    );
+    final colors = context.colors;
+    Widget divider() => Container(width: 1, height: 32, color: colors.divider);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: .06)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
           _statCell(
             LucideIcons.send,
-            _lime,
             _coins(prof['posts'] as num? ?? 0),
             'Gönderi',
             null,
@@ -648,7 +477,6 @@ extension _AccountScreens on _DesignPageState {
           divider(),
           _statCell(
             LucideIcons.users,
-            const Color(0xFFB69CFF),
             _coins(prof['followers'] as num? ?? 0),
             'Takipçi',
             () => _openFollowList(prof, 'followers'),
@@ -656,7 +484,6 @@ extension _AccountScreens on _DesignPageState {
           divider(),
           _statCell(
             LucideIcons.heart,
-            _pink,
             _coins(prof['following'] as num? ?? 0),
             'Takip',
             () => _openFollowList(prof, 'following'),
@@ -668,50 +495,37 @@ extension _AccountScreens on _DesignPageState {
 
   Widget _statCell(
     IconData icon,
-    Color color,
     String value,
     String label,
     VoidCallback? onTap,
   ) => Expanded(
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadii.control),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 6,
+          vertical: AppSpacing.xxs,
+        ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: .14),
-                ),
-                child: Icon(icon, size: 17, color: color),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.white.withValues(alpha: .5),
-                    ),
-                  ),
+                  Icon(icon, size: 15, color: context.colors.textSecondary),
+                  const SizedBox(width: 5),
+                  Text(value, style: context.text.titleMedium),
                 ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: context.text.labelSmall?.copyWith(
+                  color: context.colors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -728,69 +542,64 @@ extension _AccountScreens on _DesignPageState {
   }
 
   Widget _profileLevelCard(int level, int xp) {
+    final colors = context.colors;
     final into = xp % 100;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: .06)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF8E7BFF), Color(0xFFFF6FB5)],
-              ),
+              color: colors.accentSoft,
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.trophy,
-              color: Colors.white,
-              size: 21,
+              color: colors.accent,
+              size: 20,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(
-                      'SV. $level',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _levelTitle(level),
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .6),
-                        fontSize: 12.5,
+                    Text('SV. $level', style: context.text.titleSmall),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        _levelTitle(level),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall,
                       ),
                     ),
-                    const Spacer(),
                     Text(
                       '$into / 100 XP',
-                      style: const TextStyle(
-                        color: _lime,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                      style: context.text.labelSmall?.copyWith(
+                        color: colors.accent,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
                   child: LinearProgressIndicator(
                     value: into / 100,
-                    minHeight: 7,
-                    color: _lime,
-                    backgroundColor: Colors.white.withValues(alpha: .08),
+                    minHeight: 6,
+                    color: colors.accent,
+                    backgroundColor: colors.divider,
                   ),
                 ),
               ],
@@ -801,67 +610,76 @@ extension _AccountScreens on _DesignPageState {
     );
   }
 
-  Widget _profileInterests(List<String> interests) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: _surface,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Colors.white.withValues(alpha: .06)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Icon(LucideIcons.sparkles, size: 18, color: Color(0xFFFFC857)),
-            SizedBox(width: 8),
-            Text(
-              'İlgi Alanlarım',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final i in interests)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .06),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(i, style: const TextStyle(fontSize: 12.5)),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _squareButton(IconData icon, {VoidCallback? onTap}) => Material(
-    color: _surface,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Container(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: .07)),
-        ),
-        child: Icon(icon, size: 20),
+  Widget _profileInterests(List<String> interests) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
-    ),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.sparkles, size: 17, color: colors.accent),
+              const SizedBox(width: AppSpacing.xs),
+              Text('İlgi Alanlarım', style: context.text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final i in interests)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    border: Border.all(color: colors.divider),
+                  ),
+                  child: Text(
+                    i,
+                    style: context.text.labelMedium?.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _squareButton(IconData icon, {VoidCallback? onTap}) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surfaceElevated,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        side: BorderSide(color: colors.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, size: 20, color: colors.textPrimary),
+        ),
+      ),
+    );
+  }
+
   void _openFollowList(Map<String, dynamic> prof, String kind) {
     final id = _s(prof['id']);
     if (id.isEmpty) return;
@@ -877,9 +695,10 @@ extension _AccountScreens on _DesignPageState {
     required bool blocked,
     required bool hasPosts,
   }) {
+    final colors = context.colors;
     final name = Uri.encodeComponent(_s(prof['name'], 'Profil'));
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadii.control),
     );
     if (self) {
       return Row(
@@ -888,19 +707,16 @@ extension _AccountScreens on _DesignPageState {
             child: FilledButton.icon(
               onPressed: () => _push('/profile-edit'),
               icon: const Icon(LucideIcons.pencil, size: 18),
-              label: const Text(
-                'Profili düzenle',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-              ),
+              label: const Text('Profili düzenle'),
               style: FilledButton.styleFrom(
-                backgroundColor: _lime,
-                foregroundColor: const Color(0xFF15131D),
-                minimumSize: const Size(0, 50),
+                backgroundColor: colors.strong,
+                foregroundColor: colors.onStrong,
+                minimumSize: const Size(0, 48),
                 shape: shape,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.xs),
           _squareButton(
             LucideIcons.share2,
             onTap: () {
@@ -908,7 +724,7 @@ extension _AccountScreens on _DesignPageState {
               _copy(me.isEmpty ? _share : _profileLink(me));
             },
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.xs),
           PopupMenuButton<String>(
             tooltip: 'Daha fazla',
             onSelected: (value) {
@@ -937,6 +753,7 @@ extension _AccountScreens on _DesignPageState {
             icon: Icon(
               followed ? LucideIcons.userCheck : LucideIcons.userPlus,
               size: 18,
+              color: followed ? colors.textPrimary : colors.onStrong,
             ),
             label: FittedBox(
               fit: BoxFit.scaleDown,
@@ -944,21 +761,29 @@ extension _AccountScreens on _DesignPageState {
                 followed ? 'Takipte' : 'Takip et',
                 maxLines: 1,
                 softWrap: false,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: followed ? colors.textPrimary : colors.onStrong,
+                ),
               ),
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: followed ? const Color(0xFF2A253B) : _lime,
+              backgroundColor: followed
+                  ? colors.surfaceElevated
+                  : colors.strong,
               foregroundColor: followed
-                  ? Colors.white
-                  : const Color(0xFF15131D),
-              minimumSize: const Size(0, 50),
+                  ? colors.textPrimary
+                  : colors.onStrong,
+              minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: shape,
+              side: BorderSide(
+                color: followed ? colors.border : colors.strong,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.xs),
         Expanded(
           flex: 4,
           child: OutlinedButton.icon(
@@ -969,18 +794,18 @@ extension _AccountScreens on _DesignPageState {
               child: Text('Mesaj', maxLines: 1, softWrap: false),
             ),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 50),
+              minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: shape,
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.xs),
         _squareButton(
           LucideIcons.gift,
           onTap: () => _push('/gifts?to=$uid&name=$name'),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.xs),
         PopupMenuButton<String>(
           tooltip: 'Diğer işlemler',
           onSelected: (value) async {
@@ -1004,71 +829,73 @@ extension _AccountScreens on _DesignPageState {
     );
   }
 
-  Widget _profileRoomCard(Map<String, dynamic> room) => InkWell(
-    borderRadius: BorderRadius.circular(16),
-    onTap: () => _push('/room-manage?id=${room['id']}'),
-    child: Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF211E2D),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: .06)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: LinearGradient(
-                colors: [
-                  _pink.withValues(alpha: .85),
-                  _lime.withValues(alpha: .7),
+  Widget _profileRoomCard(Map<String, dynamic> room) {
+    final colors = context.colors;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.media),
+      onTap: () => _push('/room-manage?id=${room['id']}'),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.media),
+          border: Border.all(color: colors.divider),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
+              child: Icon(LucideIcons.audioLines, color: colors.accent),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _s(room['title'], 'Oda'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleSmall,
+                  ),
+                  Text(
+                    'Odan  ·  Seviye ${_level(room['level'] as num? ?? 1)}',
+                    style: context.text.labelSmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
             ),
-            child: const Icon(LucideIcons.audioLines, color: Colors.white),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _s(room['title'], 'Oda'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'Odan  ·  Seviye ${_level(room['level'] as num? ?? 1)}',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: .55),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
+            Icon(
+              LucideIcons.chevronRight,
+              size: 19,
+              color: colors.textSecondary,
             ),
-          ),
-          const Icon(LucideIcons.chevronRight, size: 19),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _profileTabs() {
+    final colors = context.colors;
     const tabs = <(String, IconData)>[
       ('Gönderiler', LucideIcons.layoutGrid),
       ('Videolar', LucideIcons.play),
       ('Odalar', LucideIcons.headphones),
     ];
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: .05)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
@@ -1078,12 +905,16 @@ extension _AccountScreens on _DesignPageState {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _set(() => _profileTab = tab),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                  duration: context.reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: _profileTab == tab ? _lime : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
+                    color: _profileTab == tab
+                        ? colors.strong
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.chip),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1094,18 +925,17 @@ extension _AccountScreens on _DesignPageState {
                           icon,
                           size: 16,
                           color: _profileTab == tab
-                              ? const Color(0xFF15131D)
-                              : Colors.white.withValues(alpha: .62),
+                              ? colors.onStrong
+                              : colors.textSecondary,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           tab,
-                          style: TextStyle(
+                          style: context.text.labelMedium?.copyWith(
                             color: _profileTab == tab
-                                ? const Color(0xFF15131D)
-                                : Colors.white.withValues(alpha: .62),
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
+                                ? colors.onStrong
+                                : colors.textSecondary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -1120,11 +950,14 @@ extension _AccountScreens on _DesignPageState {
   }
 
   Widget _profileEmpty(String message) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 28),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
     child: Center(
       child: Text(
         message,
-        style: TextStyle(color: Colors.white.withValues(alpha: .5)),
+        textAlign: TextAlign.center,
+        style: context.text.bodyMedium?.copyWith(
+          color: context.colors.textSecondary,
+        ),
       ),
     ),
   );
@@ -1136,8 +969,8 @@ extension _AccountScreens on _DesignPageState {
     itemCount: posts.length,
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 3,
-      crossAxisSpacing: 3,
-      mainAxisSpacing: 3,
+      crossAxisSpacing: 4,
+      mainAxisSpacing: 4,
       childAspectRatio: 1,
     ),
     itemBuilder: (_, index) {
@@ -1146,42 +979,50 @@ extension _AccountScreens on _DesignPageState {
       final mediaId = media.isEmpty ? '' : _s(_asMap(media.first)['id']);
       final url = mediaId.isEmpty ? null : _mediaUrl(mediaId);
       final body = _s(post['body']).trim();
-      return InkWell(
-        onTap: () => _push('/post?id=${post['id']}'),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: url != null
-              ? mediaImage(
-                  url,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => _profileTextTile(body),
-                )
-              : _profileTextTile(body),
+      return StaggeredReveal(
+        index: index,
+        child: InkWell(
+          onTap: () => _push('/post?id=${post['id']}'),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+            child: url != null
+                ? mediaImage(
+                    url,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => _profileTextTile(body),
+                  )
+                : _profileTextTile(body),
+          ),
         ),
       );
     },
   );
 
-  Widget _profileTextTile(String body) => Container(
-    padding: const EdgeInsets.all(8),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        colors: [Color(0xFF312B48), Color(0xFF211E2D)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+  Widget _profileTextTile(String body) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        border: Border.all(color: colors.divider),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
       ),
-    ),
-    child: Center(
-      child: Text(
-        body.isEmpty ? 'Gönderi' : body,
-        maxLines: 4,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11.5, height: 1.25),
+      child: Center(
+        child: Text(
+          body.isEmpty ? 'Gönderi' : body,
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: context.text.bodySmall?.copyWith(
+            fontSize: 11.5,
+            height: 1.25,
+            color: colors.textSecondary,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _managePostsSheet() async {
     final posts = [for (final p in _ql('posts_by')) _asMap(p)];

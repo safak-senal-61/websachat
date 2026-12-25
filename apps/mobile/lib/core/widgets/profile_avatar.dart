@@ -6,7 +6,8 @@ import '../theme/app_theme.dart';
 import 'initials_avatar.dart';
 
 /// Fotoğraf varsa onu, yoksa ya da yüklenemezse baş harfleri gösteren avatar.
-/// İsteğe bağlı olarak çevrimiçi göstergesi ekler.
+/// İsteğe bağlı olarak çevrimiçi göstergesi ekler. [heroTag] verilirse
+/// profiller arası paylaşılan geçiş için Hero ile sarılır.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
     required this.name,
@@ -14,6 +15,7 @@ class ProfileAvatar extends StatelessWidget {
     this.size = AppSizes.avatarMedium,
     this.online = false,
     this.ringColor,
+    this.heroTag,
     super.key,
   });
 
@@ -22,6 +24,7 @@ class ProfileAvatar extends StatelessWidget {
   final double size;
   final bool online;
   final Color? ringColor;
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +43,18 @@ class ProfileAvatar extends StatelessWidget {
                 child: mediaImage(
                   url,
                   fit: BoxFit.cover,
+                  // Zoomlar sırasında eski görseli tut.
+                  gaplessPlayback: true,
                   errorBuilder: (_, _, _) => fallback,
                 ),
               ),
             ),
           );
     if (ringColor != null) {
-      avatar = Container(
+      avatar = AnimatedContainer(
+        duration: context.reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -54,6 +62,9 @@ class ProfileAvatar extends StatelessWidget {
         ),
         child: avatar,
       );
+    }
+    if (heroTag != null) {
+      avatar = Hero(tag: heroTag!, child: avatar);
     }
     if (!online) return avatar;
     final dot = (size * .26).clamp(8.0, 14.0);

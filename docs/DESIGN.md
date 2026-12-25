@@ -96,11 +96,18 @@ Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını de�
 
 ## Hareket
 
-- Süre: kısa 160 ms, standart 240 ms, vurgu 320 ms.
-- Eğri: `easeOutCubic` ağırlıklı; yay (spring) yalnızca doğrudan manipülasyonda.
-- Beğeni: 1.0 → 1.18 → 1.0, 240 ms; renk ve ikon aynı anda değişir.
-- Sayfa geçişi: yatay, düşük mesafe, içerik gecikmesi yok.
-- `MediaQuery.disableAnimations` açıksa tüm dekoratif hareketler kapanır; işlevsel geri bildirim korunur.
+Tüm hareket `lib/core/motion/motion_system.dart` içindeki `MotionSpec` üzerinden gelir. Ekranlar ve ortak bileşenler süre, eğri ve giriş efektlerini oradan okur.
+
+- Süre: kısa 160 ms, standart 240 ms, vurgu 320 ms, sayfa 300 ms.
+- Eğri: `emphasized` (Cubic 0.2, 0, 0, 1), `spring` (hafif aşmalı, dokunma onayı), `springSoft` (kart ve sayfa kayması), `exit`.
+- `RevealOnMount` / `StaggeredReveal`: kart, liste satırı ve bölümler için fade + kısa kayma girişi. Liste öğeleri 35 ms adımlarla en fazla 10 adım geciktirilir.
+- `Pressable`, `PrimaryButton`, `SecondaryButton`, `FloatingNavigation`, `AnimatedIconButton`, `GiftItem`, `NotificationItem`: basınca yaylı küçülme, seçim değişiminde yaylı ölçek ve renk geçişi.
+- `ProfileAvatar`: isteğe bağlı `Hero` etiketi ve yumuşak halka geçişi.
+- `MotionFeedback`: seçim, başarı ve hata için haptik geri bildirim. `ShakeOnTrigger` geçersiz girdide sarsar. `TypingDots` yazıyor göstergesidir.
+- Sayfa geçişleri `core/theme/route_transitions.dart` içinde rota adına göre seçilir: fade through, shared axis (dikey ve ölçekli), yukarı kayma (yaylı), media zoom ve yana kayma.
+- Veri listeleri (JSON ekranları dahil) `FigmaList` → `revealed(index)` → `StaggeredReveal` zinciriyle kısa gecikmeli belirir.
+- Beğeni: ikon ve sayı yaylı ölçekle değişir; çift dokunuş kalp patlaması korunur.
+- `MediaQuery.disableAnimations` açıksa tüm dekoratif hareketler ve geçiş kaymaları kapanır; işlevsel geri bildirim korunur.
 - 60 FPS hedefi; ağır blur, sürekli gölge animasyonu ve gereksiz rebuild yok.
 
 ## Erişilebilirlik

@@ -2,6 +2,7 @@ import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../motion/motion_system.dart';
 import '../theme/app_theme.dart';
 
 /// Visual presentation only. The shell owns routes and unread state.
@@ -83,12 +84,14 @@ class FloatingNavigation extends StatelessWidget {
               },
               indicator: BottomBarIndicator.none(),
               children: [
-                _item('home', 'Ana sayfa', LucideIcons.house, LucideIcons.house),
+                _item('home', 'Ana sayfa', LucideIcons.house, LucideIcons.house,
+                    selected: selectedIndex == 0),
                 _item(
                   'explore',
                   'Keşfet',
                   LucideIcons.compass,
                   LucideIcons.compass,
+                  selected: selectedIndex == 1,
                   badge: BottomBarBadge.dot(
                     show: hasUpdates,
                     semanticLabel: 'Yeni içerik',
@@ -99,12 +102,14 @@ class FloatingNavigation extends StatelessWidget {
                   'Kişiler',
                   LucideIcons.userSearch,
                   LucideIcons.userSearch,
+                  selected: selectedIndex == 2,
                 ),
                 _item(
                   'messages',
                   'Mesajlar',
                   LucideIcons.messageCircle,
                   LucideIcons.messageCircle,
+                  selected: selectedIndex == 3,
                   badge: BottomBarBadge.count(
                     unreadCount,
                     max: 99,
@@ -116,6 +121,7 @@ class FloatingNavigation extends StatelessWidget {
                   'Profil',
                   LucideIcons.circleUser,
                   LucideIcons.circleUser,
+                  selected: selectedIndex == 4,
                 ),
               ],
             ),
@@ -129,15 +135,45 @@ class FloatingNavigation extends StatelessWidget {
     String id,
     String label,
     IconData icon,
-    IconData selected, {
+    IconData selectedIcon, {
+    required bool selected,
     Widget? badge,
   }) => BottomBarItem(
     key: Key('nav-$id'),
-    icon: Icon(icon),
-    selectedIcon: Icon(selected),
-    label: Text(label),
+    icon: _NavIcon(icon: icon, selected: false),
+    selectedIcon: _NavIcon(icon: selectedIcon, selected: true),
+    label: AnimatedDefaultTextStyle(
+      duration: MotionSpec.standard,
+      curve: MotionSpec.emphasized,
+      style: TextStyle(
+        fontFamily: 'Manrope',
+        fontSize: 10,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+      ),
+      child: Text(label),
+    ),
     semanticLabel: label,
     tooltip: label,
     badge: badge,
   );
+}
+
+/// Seçili sekmenin ikonu hafifçe büyür; değişim spring ile oturur.
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({required this.icon, required this.selected});
+
+  final IconData icon;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: selected ? 0.86 : 1.0, end: 1.0),
+      duration: MotionSpec.of(context, MotionSpec.standard),
+      curve: MotionSpec.spring,
+      builder: (context, value, child) =>
+          Transform.scale(scale: selected ? value * 1.06 : 1, child: child),
+      child: Icon(icon),
+    );
+  }
 }

@@ -61,9 +61,11 @@ extension _SocialScreens on _DesignPageState {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: _surface,
+        backgroundColor: context.colors.surface,
+        showDragHandle: false,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setSheet) {
+            final colors = ctx.colors;
             Future<void> add() async {
               final text = controller.text.trim();
               if (text.isEmpty) return;
@@ -126,7 +128,7 @@ extension _SocialScreens on _DesignPageState {
                           width: 36,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: _pink,
+                            color: colors.border,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -139,16 +141,12 @@ extension _SocialScreens on _DesignPageState {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 16,
-                            backgroundColor: _lime,
-                            backgroundImage: _avatarImage(
-                              author['avatar_media_id'],
+                          ProfileAvatar(
+                            name: _s(author['name'], '?'),
+                            imageUrl: _mediaUrl(
+                              _s(author['avatar_media_id']),
                             ),
-                            child:
-                                _avatarImage(author['avatar_media_id']) == null
-                                ? Text(_first(_s(author['name'], '?')))
-                                : null,
+                            size: 32,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -169,9 +167,9 @@ extension _SocialScreens on _DesignPageState {
                           TextButton.icon(
                             onPressed: like,
                             icon: Icon(
-                              liked ? Icons.favorite : LucideIcons.heart,
+                              liked ? Icons.favorite_rounded : LucideIcons.heart,
                               size: 18,
-                              color: liked ? _pink : null,
+                              color: liked ? colors.accent : null,
                             ),
                             label: Text('${post['likes'] ?? 0} beğeni'),
                           ),
@@ -190,9 +188,12 @@ extension _SocialScreens on _DesignPageState {
                         ),
                       Expanded(
                         child: comments.isEmpty
-                            ? const Center(
+                            ? Center(
                                 child: Text(
                                   'Henüz yorum yok. İlk yorumu sen yaz.',
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
+                                  ),
                                 ),
                               )
                             : ListView.separated(
@@ -206,19 +207,12 @@ extension _SocialScreens on _DesignPageState {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      CircleAvatar(
-                                        radius: 15,
-                                        backgroundColor: _lime,
-                                        backgroundImage: _avatarImage(
-                                          ca['avatar_media_id'],
+                                      ProfileAvatar(
+                                        name: _s(ca['name'], '?'),
+                                        imageUrl: _mediaUrl(
+                                          _s(ca['avatar_media_id']),
                                         ),
-                                        child:
-                                            _avatarImage(
-                                                  ca['avatar_media_id'],
-                                                ) ==
-                                                null
-                                            ? Text(_first(_s(ca['name'], '?')))
-                                            : null,
+                                        size: 30,
                                       ),
                                       const SizedBox(width: 9),
                                       Expanded(
@@ -264,17 +258,11 @@ extension _SocialScreens on _DesignPageState {
     }
   }
 
-  ImageProvider<Object>? _avatarImage(Object? id) {
-    final url = _mediaUrl(_s(id));
-    return url == null ? null : mediaImageProvider(url);
-  }
-
   Future<void> _postActions(Map<String, dynamic> post) async {
     final id = _s(post['id']);
     if (id.isEmpty) return;
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _surface,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -310,7 +298,7 @@ extension _SocialScreens on _DesignPageState {
       final saved = await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: _surface,
+        backgroundColor: context.colors.surface,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setSheet) => SafeArea(
             top: false,
@@ -378,7 +366,6 @@ extension _SocialScreens on _DesignPageState {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: _surface,
         title: const Text('Gönderiyi sil'),
         content: const Text('Bu gönderi profilinden kaldırılacak. Emin misin?'),
         actions: [
@@ -409,21 +396,28 @@ extension _SocialScreens on _DesignPageState {
   }
 
   Widget _feedBody() {
+    final colors = context.colors;
     final posts = [
       for (final p in _ql('feed', {'mode': _feedMode})) _asMap(p),
     ];
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xxs,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: const Color(0xFF211E2D),
-                borderRadius: BorderRadius.circular(13),
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                border: Border.all(color: colors.divider),
               ),
               child: Row(
                 children: [
@@ -433,25 +427,30 @@ extension _SocialScreens on _DesignPageState {
                   ])
                     Expanded(
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () => _set(() => _feedMode = item.$2),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
+                          duration: context.reduceMotion
+                              ? Duration.zero
+                              : AppMotion.short,
+                          curve: MotionSpec.emphasized,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: _feedMode == item.$2
-                                ? _lime
+                                ? colors.strong
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.chip,
+                            ),
                           ),
                           child: Text(
                             item.$1,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: context.text.labelMedium?.copyWith(
                               color: _feedMode == item.$2
-                                  ? const Color(0xFF15131D)
-                                  : Colors.white.withValues(alpha: .62),
+                                  ? colors.onStrong
+                                  : colors.textSecondary,
                               fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
                             ),
                           ),
                         ),
@@ -463,24 +462,40 @@ extension _SocialScreens on _DesignPageState {
           ),
           if (posts.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 52),
-              child: Center(
-                child: Text(
-                  _feedMode == 'following'
-                      ? 'Takip ettiklerinden henüz gönderi yok.'
-                      : 'Henüz gönderi yok. İlkini sen paylaş.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: .5)),
-                ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.xxl,
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    LucideIcons.newspaper,
+                    size: 32,
+                    color: colors.textDisabled,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    _feedMode == 'following'
+                        ? 'Takip ettiklerinden henüz gönderi yok.'
+                        : 'Henüz gönderi yok. İlkini sen paylaş.',
+                    textAlign: TextAlign.center,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             )
           else
-            for (final post in posts) _feedPost(post),
+            for (var i = 0; i < posts.length; i++)
+              StaggeredReveal(index: i, child: _feedPost(posts[i])),
         ],
       ),
     );
   }
 
   Widget _feedPost(Map<String, dynamic> post) {
+    final colors = context.colors;
     final author = _asMap(post['author']);
     final media = _asList(post['media']);
     final first = media.isEmpty
@@ -489,22 +504,28 @@ extension _SocialScreens on _DesignPageState {
     final mediaUrl = media.isEmpty ? null : _mediaUrl(_s(first['id']));
     final body = _s(post['body']).trim();
     final id = _s(post['id']);
+    final liked = post['liked'] == true;
     final header = _feedHeader(
       author,
       post['created_at'],
       overMedia: mediaUrl != null,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.lg,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (mediaUrl != null)
             DoubleTapLike(
-              liked: post['liked'] == true,
+              liked: liked,
               onLike: () => _act('post_like', {'post_id': id}),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadii.media),
                 child: AspectRatio(
                   aspectRatio: 1,
                   child: Stack(
@@ -514,22 +535,25 @@ extension _SocialScreens on _DesignPageState {
                         mediaUrl,
                         fit: BoxFit.cover,
                         gaplessPlayback: true,
-                        errorBuilder: (_, _, _) => const ColoredBox(
-                          color: Color(0xFF2A253B),
+                        errorBuilder: (_, _, _) => ColoredBox(
+                          color: colors.surfaceElevated,
                           child: Center(
                             child: Icon(
                               LucideIcons.imageOff,
-                              color: Colors.white38,
+                              color: colors.textDisabled,
                             ),
                           ),
                         ),
                       ),
-                      const DecoratedBox(
+                      DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.center,
-                            colors: [Color(0xB3000000), Color(0x00000000)],
+                            colors: [
+                              Colors.black.withValues(alpha: .55),
+                              Colors.transparent,
+                            ],
                           ),
                         ),
                       ),
@@ -541,63 +565,94 @@ extension _SocialScreens on _DesignPageState {
             )
           else
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+              padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
               child: header,
             ),
           if (body.isNotEmpty)
             DoubleTapLike(
-              liked: post['liked'] == true,
+              liked: liked,
               onLike: () => _act('post_like', {'post_id': id}),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
+                  2,
+                  mediaUrl == null ? AppSpacing.xs : AppSpacing.sm,
+                  2,
                   4,
-                  mediaUrl == null ? 8 : 10,
-                  4,
-                  6,
                 ),
                 child: Text(
                   body,
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    height: 1.35,
-                    fontSize: 13.8,
-                    color: Colors.white.withValues(
-                      alpha: mediaUrl == null ? .9 : .8,
-                    ),
+                  style: context.text.bodyMedium?.copyWith(
+                    height: 1.4,
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
             ),
-          Padding(
-            padding: EdgeInsets.zero,
-            child: Row(
-              children: [
-                TextButton.icon(
-                  onPressed: () => _act('post_like', {'post_id': id}),
-                  icon: Icon(
-                    post['liked'] == true
-                        ? Icons.favorite_rounded
-                        : LucideIcons.heart,
-                    size: 18,
-                    color: post['liked'] == true ? _pink : null,
+          const SizedBox(height: AppSpacing.xxs),
+          Row(
+            children: [
+              TextButton.icon(
+                onPressed: () => _act('post_like', {'post_id': id}),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.textSecondary,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                ),
+                icon: AnimatedSwitcher(
+                  duration: context.reduceMotion
+                      ? Duration.zero
+                      : AppMotion.standard,
+                  switchInCurve: MotionSpec.spring,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: animation,
+                    child: FadeTransition(opacity: animation, child: child),
                   ),
-                  label: Text('${post['likes'] ?? 0}'),
+                  child: Icon(
+                    liked ? Icons.favorite_rounded : LucideIcons.heart,
+                    key: ValueKey(liked),
+                    size: 19,
+                    color: liked ? colors.accent : colors.textSecondary,
+                  ),
                 ),
-                TextButton.icon(
-                  onPressed: () => _openComments(id),
-                  icon: const Icon(LucideIcons.messageCircle, size: 17),
-                  label: Text('${post['comments'] ?? 0}'),
+                label: Text(
+                  '${post['likes'] ?? 0}',
+                  style: context.text.labelLarge?.copyWith(
+                    color: liked ? colors.accent : colors.textSecondary,
+                  ),
                 ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Paylaş',
-                  onPressed: () => _copy(_postLink(id)),
-                  icon: const Icon(LucideIcons.share, size: 18),
+              ),
+              TextButton.icon(
+                onPressed: () => _openComments(id),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.textSecondary,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 ),
-              ],
-            ),
+                icon: const Icon(LucideIcons.messageCircle, size: 18),
+                label: Text(
+                  '${post['comments'] ?? 0}',
+                  style: context.text.labelLarge?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Paylaş',
+                onPressed: () => _copy(_postLink(id)),
+                icon: Icon(
+                  LucideIcons.share,
+                  size: 18,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: AppSpacing.xs),
+          Divider(height: 1, color: colors.divider),
         ],
       ),
     );
@@ -621,58 +676,19 @@ extension _SocialScreens on _DesignPageState {
     Object? createdAt, {
     required bool overMedia,
   }) {
+    final colors = context.colors;
     final name = _s(author['name'], 'Kullanıcı');
-    final avatar = _avatarImage(author['avatar_media_id']);
+    final avatarUrl = _mediaUrl(_s(author['avatar_media_id']));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 29,
-          height: 29,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: .75)),
-          ),
-          child: ClipOval(
-            child: avatar == null
-                ? ColoredBox(
-                    color: const Color(0xFF2A253B),
-                    child: Center(
-                      child: Text(
-                        _first(name).isEmpty
-                            ? '?'
-                            : _first(name)[0].toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: _lime,
-                        ),
-                      ),
-                    ),
-                  )
-                : Image(
-                    image: avatar,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => ColoredBox(
-                      color: const Color(0xFF2A253B),
-                      child: Center(
-                        child: Text(
-                          _first(name).isEmpty
-                              ? '?'
-                              : _first(name)[0].toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: _lime,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
+        ProfileAvatar(
+          name: name,
+          imageUrl: avatarUrl,
+          size: 30,
+          ringColor: overMedia ? Colors.white : null,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,10 +698,9 @@ extension _SocialScreens on _DesignPageState {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: overMedia ? Colors.white : null,
+                style: context.text.labelLarge?.copyWith(
+                  color: overMedia ? Colors.white : colors.textPrimary,
+                  fontWeight: FontWeight.w700,
                   shadows: overMedia
                       ? const [Shadow(color: Colors.black54, blurRadius: 4)]
                       : null,
@@ -695,11 +710,13 @@ extension _SocialScreens on _DesignPageState {
                 '${_handle(author)}  ·  ${_ago(createdAt)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
+                style: context.text.labelSmall?.copyWith(
                   color: overMedia
-                      ? Colors.white.withValues(alpha: .78)
-                      : Colors.white.withValues(alpha: .48),
+                      ? Colors.white.withValues(alpha: .82)
+                      : colors.textSecondary,
+                  shadows: overMedia
+                      ? const [Shadow(color: Colors.black45, blurRadius: 3)]
+                      : null,
                 ),
               ),
             ],
@@ -997,7 +1014,7 @@ extension _SocialScreens on _DesignPageState {
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _surface,
+      backgroundColor: context.colors.surface,
       builder: (ctx) => SafeArea(
         child: all.isEmpty
             ? const Padding(

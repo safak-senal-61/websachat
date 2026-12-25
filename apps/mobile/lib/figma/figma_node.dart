@@ -59,7 +59,8 @@ class FigmaNode {
       avatarSeed = null,
       imageUrl = null,
       imageFit = null,
-      avatarUrl = null;
+      avatarUrl = null,
+      revealIndex = null;
 
   final String id;
   final String name;
@@ -114,6 +115,7 @@ class FigmaNode {
     double? opacity,
     List<FigmaFill>? fills,
     Color? strokeColor,
+    this.revealIndex,
   }) : id = o.id,
        name = o.name,
        type = o.type,
@@ -171,6 +173,10 @@ class FigmaNode {
   /// Remote avatar image used instead of initials for a portrait node.
   final String? avatarUrl;
 
+  /// Position inside a data list. The renderer uses it to stagger the
+  /// entrance animation of repeated rows.
+  final int? revealIndex;
+
   bool get hasImage => fills.any((f) => f.kind == 'i');
 
   /// A copy of [node] without direct children named in [names].
@@ -196,6 +202,10 @@ class FigmaNode {
 
   FigmaNode withChildren(List<FigmaNode> list) =>
       FigmaNode._copy(this, children: list);
+
+  /// Same node marked as the [index]-th item of a data list.
+  FigmaNode revealed(int index) =>
+      FigmaNode._copy(this, children: children, revealIndex: index);
 
   /// A plain text node, for empty states.
   factory FigmaNode.note(String value) => FigmaNode({

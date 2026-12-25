@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../data/media_uploader.dart';
 
 /// WhatsApp-style interactive voice message bubble with waveform seek & speed.
@@ -133,14 +135,13 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
 
   @override
   Widget build(BuildContext context) {
-    const lime = Color(0xFFD8FF76);
-    const dark = Color(0xFF14111D);
-    final fg = widget.isSentByMe ? dark : Colors.white;
-    final bg = widget.isSentByMe ? lime : const Color(0xFF282438);
-    final activeColor = widget.isSentByMe ? dark : lime;
+    final colors = context.colors;
+    final fg = widget.isSentByMe ? colors.onAccent : colors.textPrimary;
+    final bg = widget.isSentByMe ? colors.accent : colors.surfaceElevated;
+    final activeColor = widget.isSentByMe ? colors.onAccent : colors.accent;
     final inactiveColor = widget.isSentByMe
-        ? dark.withValues(alpha: 0.25)
-        : Colors.white24;
+        ? colors.onAccent.withValues(alpha: 0.28)
+        : colors.border;
 
     final totalMs = _total.inMilliseconds;
     final progress = totalMs <= 0

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 
 /// Bildirim satırı: renkli ikon, tür etiketi, metin, zaman ve okunmadı noktası.
 class NotificationItem extends StatelessWidget {
@@ -31,18 +33,28 @@ class NotificationItem extends StatelessWidget {
       button: true,
       label: '${read ? '' : 'Okunmadı. '}$label. $body. $timeLabel',
       excludeSemantics: true,
-      child: Material(
-        color: read ? colors.surface : colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(AppRadii.media),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.media),
-          onTap: onTap,
+      child: Pressable(
+        onTap: onTap,
+        pressedScale: 0.985,
+        haptic: false,
+        child: AnimatedContainer(
+          duration: MotionSpec.of(context, MotionSpec.standard),
+          curve: MotionSpec.emphasized,
+          decoration: BoxDecoration(
+            color: read ? colors.surface : colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppRadii.media),
+            border: Border.all(
+              color: read ? colors.divider : colors.accent.withValues(alpha: .28),
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                AnimatedContainer(
+                  duration: MotionSpec.of(context, MotionSpec.standard),
+                  curve: MotionSpec.emphasized,
                   height: AppSizes.avatarMedium,
                   width: AppSizes.avatarMedium,
                   decoration: BoxDecoration(
@@ -91,12 +103,19 @@ class NotificationItem extends StatelessWidget {
                       left: AppSpacing.xs,
                       top: 6,
                     ),
-                    child: Container(
-                      height: 8,
-                      width: 8,
-                      decoration: BoxDecoration(
-                        color: tint,
-                        shape: BoxShape.circle,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: MotionSpec.of(context, MotionSpec.standard),
+                      curve: MotionSpec.spring,
+                      builder: (context, value, child) =>
+                          Transform.scale(scale: value, child: child),
+                      child: Container(
+                        height: 8,
+                        width: 8,
+                        decoration: BoxDecoration(
+                          color: tint,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ),

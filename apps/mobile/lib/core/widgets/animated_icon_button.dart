@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
@@ -52,9 +53,13 @@ class AnimatedIconButton extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               AnimatedSwitcher(
-                duration: context.reduceMotion ? Duration.zero : AppMotion.short,
-                transitionBuilder: (child, animation) =>
-                    ScaleTransition(scale: animation, child: child),
+                duration: MotionSpec.of(context, MotionSpec.short),
+                switchInCurve: MotionSpec.springSoft,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(scale: animation, child: child),
+                ),
                 child: Icon(
                   shown,
                   key: ValueKey(shown),
@@ -66,21 +71,28 @@ class AnimatedIconButton extends StatelessWidget {
                 Positioned(
                   top: 6,
                   right: 4,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 16),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: colors.error,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: Text(
-                      badgeCount > 99 ? '99+' : '$badgeCount',
-                      textAlign: TextAlign.center,
-                      style: context.text.labelSmall?.copyWith(
-                        color: colors.onAccent,
-                        fontSize: 10,
-                        height: 1.5,
-                        fontWeight: FontWeight.w700,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: MotionSpec.of(context, MotionSpec.standard),
+                    curve: MotionSpec.spring,
+                    builder: (context, value, child) =>
+                        Transform.scale(scale: value, child: child),
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: colors.error,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        textAlign: TextAlign.center,
+                        style: context.text.labelSmall?.copyWith(
+                          color: colors.onAccent,
+                          fontSize: 10,
+                          height: 1.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),

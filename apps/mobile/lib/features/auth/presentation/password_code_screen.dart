@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/auth/session_controller.dart';
+import '../../../core/motion/motion_system.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -52,14 +53,17 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
       final token = await ref
           .read(sessionControllerProvider.notifier)
           .verifyPasswordResetCode(email: _email, code: code);
+      MotionFeedback.success();
       if (mounted) {
         context.pushReplacement(
           '/reset-password?access_token=${Uri.encodeQueryComponent(token)}',
         );
       }
     } on AuthFailure catch (error) {
+      MotionFeedback.error();
       if (mounted) setState(() => _error = error.message);
     } on Object {
+      MotionFeedback.error();
       if (mounted) {
         setState(() => _error = 'Kod doğrulanamadı. Tekrar dene.');
       }
@@ -78,10 +82,13 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
       await ref
           .read(sessionControllerProvider.notifier)
           .sendPasswordReset(_email);
+      MotionFeedback.success();
       if (mounted) setState(() => _notice = 'Yeni kod gönderildi.');
     } on AuthFailure catch (error) {
+      MotionFeedback.error();
       if (mounted) setState(() => _error = error.message);
     } on Object {
+      MotionFeedback.error();
       if (mounted) {
         setState(() => _error = 'Yeni kod gönderilemedi.');
       }
@@ -101,7 +108,9 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
+              child: RevealOnMount(
+                offset: const Offset(0, 0.05),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
@@ -182,6 +191,7 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
+import '../motion/motion_system.dart';
 import 'primary_button.dart';
 
 /// Boş liste / sonuç yok durumu. Ekranın düzenini dayatmaz; kendi
@@ -77,7 +78,10 @@ class _StateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final accent = tone ?? colors.textSecondary;
-    return Center(
+    return RevealOnMount(
+      duration: MotionSpec.emphasis,
+      offset: const Offset(0, 0.06),
+      child: Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
@@ -127,6 +131,7 @@ class _StateView extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
