@@ -119,9 +119,28 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
 - Kısa videolar: mevcut gece görseliyle dikey medya, sahip ve takip düğmesi, başlık, açıklama, ses bilgisi ve beğeni / yorum / paylaşım satırı. Çalışmayan ek düğme eklenmedi.
 - Hediyeler: alıcı ve bakiye satırı, filtre çipleri, ortak `GiftItem` karolarından 3 sütunlu ızgara, adet seçimi ve toplam jeton bilgisi. `gift_send` çağrısı aynı kaldı.
 
-### Profil ve diğer modüller
+### Akış, gönderi, mesajlar ve aramalar (s16–s23)
 
-Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
+- `lib/figma/screens_feed_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
+- Akış: mevcut gönderi kartları ve filtre çubuğu korunur; başlıkta yalnızca "Yeni gönderi" eylemi vardır.
+- Gönderi oluştur: yazar satırı, metin alanı, fotoğraf önizlemesi / kaldırma, "Fotoğraf" ve "Video" satırları, sabit "Paylaş" eylemi.
+- Gönderi ve yorumlar: gönderi gövdesi, ayırıcılı yorum listesi ve sabit yorum alanı.
+- Mesajlar: arama, filtre çipleri, ayırıcılı sohbet satırları; okunmamış sayısı vurgulu. Okunmamış / Aramalar sekmeleri için boş durumlar korunur.
+- Birebir sohbet: kişi başlığı, sesli ve görüntülü arama düğmeleri, ortak `MessageBubble` balonları, sesli mesaj oynatma ve emoji / mikrofon / gönder alanı.
+- Gelen arama, sesli arama ve görüntülü arama: sakin tek odaklı düzen, mevcut yanıtlama ve bitirme bağlantıları.
+
+### Bildirimler, profil, cüzdan, ayarlar ve güvenlik (s24–s30)
+
+- `lib/figma/screens_account_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
+- Bildirimler: filtre çipleri, ortak `NotificationItem` satırları, tümünü okundu işaretleme.
+- Profil: mevcut profil gövdesi korunur; üst çubukta bildirim ve ayarlar eylemleri.
+- Profili düzenle: fotoğraf satırı ve değiştirme, tek sütun alanlar, sabit kaydetme eylemi.
+- Arkadaşlar: arama, sekmeler, ayırıcılı kişi satırları, mesaj / ekle / kabul et eylemleri, davet bağlantısı paylaşımı.
+- Cüzdan: bakiye bloğu, "Günlük ücretsiz jeton" satırı, işlem geçmişi. Çalışmayan jeton satın alma paketleri kaldırıldı.
+- Ayarlar: hesap ve uygulama bölümleri, ayırıcılı satırlar, tema / dil / yardım ve çıkış eylemleri.
+- Güvenlik merkezi: şikâyet formu, engellenen hesaplar ve topluluk kuralları satırları, sabit gönderme eylemi.
+
+Tüm s01–s30 JSON ekranları artık yerel Flutter düzeni kullanır.
 
 ## Hareket
 
