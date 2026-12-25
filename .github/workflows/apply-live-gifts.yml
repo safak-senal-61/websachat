@@ -1,0 +1,28 @@
+name: apply-live-gifts
+on:
+  push:
+    branches:
+      - phase4/live-shorts-gifts
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase4/live-shorts-gifts
+      - name: Apply patch
+        run: |
+          set -e
+          curl -fsSL https://tmpfiles.org/wwALq6R6YtF2/p6.patch -o page.html
+          LINK=$(grep -oE 'https://tmpfiles\.org/dl/[^"]+' page.html | head -1)
+          curl -fsSL "$LINK" -o p.patch
+          echo "be7c96edf06dc1321c2c994199f9e0e0  p.patch" | md5sum -c -
+          git apply --whitespace=nowarn p.patch
+          git rm -q .github/workflows/apply-live-gifts.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "phase4: redesign live, shorts and gifts screens (s11-s15)"
+          git push origin HEAD:phase4/live-shorts-gifts
