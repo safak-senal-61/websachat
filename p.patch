@@ -1,104 +1,157 @@
 diff --git a/apps/mobile/lib/figma/pages.dart b/apps/mobile/lib/figma/pages.dart
-index dabf52d..273726e 100644
+index 273726e..ec898e8 100644
 --- a/apps/mobile/lib/figma/pages.dart
 +++ b/apps/mobile/lib/figma/pages.dart
-@@ -23,6 +23,7 @@ import '../core/theme/app_theme.dart';
- import '../core/theme/theme_controller.dart';
- import '../core/widgets/appearance_sheet.dart';
- import '../core/widgets/double_tap_like.dart';
-+import '../core/widgets/gift_item.dart';
+@@ -27,6 +27,8 @@ import '../core/widgets/gift_item.dart';
  import '../core/widgets/animated_icon_button.dart';
  import '../core/widgets/app_text_field.dart';
  import '../core/widgets/inline_notice.dart';
-@@ -50,6 +51,7 @@ import '../core/widgets/badges.dart';
- 
++import '../core/widgets/message_bubble.dart';
++import '../core/widgets/notification_item.dart';
+ import '../core/widgets/pressable.dart';
+ import '../core/widgets/primary_button.dart';
+ import '../core/widgets/profile_avatar.dart';
+@@ -52,6 +54,8 @@ import '../core/widgets/badges.dart';
  part 'screens_auth.dart';
  part 'screens_discover_native.dart';
-+part 'screens_live_native.dart';
+ part 'screens_live_native.dart';
++part 'screens_feed_native.dart';
++part 'screens_account_native.dart';
  part 'screens_discover.dart';
  part 'screens_rooms.dart';
  part 'screens_social.dart';
-@@ -732,6 +734,7 @@ class _DesignPageState extends ConsumerState<DesignPage> {
-   Widget build(BuildContext context) {
+@@ -735,6 +739,8 @@ class _DesignPageState extends ConsumerState<DesignPage> {
      if (_isAuthEditorial) return _authEditorial(context);
      if (_isDiscoverEditorial) return _discoverEditorial(context);
-+    if (_isLiveEditorial) return _liveEditorial(context);
+     if (_isLiveEditorial) return _liveEditorial(context);
++    if (_isFeedEditorial) return _feedEditorial(context);
++    if (_isAccountEditorial) return _accountEditorial(context);
      ref.watch(callControllerProvider);
      final message = _error ?? _notice;
      _loadingNow = false;
-diff --git a/apps/mobile/lib/figma/screens_live_native.dart b/apps/mobile/lib/figma/screens_live_native.dart
+diff --git a/apps/mobile/lib/figma/screens_account_native.dart b/apps/mobile/lib/figma/screens_account_native.dart
 new file mode 100644
-index 0000000..7b55c32
+index 0000000..d08b0ad
 --- /dev/null
-+++ b/apps/mobile/lib/figma/screens_live_native.dart
-@@ -0,0 +1,1221 @@
++++ b/apps/mobile/lib/figma/screens_account_native.dart
+@@ -0,0 +1,1222 @@
 +part of 'pages.dart';
 +
-+/// Editorial redesign of the live, shorts and gifts group (s11–s15).
-+///
-+/// The screens reuse the controllers, queries and actions of
-+/// [_DesignPageState]; only the layout changes. One thought per screen, a
-+/// display headline, thin dividers and rows instead of repeated cards, and a
-+/// clear primary action.
-+extension _LiveEditorial on _DesignPageState {
-+  bool get _isLiveEditorial =>
-+      const {'s11', 's12', 's13', 's14', 's15'}.contains(_asset);
++/// Editorial redesign of the notifications, profile, wallet, settings and
++/// safety group (s24–s30). The screens reuse the queries, controllers and
++/// actions of [_DesignPageState]; only the layout changes.
++extension _AccountEditorial on _DesignPageState {
++  bool get _isAccountEditorial => const {
++    's24',
++    's25',
++    's26',
++    's27',
++    's28',
++    's29',
++    's30',
++  }.contains(_asset);
 +
-+  Widget _liveEditorial(BuildContext context) {
++  Widget _accountEditorial(BuildContext context) {
 +    switch (_asset) {
-+      case 's11':
-+        return _liveDiscoverView(context);
-+      case 's12':
-+        return _liveWatchView(context);
-+      case 's13':
-+        return _liveNewView(context);
-+      case 's14':
-+        return _shortsView(context);
++      case 's24':
++        return _notificationsView(context);
++      case 's25':
++        return _profileView(context);
++      case 's26':
++        return _profileEditView(context);
++      case 's27':
++        return _friendsView(context);
++      case 's28':
++        return _walletView(context);
++      case 's29':
++        return _settingsView(context);
 +      default:
-+        return _giftsView(context);
++        return _safetyView(context);
 +    }
 +  }
 +
-+  // ---- s11 live discover -------------------------------------------------------
++  // ---- s24 notifications --------------------------------------------------
 +
-+  Widget _liveDiscoverView(BuildContext context) {
++  Widget _notificationsView(BuildContext context) {
 +    _loadingNow = false;
 +    final notice = _error ?? _notice;
-+    const cats = ['Önerilen', 'Müzik', 'Sohbet', 'Oyun'];
-+    final list = [
-+      for (final r in _rooms('live'))
-+        if (_liveFilter == 'Önerilen' || r['category'] == _liveFilter) r,
-+    ];
-+    final feat = list.isEmpty ? null : list.first;
-+    final others = list.skip(1).toList();
-+    final loading = _loadingNow;
 +    final colors = context.colors;
 +    final gutter = context.pageGutter;
++    final n = _qm('notifications');
++    var items = [for (final i in _asList(n['items'])) _asMap(i)];
++    const room = {'room'};
++    if (_notifTab == 'Etkileşimler') {
++      items = [
++        for (final i in items)
++          if (!room.contains(i['kind'])) i,
++      ];
++    } else if (_notifTab == 'Odalar') {
++      items = [
++        for (final i in items)
++          if (room.contains(i['kind'])) i,
++      ];
++    }
++    final loading = _loadingNow;
++
++    void markAll() => _act('notifications_read', const {});
++
++    void open(Map<String, dynamic> i) {
++      final ref0 = _s(i['ref']);
++      final actor = _s(i['actor_id']);
++      switch (_s(i['kind'])) {
++        case 'follow' || 'friend':
++          if ((actor.isNotEmpty ? actor : ref0).isNotEmpty) {
++            _push('/profile?u=${actor.isNotEmpty ? actor : ref0}');
++          }
++        case 'like' || 'comment':
++          if (ref0.isNotEmpty) _push('/post?id=$ref0');
++        case 'gift':
++          if (actor.isNotEmpty) _push('/profile?u=$actor');
++        default:
++          context.go('/rooms');
++      }
++    }
++
++    (IconData, Color, String) style(String kind) => switch (kind) {
++      'like' => (LucideIcons.heart, colors.live, 'BEĞENİ'),
++      'comment' => (LucideIcons.messageCircle, colors.info, 'YORUM'),
++      'follow' => (LucideIcons.userPlus, colors.accent, 'TAKİP'),
++      'friend' => (LucideIcons.users, colors.accent, 'ARKADAŞLIK'),
++      'gift' => (LucideIcons.gift, colors.warning, 'HEDİYE'),
++      'room' => (LucideIcons.headphones, colors.success, 'ODA'),
++      _ => (LucideIcons.bell, colors.accent, 'BİLDİRİM'),
++    };
 +
 +    final content = Scaffold(
 +      body: SafeArea(
-+        bottom: false,
 +        child: Column(
 +          crossAxisAlignment: CrossAxisAlignment.stretch,
 +          children: [
 +            Padding(
-+              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.xxs, gutter - 8, 0),
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
 +              child: SizedBox(
 +                height: AppSizes.minTapTarget,
 +                child: Row(
 +                  children: [
-+                    Text(
-+                      'Canlı yayınlar',
-+                      style: context.text.titleLarge?.copyWith(
-+                        fontWeight: FontWeight.w700,
++                    AnimatedIconButton(
++                      icon: LucideIcons.arrowLeft,
++                      semanticLabel: 'Geri',
++                      onPressed: _back,
++                    ),
++                    Expanded(
++                      child: Text(
++                        'Bildirimler',
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
 +                      ),
 +                    ),
-+                    const Spacer(),
-+                    AnimatedIconButton(
-+                      icon: LucideIcons.plus,
-+                      semanticLabel: 'Yayın başlat',
-+                      onPressed: () => _push('/live-new'),
-+                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
 +                  ],
 +                ),
 +              ),
@@ -108,7 +161,547 @@ index 0000000..7b55c32
 +              switchInCurve: MotionSpec.emphasized,
 +              switchOutCurve: MotionSpec.exit,
 +              child: notice == null
-+                  ? const SizedBox.shrink(key: ValueKey('live-no-notice'))
++                  ? const SizedBox.shrink(key: ValueKey('notif-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: SingleChildScrollView(
++                padding: EdgeInsets.fromLTRB(
++                  gutter,
++                  AppSpacing.sm,
++                  gutter,
++                  AppSpacing.xl,
++                ),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    _FilterChips(
++                      labels: const ['Tümü', 'Etkileşimler', 'Odalar'],
++                      selected: _notifTab,
++                      onSelect: (l) => _set(() => _notifTab = l),
++                    ),
++                    const SizedBox(height: AppSpacing.md),
++                    Row(
++                      children: [
++                        Text(
++                          'Son bildirimler',
++                          style: context.text.titleMedium,
++                        ),
++                        const Spacer(),
++                        TextButton(
++                          onPressed: markAll,
++                          child: const Text('Tümünü okundu işaretle'),
++                        ),
++                      ],
++                    ),
++                    const SizedBox(height: AppSpacing.xxs),
++                    if (items.isEmpty)
++                      EmptyState(
++                        icon: LucideIcons.bell,
++                        title: 'Henüz bildirimin yok.',
++                      )
++                    else
++                      for (var i = 0; i < items.length; i++)
++                        Padding(
++                          padding: const EdgeInsets.only(
++                            bottom: AppSpacing.xs,
++                          ),
++                          child: StaggeredReveal(
++                            index: i,
++                            offset: const Offset(0, 0.04),
++                            child: Builder(
++                              builder: (context) {
++                                final item = items[i];
++                                final s = style(_s(item['kind']));
++                                return NotificationItem(
++                                  icon: s.$1,
++                                  tint: s.$2,
++                                  label: s.$3,
++                                  body: _s(item['body']),
++                                  timeLabel: _ago(item['created_at']),
++                                  read: item['read'] == true,
++                                  onTap: () => open(item),
++                                );
++                              },
++                            ),
++                          ),
++                        ),
++                    const SizedBox(height: AppSpacing.xl),
++                    const Center(child: Wordmark(fontSize: 14)),
++                  ],
++                ),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++    return _withSkeleton(content, loading);
++  }
++
++  // ---- s25 profile --------------------------------------------------------
++
++  Widget _profileView(BuildContext context) {
++    _loadingNow = false;
++    final notice = _error ?? _notice;
++    final gutter = context.pageGutter;
++    final uid = _params['u'];
++    final self = uid == null;
++    final prof = self ? _qm('me') : _qm('profile_get', {'user_id': uid});
++    final body = _profileBody(self: self, uid: uid, prof: prof);
++    return Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    if (!self)
++                      AnimatedIconButton(
++                        icon: LucideIcons.arrowLeft,
++                        semanticLabel: 'Geri',
++                        onPressed: _back,
++                      ),
++                    Expanded(
++                      child: Padding(
++                        padding: EdgeInsets.only(left: self ? 12 : 0),
++                        child: Text(
++                          'Profil',
++                          style: context.text.titleLarge?.copyWith(
++                            fontWeight: FontWeight.w700,
++                          ),
++                        ),
++                      ),
++                    ),
++                    if (self) ...[
++                      AnimatedIconButton(
++                        icon: LucideIcons.bell,
++                        semanticLabel: 'Bildirimler',
++                        onPressed: () => _push('/notifications'),
++                      ),
++                      AnimatedIconButton(
++                        icon: LucideIcons.settings,
++                        semanticLabel: 'Ayarlar',
++                        onPressed: () => _push('/settings'),
++                      ),
++                    ] else
++                      const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('profile-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(child: SingleChildScrollView(child: body)),
++          ],
++        ),
++      ),
++    );
++  }
++
++  // ---- s26 profile edit ---------------------------------------------------
++
++  Widget _profileEditView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final me = _qm('me');
++    if (!_prefilled && me.isNotEmpty) {
++      _prefilled = true;
++      _name.text = _s(me['name']);
++      _username.text = '@${_s(me['handle'])}';
++      _bio.text = _s(me['bio']);
++      _interestsText.text = _asList(me['interests']).join(', ');
++    }
++    final myName = _s(me['name'], 'Sen');
++    final myAvatar = _mediaUrl(_s(me['avatar_media_id']));
++
++    Future<void> save() async {
++      final done = await _act('profile_update', {
++        'name': _name.text.trim(),
++        'handle': _username.text.trim().replaceFirst('@', ''),
++        'bio': _bio.text.trim(),
++        'interests': [
++          for (final t in _interestsText.text.split(','))
++            if (t.trim().isNotEmpty) t.trim(),
++        ],
++      });
++      if (done != null) _back();
++    }
++
++    return _AuthPage(
++      top: _AuthBack(onPressed: _back),
++      notice: notice,
++      body: [
++        const RevealOnMount(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              _AuthEyebrow('PROFİL'),
++              SizedBox(height: AppSpacing.xs),
++              _AuthHeadline('Profili düzenle'),
++              SizedBox(height: AppSpacing.sm),
++              _AuthLead('Seni diğer üyelerin göreceği şekilde düzenle.'),
++            ],
++          ),
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        Row(
++          children: [
++            ProfileAvatar(
++              name: myName,
++              imageUrl: myAvatar,
++              size: AppSizes.avatarLarge,
++            ),
++            const SizedBox(width: AppSpacing.sm),
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Text('Profil fotoğrafı', style: context.text.titleMedium),
++                  const SizedBox(height: 2),
++                  Text(
++                    'JPG veya PNG',
++                    style: context.text.bodySmall?.copyWith(
++                      color: colors.textSecondary,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++            const SizedBox(width: AppSpacing.xs),
++            _PillAction(
++              label: 'Değiştir',
++              onTap: _busy ? null : _pickProfilePhoto,
++            ),
++          ],
++        ),
++        Divider(color: colors.divider, height: AppSpacing.xl),
++        CustomTextField(
++          controller: _name,
++          label: 'Görünen ad',
++          hint: 'Duru Yılmaz',
++          icon: LucideIcons.user,
++          textInputAction: TextInputAction.next,
++        ),
++        const SizedBox(height: AppSpacing.md),
++        CustomTextField(
++          controller: _username,
++          label: 'Kullanıcı adı',
++          hint: '@duru',
++          icon: LucideIcons.atSign,
++          textInputAction: TextInputAction.next,
++        ),
++        const SizedBox(height: AppSpacing.md),
++        CustomTextField(
++          controller: _bio,
++          label: 'Hakkımda',
++          hint: 'Gece Frekansı’nın ev sahibi. İyi müzik, uzun sohbetler. 🌙',
++          icon: LucideIcons.pencil,
++          maxLines: 4,
++        ),
++        const SizedBox(height: AppSpacing.md),
++        CustomTextField(
++          controller: _interestsText,
++          label: 'İlgi alanları',
++          hint: 'Müzik, Gece sohbeti, Şehir',
++          icon: LucideIcons.sparkles,
++          textInputAction: TextInputAction.done,
++          onSubmitted: (_) => save(),
++        ),
++      ],
++      footer: PrimaryButton(
++        label: 'Değişiklikleri kaydet',
++        loading: _busy,
++        onPressed: save,
++      ),
++    );
++  }
++
++  // ---- s27 friends --------------------------------------------------------
++
++  Widget _friendsView(BuildContext context) {
++    _loadingNow = false;
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final gutter = context.pageGutter;
++    final f = _qm('friends');
++    final loading = _loadingNow;
++
++    bool match(Map<String, dynamic> p) {
++      final q = _query.toLowerCase();
++      return q.isEmpty ||
++          _s(p['name']).toLowerCase().contains(q) ||
++          _s(p['handle']).toLowerCase().contains(q);
++    }
++
++    List<Map<String, dynamic>> src(String k) => [
++      for (final p in _asList(f[k]))
++        if (match(_asMap(p))) _asMap(p),
++    ];
++
++    final friends = src('friends');
++    final reqs = src('requests');
++    final sugg = src('suggestions');
++    final requestCount = _asList(f['requests']).length;
++    final requestLabel = requestCount > 0 ? 'İstekler $requestCount' : 'İstekler';
++    final shown = switch (_friendTab) {
++      'İstekler' => reqs,
++      'Önerilen' => sugg,
++      _ => friends,
++    };
++    final emptyText = switch (_friendTab) {
++      'İstekler' => 'Bekleyen isteğin yok.',
++      'Önerilen' => 'Şu an öneri yok.',
++      _ => 'Henüz arkadaşın yok. Önerilenlerden ekle.',
++    };
++    final heading = switch (_friendTab) {
++      'İstekler' => 'Bekleyen istek',
++      'Önerilen' => 'Önerilen kişiler',
++      _ => 'Çevrimiçi',
++    };
++
++    final content = Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    AnimatedIconButton(
++                      icon: LucideIcons.arrowLeft,
++                      semanticLabel: 'Geri',
++                      onPressed: _back,
++                    ),
++                    Expanded(
++                      child: Text(
++                        'Arkadaşlar',
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('friends-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: SingleChildScrollView(
++                keyboardDismissBehavior:
++                    ScrollViewKeyboardDismissBehavior.onDrag,
++                padding: EdgeInsets.fromLTRB(
++                  gutter,
++                  AppSpacing.md,
++                  gutter,
++                  AppSpacing.xl,
++                ),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    const RevealOnMount(
++                      child: Column(
++                        crossAxisAlignment: CrossAxisAlignment.start,
++                        children: [
++                          _AuthEyebrow('SOSYAL'),
++                          SizedBox(height: AppSpacing.xs),
++                          _AuthHeadline('Arkadaşlar'),
++                          SizedBox(height: AppSpacing.sm),
++                          _AuthLead(
++                            'Birlikte sohbet edeceğin kişileri bul.',
++                          ),
++                        ],
++                      ),
++                    ),
++                    const SizedBox(height: AppSpacing.xl),
++                    SearchField(
++                      controller: _search,
++                      hint: 'Ad veya kullanıcı adı ara',
++                    ),
++                    const SizedBox(height: AppSpacing.md),
++                    _FilterChips(
++                      labels: ['Arkadaşlar', requestLabel, 'Önerilen'],
++                      selected: _friendTab == 'İstekler'
++                          ? requestLabel
++                          : _friendTab,
++                      onSelect: (l) => _set(
++                        () => _friendTab = l.startsWith('İstekler')
++                            ? 'İstekler'
++                            : l,
++                      ),
++                    ),
++                    const SizedBox(height: AppSpacing.lg),
++                    Row(
++                      children: [
++                        Text(heading, style: context.text.titleMedium),
++                        const Spacer(),
++                        Text(
++                          '${shown.length} kişi',
++                          style: context.text.labelSmall?.copyWith(
++                            color: colors.textSecondary,
++                          ),
++                        ),
++                      ],
++                    ),
++                    const SizedBox(height: AppSpacing.xxs),
++                    if (shown.isEmpty)
++                      EmptyState(
++                        icon: LucideIcons.users,
++                        title: emptyText,
++                      )
++                    else
++                      for (var i = 0; i < shown.length; i++)
++                        StaggeredReveal(
++                          index: i,
++                          offset: const Offset(0, 0.04),
++                          child: _FriendRow(
++                            person: shown[i],
++                            avatarUrl: _mediaUrl(
++                              _s(shown[i]['avatar_media_id']),
++                            ),
++                            actionLabel: _friendTab == 'Arkadaşlar'
++                                ? 'Mesaj'
++                                : (_friendTab == 'Önerilen'
++                                      ? 'Ekle'
++                                      : 'Kabul et'),
++                            onAction: () {
++                              final id = shown[i]['id'];
++                              if (_friendTab == 'Arkadaşlar') {
++                                _openDm(_s(id));
++                              } else if (_friendTab == 'Önerilen') {
++                                _act('friend_request', {'user_id': id});
++                              } else {
++                                _act('friend_respond', {
++                                  'user_id': id,
++                                  'accept': true,
++                                });
++                              }
++                            },
++                            onTap: () =>
++                                _push('/profile?u=${shown[i]['id']}'),
++                          ),
++                        ),
++                  ],
++                ),
++              ),
++            ),
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter,
++                AppSpacing.xs,
++                gutter,
++                AppSpacing.md,
++              ),
++              child: SecondaryButton(
++                label: 'Davet bağlantısını paylaş',
++                icon: LucideIcons.share,
++                onPressed: () => _copy(_share),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++    return _withSkeleton(content, loading);
++  }
++
++  // ---- s28 wallet ---------------------------------------------------------
++
++  Widget _walletView(BuildContext context) {
++    _loadingNow = false;
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final gutter = context.pageGutter;
++    final w = _qm('wallet');
++    final coins = w['coins'] as num? ?? 0;
++    final canClaim = w['can_claim'] == true;
++    final items = [for (final i in _asList(w['items'])) _asMap(i)];
++    final loading = _loadingNow;
++
++    Future<void> claim() async {
++      final r = await _act('coin_daily', const {});
++      if (r == null) return;
++    }
++
++    void claimOrNotice() {
++      if (canClaim) {
++        claim();
++      } else {
++        _showNotice('Bugünkü jetonunu aldın.');
++      }
++    }
++
++    final content = Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    AnimatedIconButton(
++                      icon: LucideIcons.arrowLeft,
++                      semanticLabel: 'Geri',
++                      onPressed: _back,
++                    ),
++                    Expanded(
++                      child: Text(
++                        'Cüzdan',
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('wallet-no-notice'))
 +                  : InlineNotice(key: ValueKey(notice), message: notice),
 +            ),
 +            Expanded(
@@ -126,91 +719,157 @@ index 0000000..7b55c32
 +                      child: Column(
 +                        crossAxisAlignment: CrossAxisAlignment.start,
 +                        children: [
-+                          _AuthEyebrow('02 / CANLI YAYIN'),
++                          _AuthEyebrow('JETON VE HEDİYELER'),
 +                          SizedBox(height: AppSpacing.xs),
-+                          _AuthHeadline('Canlı yayınlar'),
++                          _AuthHeadline('Cüzdanın'),
 +                          SizedBox(height: AppSpacing.sm),
-+                          _AuthLead('Şu anda yayında olanlara katıl.'),
++                          _AuthLead(
++                            'Jetonlarını canlı yayınlarda ve odalarda hediye göndermek için kullan.',
++                          ),
 +                        ],
 +                      ),
 +                    ),
 +                    const SizedBox(height: AppSpacing.xl),
-+                    _FilterChips(
-+                      labels: cats,
-+                      selected: _liveFilter,
-+                      onSelect: (l) => _set(() => _liveFilter = l),
-+                    ),
-+                    const SizedBox(height: AppSpacing.lg),
-+                    if (feat != null)
-+                      RevealOnMount(
-+                        delay: MotionSpec.short,
-+                        child: _FeatureRoom(
-+                          eyebrow: 'CANLI · ${feat['listeners'] ?? 0}',
-+                          title: _s(feat['title']),
-+                          meta:
-+                              '${_owner(feat).toUpperCase()}  ·  ${_s(feat['category']).toUpperCase()}',
-+                          avatarName: _owner(feat),
-+                          avatarUrl: _mediaUrl(
-+                            _s(_asMap(feat['owner'])['avatar_media_id']),
-+                          ),
-+                          onTap: () => _enterRoom(feat),
++                    RevealOnMount(
++                      delay: MotionSpec.short,
++                      child: Container(
++                        width: double.infinity,
++                        padding: const EdgeInsets.all(AppSpacing.lg),
++                        decoration: BoxDecoration(
++                          color: colors.surface,
++                          borderRadius: BorderRadius.circular(AppRadii.media),
++                          border: Border.all(color: colors.divider),
 +                        ),
-+                      )
-+                    else
-+                      EmptyState(
-+                        icon: LucideIcons.radio,
-+                        title: 'Şu anda canlı yayın yok.',
-+                        message: 'İlk yayını sen başlat.',
-+                        actionLabel: 'Yayın başlat',
-+                        onAction: () => _push('/live-new'),
++                        child: Column(
++                          crossAxisAlignment: CrossAxisAlignment.start,
++                          children: [
++                            Text(
++                              'KULLANILABİLİR BAKİYE',
++                              style: context.text.labelSmall?.copyWith(
++                                color: colors.accent,
++                                fontWeight: FontWeight.w700,
++                                letterSpacing: 1.2,
++                              ),
++                            ),
++                            const SizedBox(height: AppSpacing.xs),
++                            Text(
++                              '${_coins(coins)} jeton',
++                              style: context.text.displayMedium?.copyWith(
++                                height: 1.05,
++                              ),
++                            ),
++                          ],
++                        ),
 +                      ),
++                    ),
 +                    const SizedBox(height: AppSpacing.xl),
-+                    Row(
-+                      children: [
-+                        Text(
-+                          'Diğer yayınlar',
-+                          style: context.text.titleMedium,
-+                        ),
-+                        const Spacer(),
-+                        Text(
-+                          '${others.length} CANLI',
-+                          style: context.text.labelSmall?.copyWith(
-+                            color: colors.textSecondary,
-+                            letterSpacing: 1,
++                    Text('Ücretsiz jeton', style: context.text.titleMedium),
++                    const SizedBox(height: AppSpacing.xs),
++                    Divider(color: colors.divider),
++                    Pressable(
++                      onTap: claimOrNotice,
++                      child: ConstrainedBox(
++                        constraints: const BoxConstraints(minHeight: 64),
++                        child: Padding(
++                          padding: const EdgeInsets.symmetric(
++                            vertical: AppSpacing.sm,
++                          ),
++                          child: Row(
++                            children: [
++                              Icon(
++                                LucideIcons.coins,
++                                size: AppSizes.iconLarge,
++                                color: colors.accent,
++                              ),
++                              const SizedBox(width: AppSpacing.sm),
++                              Expanded(
++                                child: Column(
++                                  crossAxisAlignment: CrossAxisAlignment.start,
++                                  children: [
++                                    Text(
++                                      'Günlük ücretsiz jeton',
++                                      style: context.text.titleMedium,
++                                    ),
++                                    const SizedBox(height: 2),
++                                    Text(
++                                      canClaim
++                                          ? 'Her gün bir kez alabilirsin.'
++                                          : 'Yarın tekrar alabilirsin.',
++                                      style: context.text.bodySmall?.copyWith(
++                                        color: colors.textSecondary,
++                                      ),
++                                    ),
++                                  ],
++                                ),
++                              ),
++                              const SizedBox(width: AppSpacing.xs),
++                              Text(
++                                canClaim ? '+50 jeton' : 'Yarın tekrar',
++                                style: context.text.labelMedium?.copyWith(
++                                  color: canClaim
++                                      ? colors.accent
++                                      : colors.textSecondary,
++                                  fontWeight: FontWeight.w700,
++                                ),
++                              ),
++                            ],
 +                          ),
 +                        ),
-+                      ],
++                      ),
 +                    ),
-+                    const SizedBox(height: AppSpacing.xxs),
-+                    if (others.isEmpty)
++                    Divider(color: colors.divider),
++                    const SizedBox(height: AppSpacing.xl),
++                    Text('Son işlemler', style: context.text.titleMedium),
++                    const SizedBox(height: AppSpacing.xs),
++                    if (items.isEmpty)
 +                      Padding(
 +                        padding: const EdgeInsets.symmetric(
-+                          vertical: AppSpacing.sm,
++                          vertical: AppSpacing.md,
 +                        ),
 +                        child: Text(
-+                          'Başka yayın yok.',
++                          'Henüz işlem yok.',
 +                          style: context.text.bodySmall?.copyWith(
 +                            color: colors.textSecondary,
 +                          ),
 +                        ),
 +                      )
 +                    else
-+                      for (var i = 0; i < others.length; i++)
-+                        StaggeredReveal(
-+                          index: i,
-+                          offset: const Offset(0, 0.04),
-+                          child: _RoomRow(
-+                            title: _s(others[i]['title']),
-+                            meta: _first(_owner(others[i])),
-+                            avatarName: _owner(others[i]),
-+                            avatarUrl: _mediaUrl(
-+                              _s(
-+                                _asMap(others[i]['owner'])['avatar_media_id'],
-+                              ),
++                      for (final i in items)
++                        Container(
++                          constraints: const BoxConstraints(minHeight: 56),
++                          padding: const EdgeInsets.symmetric(
++                            vertical: AppSpacing.sm,
++                          ),
++                          decoration: BoxDecoration(
++                            border: Border(
++                              bottom: BorderSide(color: colors.divider),
 +                            ),
-+                            trailing: '● ${others[i]['listeners'] ?? 0}',
-+                            live: true,
-+                            onTap: () => _enterRoom(others[i]),
++                          ),
++                          child: Row(
++                            children: [
++                              Expanded(
++                                child: Column(
++                                  crossAxisAlignment: CrossAxisAlignment.start,
++                                  children: [
++                                    Text(
++                                      _s(i['reason']),
++                                      maxLines: 1,
++                                      overflow: TextOverflow.ellipsis,
++                                      style: context.text.titleMedium,
++                                    ),
++                                    const SizedBox(height: 2),
++                                    Text(
++                                      '${_ago(i['created_at'])} · '
++                                      '${(i['delta'] as num? ?? 0) >= 0 ? '+' : '−'}'
++                                      '${_coins((i['delta'] as num? ?? 0).abs())} jeton',
++                                      style: context.text.bodySmall?.copyWith(
++                                        color: colors.textSecondary,
++                                      ),
++                                    ),
++                                  ],
++                                ),
++                              ),
++                            ],
 +                          ),
 +                        ),
 +                  ],
@@ -222,16 +881,13 @@ index 0000000..7b55c32
 +                gutter,
 +                AppSpacing.xs,
 +                gutter,
-+                AppSpacing.sm,
++                AppSpacing.md,
 +              ),
 +              child: PrimaryButton(
-+                label: 'Yayın başlat',
-+                icon: LucideIcons.video,
-+                onPressed: () => _push('/live-new'),
++                label: 'Günlük jetonu al',
++                icon: LucideIcons.coins,
++                onPressed: claimOrNotice,
 +              ),
-+            ),
-+            _TabStrip(
-+              onSelect: (label) => _tabs[label]?.call(),
 +            ),
 +          ],
 +        ),
@@ -240,28 +896,666 @@ index 0000000..7b55c32
 +    return _withSkeleton(content, loading);
 +  }
 +
-+  // ---- s12 live watch ------------------------------------------------------------
++  // ---- s29 settings -------------------------------------------------------
 +
-+  Widget _liveWatchView(BuildContext context) {
++  Widget _settingsView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final themeMode = ref.watch(themeModeProvider);
++    final themeLabel = switch (themeMode) {
++      ThemeMode.light => 'Açık tema',
++      ThemeMode.dark => 'Koyu tema',
++      _ => 'Sistem teması',
++    };
++    return _AuthPage(
++      top: SizedBox(
++        height: AppSizes.minTapTarget,
++        child: Row(
++          children: [
++            AnimatedIconButton(
++              icon: LucideIcons.arrowLeft,
++              semanticLabel: 'Geri',
++              onPressed: _back,
++            ),
++            Expanded(
++              child: Text(
++                'Ayarlar',
++                style: context.text.titleMedium?.copyWith(
++                  fontWeight: FontWeight.w700,
++                ),
++              ),
++            ),
++            const SizedBox(width: AppSizes.minTapTarget),
++          ],
++        ),
++      ),
++      notice: notice,
++      body: [
++        RevealOnMount(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              const _AuthEyebrow('UYGULAMA TERCİHLERİ'),
++              const SizedBox(height: AppSpacing.xs),
++              const _AuthHeadline('Ayarlarını yönet.'),
++              const SizedBox(height: AppSpacing.sm),
++              const _AuthLead(
++                'Hesabını, görünürlüğünü ve bildirimlerini buradan düzenle.',
++              ),
++            ],
++          ),
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        const _AuthEyebrow('HESAP'),
++        const SizedBox(height: AppSpacing.xs),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Profil bilgileri',
++          subtitle: 'Ad, kullanıcı adı ve biyografi',
++          onTap: () => _push('/profile-edit'),
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Gizlilik ve güvenlik',
++          subtitle: 'Görünürlük, engellenenler, şikâyetler',
++          onTap: () => _push('/safety'),
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Bildirimler',
++          subtitle: 'Oda davetleri, mesajlar ve yayınlar',
++          onTap: () => _push('/notifications'),
++        ),
++        Divider(color: colors.divider),
++        const SizedBox(height: AppSpacing.xl),
++        const _AuthEyebrow('UYGULAMA'),
++        const SizedBox(height: AppSpacing.xs),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Görünüm',
++          subtitle: themeLabel,
++          onTap: () => showAppearanceSheet(context),
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Dil',
++          subtitle: 'Türkçe',
++          onTap: () => _showNotice('Şu anda yalnızca Türkçe var.'),
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Yardım merkezi',
++          subtitle: 'Destek al veya sorun bildir',
++          onTap: () => _push('/safety'),
++        ),
++        Divider(color: colors.divider),
++        const SizedBox(height: AppSpacing.lg),
++        _EditorialRow(
++          title: 'Çıkış yap',
++          destructive: true,
++          onTap: () => _signOut(),
++        ),
++        Divider(color: colors.divider),
++      ],
++      footer: const Center(child: Wordmark(fontSize: 14)),
++    );
++  }
++
++  // ---- s30 safety and report ----------------------------------------------
++
++  static const _reportKinds = ['Kullanıcı', 'Oda veya canlı yayın', 'Gönderi'];
++  static const _reportKindValues = {
++    'Kullanıcı': 'user',
++    'Oda veya canlı yayın': 'room',
++    'Gönderi': 'post',
++  };
++  static const _reportReasons = [
++    'Taciz veya rahatsız etme',
++    'Spam veya sahte hesap',
++    'Nefret söylemi',
++    'Uygunsuz içerik',
++    'Diğer',
++  ];
++
++  Widget _safetyView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    return _AuthPage(
++      top: SizedBox(
++        height: AppSizes.minTapTarget,
++        child: Row(
++          children: [
++            AnimatedIconButton(
++              icon: LucideIcons.arrowLeft,
++              semanticLabel: 'Geri',
++              onPressed: _back,
++            ),
++            Expanded(
++              child: Text(
++                'Güvenlik merkezi',
++                style: context.text.titleMedium?.copyWith(
++                  fontWeight: FontWeight.w700,
++                ),
++              ),
++            ),
++            const SizedBox(width: AppSizes.minTapTarget),
++          ],
++        ),
++      ),
++      notice: notice,
++      body: [
++        RevealOnMount(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              const _AuthEyebrow('TOPLULUK GÜVENLİĞİ'),
++              const SizedBox(height: AppSpacing.xs),
++              const _AuthHeadline('Güvende kal.'),
++              const SizedBox(height: AppSpacing.sm),
++              const _AuthLead(
++                'Bir hesabı, odayı veya gönderiyi bildirebilirsin. Bildirimin gizli kalır.',
++              ),
++            ],
++          ),
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        const _AuthEyebrow('ŞİKÂYET FORMU'),
++        const SizedBox(height: AppSpacing.xs),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Bildirim türü',
++          value: _reportKind,
++          onTap: () => _set(() {
++            _reportKind = _reportKinds[
++                (_reportKinds.indexOf(_reportKind) + 1) %
++                    _reportKinds.length];
++            MotionFeedback.select();
++          }),
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Şikâyet nedeni',
++          value: _reportReason,
++          onTap: () => _set(() {
++            _reportReason = _reportReasons[
++                (_reportReasons.indexOf(_reportReason) + 1) %
++                    _reportReasons.length];
++            MotionFeedback.select();
++          }),
++        ),
++        Divider(color: colors.divider),
++        const SizedBox(height: AppSpacing.md),
++        CustomTextField(
++          controller: _details,
++          label: 'Ayrıntılar',
++          hint: 'Ne olduğunu kısaca anlat…',
++          icon: LucideIcons.pencil,
++          maxLines: 4,
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        const _AuthEyebrow('GÜVENLİK SEÇENEKLERİ'),
++        const SizedBox(height: AppSpacing.xs),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Engellenen hesaplar',
++          subtitle: 'Engellediğin kişileri yönet.',
++          onTap: _blocksSheet,
++        ),
++        Divider(color: colors.divider),
++        _EditorialRow(
++          title: 'Topluluk kuralları',
++          subtitle: 'Websachat’te nelere izin verildiğini öğren.',
++          onTap: _rulesDialog,
++        ),
++        Divider(color: colors.divider),
++      ],
++      footer: PrimaryButton(
++        label: 'Şikâyeti gönder',
++        icon: LucideIcons.flag,
++        onPressed: () async {
++          final done = await _act('report_create', {
++            'reason': _reportReason,
++            'details': _details.text.trim(),
++            'kind': _reportKindValues[_reportKind] ?? 'user',
++            'user_id': _params['u'],
++          });
++          if (done != null) _back();
++        },
++      ),
++    );
++  }
++}
++
++// ---- shared editorial pieces for the account group --------------------------
++
++class _PillAction extends StatelessWidget {
++  const _PillAction({required this.label, required this.onTap});
++
++  final String label;
++  final VoidCallback? onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final colors = context.colors;
++    return Semantics(
++      button: true,
++      label: label,
++      child: Pressable(
++        onTap: onTap,
++        child: Container(
++          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
++          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
++          alignment: Alignment.center,
++          decoration: BoxDecoration(
++            color: colors.accentSoft,
++            borderRadius: BorderRadius.circular(AppRadii.pill),
++          ),
++          child: Text(
++            label,
++            style: context.text.labelMedium?.copyWith(
++              color: colors.accent,
++              fontWeight: FontWeight.w700,
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++class _FriendRow extends StatelessWidget {
++  const _FriendRow({
++    required this.person,
++    required this.avatarUrl,
++    required this.actionLabel,
++    required this.onAction,
++    required this.onTap,
++  });
++
++  final Map<String, dynamic> person;
++  final String? avatarUrl;
++  final String actionLabel;
++  final VoidCallback onAction;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final colors = context.colors;
++    final rawName = person['name']?.toString().trim() ?? '';
++    final name = rawName.isEmpty ? 'Kullanıcı' : rawName;
++    final online = person['online'] == true;
++    return Semantics(
++      button: true,
++      label: name,
++      child: Pressable(
++        onTap: onTap,
++        child: Container(
++          constraints: const BoxConstraints(minHeight: 64),
++          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
++          decoration: BoxDecoration(
++            border: Border(bottom: BorderSide(color: colors.divider)),
++          ),
++          child: Row(
++            children: [
++              ProfileAvatar(
++                name: name,
++                imageUrl: avatarUrl,
++                size: AppSizes.avatarMedium,
++                online: online,
++              ),
++              const SizedBox(width: AppSpacing.sm),
++              Expanded(
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(
++                      name,
++                      maxLines: 1,
++                      overflow: TextOverflow.ellipsis,
++                      style: context.text.titleMedium,
++                    ),
++                    const SizedBox(height: 2),
++                    Text(
++                      '${online ? 'Çevrimiçi' : 'Çevrimdışı'}  ·  @${person['handle'] ?? ''}',
++                      maxLines: 1,
++                      overflow: TextOverflow.ellipsis,
++                      style: context.text.bodySmall?.copyWith(
++                        color: online ? colors.success : colors.textSecondary,
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++              const SizedBox(width: AppSpacing.xs),
++              Pressable(
++                onTap: onAction,
++                child: Container(
++                  constraints: const BoxConstraints(
++                    minHeight: AppSizes.minTapTarget,
++                  ),
++                  padding: const EdgeInsets.symmetric(
++                    horizontal: AppSpacing.md,
++                  ),
++                  alignment: Alignment.center,
++                  decoration: BoxDecoration(
++                    color: colors.accentSoft,
++                    borderRadius: BorderRadius.circular(AppRadii.pill),
++                  ),
++                  child: Text(
++                    actionLabel,
++                    style: context.text.labelMedium?.copyWith(
++                      color: colors.accent,
++                      fontWeight: FontWeight.w700,
++                    ),
++                  ),
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/apps/mobile/lib/figma/screens_feed_native.dart b/apps/mobile/lib/figma/screens_feed_native.dart
+new file mode 100644
+index 0000000..e55c40e
+--- /dev/null
++++ b/apps/mobile/lib/figma/screens_feed_native.dart
+@@ -0,0 +1,1415 @@
++part of 'pages.dart';
++
++/// Editorial redesign of the feed, post, messages and calls group (s16–s23).
++///
++/// The screens reuse the controllers, queries and actions of
++/// [_DesignPageState]; only the layout changes.
++extension _FeedEditorial on _DesignPageState {
++  bool get _isFeedEditorial =>
++      const {
++        's16',
++        's17',
++        's18',
++        's19',
++        's20',
++        's21',
++        's22',
++        's23',
++      }.contains(_asset);
++
++  Widget _feedEditorial(BuildContext context) {
++    switch (_asset) {
++      case 's16':
++        return _feedView(context);
++      case 's17':
++        return _postNewView(context);
++      case 's18':
++        return _postView(context);
++      case 's19':
++        return _messagesView(context);
++      case 's20':
++        return _chatView(context);
++      case 's21':
++        return _incomingCallView(context);
++      case 's22':
++        return _voiceCallView(context);
++      default:
++        return _videoCallView(context);
++    }
++  }
++
++  // ---- s16 feed -----------------------------------------------------------
++
++  Widget _feedView(BuildContext context) {
 +    _loadingNow = false;
-+    final poll = _qm('room_poll', {'room_id': _roomId});
-+    final room = _asMap(poll['room']);
-+    final owner = _asMap(room['owner']);
-+    final messages = [for (final m in _asList(poll['messages'])) _asMap(m)];
-+    _lastCount = messages.length;
-+    _watchClosed(poll);
-+    final profile = owner['id'] == null
-+        ? const <String, dynamic>{}
-+        : _qm('profile_get', {'user_id': owner['id']});
-+    final followed = profile['followed'] == true;
-+    final call = ref.watch(callControllerProvider);
++    final notice = _error ?? _notice;
++    final gutter = context.pageGutter;
++    final body = _feedBody();
++    final loading = _loadingNow;
++    final content = Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.xxs, gutter - 8, 0),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    Text(
++                      'Akış',
++                      style: context.text.titleLarge?.copyWith(
++                        fontWeight: FontWeight.w700,
++                      ),
++                    ),
++                    const Spacer(),
++                    AnimatedIconButton(
++                      icon: LucideIcons.plus,
++                      semanticLabel: 'Yeni gönderi',
++                      onPressed: () => _push('/post-new'),
++                    ),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('feed-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: SingleChildScrollView(
++                padding: const EdgeInsets.only(top: AppSpacing.sm),
++                child: body,
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++    return _withSkeleton(content, loading);
++  }
++
++  // ---- s17 new post -------------------------------------------------------
++
++  Widget _postNewView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final me = _qm('me');
++    final myAvatar = _mediaUrl(_s(me['avatar_media_id']));
++    final myName = _s(me['name'], 'Sen');
++    final preview = _mediaUrl(_postMediaId);
++
++    Future<void> publish() async {
++      if (_postMediaBusy) {
++        _showNotice('Fotoğraf yükleniyor, lütfen bekle.');
++        return;
++      }
++      final body = _compose.text.trim();
++      if (body.isEmpty && _postMediaId == null) {
++        _showNotice('Önce bir şeyler yaz veya fotoğraf ekle.');
++        return;
++      }
++      final args = <String, dynamic>{'body': body};
++      if (_postMediaId != null) {
++        args['media_ids'] = [_postMediaId];
++        args['media_fit'] = _postFit;
++      }
++      final r = await _act('post_create', args);
++      if (r != null && mounted) {
++        _set(() {
++          _postMediaId = null;
++          _postFit = 'cover';
++        });
++        this.context.go('/feed');
++      }
++    }
++
++    void removePhoto() {
++      if (_postMediaBusy) return;
++      _set(() => _postMediaId = null);
++    }
++
++    return _AuthPage(
++      top: _AuthBack(onPressed: _back),
++      notice: notice,
++      body: [
++        const RevealOnMount(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              _AuthEyebrow('YENİ GÖNDERİ'),
++              SizedBox(height: AppSpacing.xs),
++              _AuthHeadline('Gönderi oluştur'),
++              SizedBox(height: AppSpacing.sm),
++              _AuthLead('Bir anını paylaş veya sohbet başlat.'),
++            ],
++          ),
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        Row(
++          children: [
++            ProfileAvatar(
++              name: myName,
++              imageUrl: myAvatar,
++              size: AppSizes.avatarMedium,
++            ),
++            const SizedBox(width: AppSpacing.sm),
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Text(
++                    myName,
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: context.text.titleMedium,
++                  ),
++                  const SizedBox(height: 2),
++                  Text(
++                    me.isEmpty ? '' : _handle(me),
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: context.text.bodySmall?.copyWith(
++                      color: colors.textSecondary,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++            const _MetaTag(label: 'Herkese açık'),
++          ],
++        ),
++        const SizedBox(height: AppSpacing.xl),
++        CustomTextField(
++          controller: _compose,
++          label: 'Gönderi metni',
++          hint: 'Şehir uyurken ışıklar başka güzel.',
++          icon: LucideIcons.pencil,
++          maxLines: 6,
++        ),
++        const SizedBox(height: AppSpacing.lg),
++        if (_postMediaId != null) ...[
++          ClipRRect(
++            borderRadius: BorderRadius.circular(AppRadii.media),
++            child: AspectRatio(
++              aspectRatio: 4 / 3,
++              child: preview == null
++                  ? ColoredBox(
++                      color: colors.surfaceElevated,
++                      child: const Center(
++                        child: CircularProgressIndicator(strokeWidth: 2),
++                      ),
++                    )
++                  : mediaImage(
++                      preview,
++                      fit: _postFit == 'contain'
++                          ? BoxFit.contain
++                          : BoxFit.cover,
++                      gaplessPlayback: true,
++                    ),
++            ),
++          ),
++          const SizedBox(height: AppSpacing.xs),
++          Row(
++            children: [
++              Expanded(
++                child: Text(
++                  preview == null
++                      ? 'Fotoğraf hazırlanıyor'
++                      : (_postFit == 'contain'
++                            ? '1 fotoğraf · tam sığdır'
++                            : '1 fotoğraf · kırpıldı'),
++                  style: context.text.bodySmall?.copyWith(
++                    color: colors.textSecondary,
++                  ),
++                ),
++              ),
++              TextButton(
++                onPressed: _postMediaBusy ? null : removePhoto,
++                child: const Text('Kaldır'),
++              ),
++            ],
++          ),
++        ] else ...[
++          const _AuthEyebrow('GÖNDERİNE EKLE'),
++          const SizedBox(height: AppSpacing.xs),
++          Divider(color: colors.divider),
++          _EditorialRow(
++            title: 'Fotoğraf',
++            subtitle: 'Galerinden bir fotoğraf seç',
++            onTap: _postMediaBusy ? null : _pickPostPhoto,
++          ),
++          Divider(color: colors.divider),
++          _EditorialRow(
++            title: 'Video',
++            subtitle: 'Video ekleme yakında',
++            onTap: () => _soon('Video ekleme'),
++          ),
++          Divider(color: colors.divider),
++        ],
++      ],
++      footer: Column(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          if (_postMediaId != null) _postMediaFooter(),
++          PrimaryButton(
++            label: 'Paylaş',
++            icon: LucideIcons.send,
++            loading: _postMediaBusy,
++            onPressed: publish,
++          ),
++        ],
++      ),
++    );
++  }
++
++  // ---- s18 post and comments ----------------------------------------------
++
++  Widget _postView(BuildContext context) {
++    _loadingNow = false;
 +    final notice = _error ?? _notice;
 +    final colors = context.colors;
 +    final gutter = context.pageGutter;
-+    final shownMessages = messages.reversed.take(5).toList().reversed.toList();
-+    final video = liveVideo();
++    final id = _params['id'];
++    final post = id == null
++        ? const <String, dynamic>{}
++        : _qm('post_get', {'post_id': id});
++    final comments = [
++      for (final c in _asList(post['comment_list'])) _asMap(c),
++    ];
 +
-+    final screen = Scaffold(
++    Future<void> send() async {
++      final t = _chat.text.trim();
++      if (t.isEmpty || id == null) return;
++      _chat.clear();
++      await _act('comment_add', {'post_id': id, 'body': t});
++    }
++
++    final content = Scaffold(
 +      body: SafeArea(
 +        child: Column(
 +          crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,42 +1567,26 @@ index 0000000..7b55c32
 +                gutter - 12,
 +                0,
 +              ),
-+              child: Row(
-+                children: [
-+                  AnimatedIconButton(
-+                    icon: LucideIcons.arrowLeft,
-+                    semanticLabel: 'Canlı yayından ayrıl',
-+                    onPressed: _leaveRoomUi,
-+                  ),
-+                  Expanded(
-+                    child: Column(
-+                      crossAxisAlignment: CrossAxisAlignment.start,
-+                      children: [
-+                        Text(
-+                          'CANLI YAYIN',
-+                          maxLines: 1,
-+                          overflow: TextOverflow.ellipsis,
-+                          style: context.text.labelSmall?.copyWith(
-+                            color: colors.accent,
-+                            fontWeight: FontWeight.w700,
-+                            letterSpacing: 1.2,
-+                          ),
-+                        ),
-+                        Text(
-+                          _s(room['title'], 'Canlı yayın'),
-+                          maxLines: 1,
-+                          overflow: TextOverflow.ellipsis,
-+                          style: context.text.titleMedium,
-+                        ),
-+                      ],
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    AnimatedIconButton(
++                      icon: LucideIcons.arrowLeft,
++                      semanticLabel: 'Geri',
++                      onPressed: _back,
 +                    ),
-+                  ),
-+                  AnimatedIconButton(
-+                    icon: LucideIcons.share,
-+                    semanticLabel: 'Paylaş',
-+                    onPressed: () => _copy(_share),
-+                  ),
-+                ],
++                    Expanded(
++                      child: Text(
++                        'Gönderi',
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
 +              ),
 +            ),
 +            AnimatedSwitcher(
@@ -316,197 +1594,127 @@ index 0000000..7b55c32
 +              switchInCurve: MotionSpec.emphasized,
 +              switchOutCurve: MotionSpec.exit,
 +              child: notice == null
-+                  ? const SizedBox.shrink(key: ValueKey('watch-no-notice'))
++                  ? const SizedBox.shrink(key: ValueKey('post-no-notice'))
 +                  : InlineNotice(key: ValueKey(notice), message: notice),
 +            ),
 +            Expanded(
 +              child: SingleChildScrollView(
-+                padding: EdgeInsets.fromLTRB(
-+                  gutter,
-+                  AppSpacing.sm,
-+                  gutter,
-+                  AppSpacing.md,
-+                ),
++                padding: const EdgeInsets.only(top: AppSpacing.sm),
 +                child: Column(
 +                  crossAxisAlignment: CrossAxisAlignment.start,
 +                  children: [
-+                    RevealOnMount(
-+                      child: Row(
-+                        children: [
-+                          ProfileAvatar(
-+                            name: _s(owner['name'], 'Yayıncı'),
-+                            imageUrl: _mediaUrl(
-+                              _s(owner['avatar_media_id']),
-+                            ),
-+                            size: AppSizes.avatarLarge,
-+                            online: true,
-+                          ),
-+                          const SizedBox(width: AppSpacing.sm),
-+                          Expanded(
-+                            child: Column(
-+                              crossAxisAlignment: CrossAxisAlignment.start,
-+                              children: [
-+                                Text(
-+                                  _s(owner['name'], 'Yayıncı'),
-+                                  maxLines: 1,
-+                                  overflow: TextOverflow.ellipsis,
-+                                  style: context.text.titleMedium,
-+                                ),
-+                                const SizedBox(height: 2),
-+                                Text(
-+                                  '${_handle(owner)} · ${_s(room['title'])}',
-+                                  maxLines: 1,
-+                                  overflow: TextOverflow.ellipsis,
-+                                  style: context.text.bodySmall?.copyWith(
-+                                    color: colors.textSecondary,
-+                                  ),
-+                                ),
-+                              ],
-+                            ),
-+                          ),
-+                          const SizedBox(width: AppSpacing.xs),
-+                          if (call.isHost)
-+                            const _MetaTag(label: 'Sen')
-+                          else
-+                            _FollowButton(
-+                              followed: followed,
-+                              onTap: () => _act('follow_toggle', {
-+                                'user_id': owner['id'],
-+                              }),
-+                            ),
-+                        ],
-+                      ),
-+                    ),
-+                    const SizedBox(height: AppSpacing.lg),
-+                    Row(
-+                      children: [
-+                        Container(
-+                          width: 8,
-+                          height: 8,
-+                          decoration: BoxDecoration(
-+                            color: colors.live,
-+                            shape: BoxShape.circle,
-+                          ),
++                    if (post.isEmpty)
++                      EmptyState(
++                        icon: LucideIcons.newspaper,
++                        title: 'Gönderi bulunamadı.',
++                        message: 'Gönderi kaldırılmış olabilir.',
++                        actionLabel: 'Akışa dön',
++                        onAction: () => context.go('/feed'),
++                      )
++                    else ...[
++                      _feedPost(post),
++                      Padding(
++                        padding: EdgeInsets.fromLTRB(
++                          gutter,
++                          AppSpacing.sm,
++                          gutter,
++                          AppSpacing.sm,
 +                        ),
-+                        const SizedBox(width: AppSpacing.xs),
-+                        Text(
-+                          'CANLI · ${room['listeners'] ?? 0}',
-+                          style: context.text.labelSmall?.copyWith(
-+                            color: colors.live,
-+                            fontWeight: FontWeight.w700,
-+                            letterSpacing: 1,
-+                          ),
-+                        ),
-+                      ],
-+                    ),
-+                    const SizedBox(height: AppSpacing.xs),
-+                    Text(
-+                      _s(room['title']),
-+                      style: context.text.headlineMedium,
-+                    ),
-+                    const SizedBox(height: AppSpacing.xxs),
-+                    Text(
-+                      '${_s(room['category']).toUpperCase()}  /  ${_owner(room).toUpperCase()}',
-+                      style: context.text.labelSmall?.copyWith(
-+                        color: colors.textSecondary,
-+                        letterSpacing: 1,
-+                      ),
-+                    ),
-+                    const SizedBox(height: AppSpacing.md),
-+                    ClipRRect(
-+                      borderRadius: BorderRadius.circular(AppRadii.media),
-+                      child: AspectRatio(
-+                        aspectRatio: 4 / 3,
-+                        child: video ??
-+                            ColoredBox(
-+                              color: colors.surfaceElevated,
-+                              child: Center(
-+                                child: Column(
-+                                  mainAxisSize: MainAxisSize.min,
-+                                  children: [
-+                                    Icon(
-+                                      LucideIcons.video,
-+                                      size: AppSizes.iconLarge,
-+                                      color: colors.textSecondary,
-+                                    ),
-+                                    const SizedBox(height: AppSpacing.xs),
-+                                    Text(
-+                                      'Yayıncı bekleniyor…',
-+                                      style: context.text.bodySmall?.copyWith(
-+                                        color: colors.textSecondary,
-+                                      ),
-+                                    ),
-+                                  ],
-+                                ),
++                        child: Row(
++                          children: [
++                            Text('Yorumlar', style: context.text.titleMedium),
++                            const Spacer(),
++                            Text(
++                              'En yeni',
++                              style: context.text.labelSmall?.copyWith(
++                                color: colors.textSecondary,
 +                              ),
 +                            ),
-+                      ),
-+                    ),
-+                    const SizedBox(height: AppSpacing.sm),
-+                    Text(
-+                      '${room['listeners'] ?? 0} İZLİYOR',
-+                      style: context.text.labelSmall?.copyWith(
-+                        color: colors.textSecondary,
-+                        fontWeight: FontWeight.w700,
-+                        letterSpacing: 1,
-+                      ),
-+                    ),
-+                    const SizedBox(height: AppSpacing.lg),
-+                    Divider(color: colors.divider),
-+                    const SizedBox(height: AppSpacing.sm),
-+                    Text('Canlı sohbet', style: context.text.titleMedium),
-+                    const SizedBox(height: AppSpacing.sm),
-+                    if (shownMessages.isEmpty)
-+                      Text(
-+                        'Henüz mesaj yok.',
-+                        style: context.text.bodySmall?.copyWith(
-+                          color: colors.textSecondary,
++                          ],
 +                        ),
-+                      )
-+                    else
-+                      for (final m in shownMessages)
++                      ),
++                      if (comments.isEmpty)
 +                        Padding(
-+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-+                          child: Row(
-+                            crossAxisAlignment: CrossAxisAlignment.start,
-+                            children: [
-+                              if (m['system'] != true) ...[
++                          padding: EdgeInsets.symmetric(
++                            horizontal: gutter,
++                            vertical: AppSpacing.md,
++                          ),
++                          child: Text(
++                            'Henüz yorum yok.',
++                            style: context.text.bodySmall?.copyWith(
++                              color: colors.textSecondary,
++                            ),
++                          ),
++                        )
++                      else
++                        for (final c in comments)
++                          Padding(
++                            padding: EdgeInsets.fromLTRB(
++                              gutter,
++                              0,
++                              gutter,
++                              AppSpacing.sm,
++                            ),
++                            child: Row(
++                              crossAxisAlignment: CrossAxisAlignment.start,
++                              children: [
 +                                ProfileAvatar(
-+                                  name: _s(_asMap(m['user'])['name']),
++                                  name: _s(
++                                    _asMap(c['author'])['name'],
++                                    'Kullanıcı',
++                                  ),
 +                                  imageUrl: _mediaUrl(
 +                                    _s(
-+                                      _asMap(m['user'])['avatar_media_id'],
++                                      _asMap(c['author'])['avatar_media_id'],
 +                                    ),
 +                                  ),
 +                                  size: AppSizes.avatarSmall,
 +                                ),
 +                                const SizedBox(width: AppSpacing.xs),
-+                              ],
-+                              Expanded(
-+                                child: Column(
-+                                  crossAxisAlignment: CrossAxisAlignment.start,
-+                                  children: [
-+                                    Text(
-+                                      m['system'] == true
-+                                          ? 'Yayın'
-+                                          : _first(
-+                                              _s(_asMap(m['user'])['name']),
++                                Expanded(
++                                  child: Column(
++                                    crossAxisAlignment:
++                                        CrossAxisAlignment.start,
++                                    children: [
++                                      Row(
++                                        children: [
++                                          Flexible(
++                                            child: Text(
++                                              _s(
++                                                _asMap(c['author'])['name'],
++                                                'Kullanıcı',
++                                              ),
++                                              maxLines: 1,
++                                              overflow: TextOverflow.ellipsis,
++                                              style: context.text.labelMedium
++                                                  ?.copyWith(
++                                                    fontWeight: FontWeight.w700,
++                                                  ),
 +                                            ),
-+                                      style: context.text.labelSmall?.copyWith(
-+                                        color: colors.textSecondary,
-+                                        fontWeight: FontWeight.w600,
++                                          ),
++                                          const SizedBox(width: AppSpacing.xs),
++                                          Text(
++                                            _ago(c['created_at']),
++                                            style: context.text.labelSmall
++                                                ?.copyWith(
++                                                  color: colors.textSecondary,
++                                                ),
++                                          ),
++                                        ],
 +                                      ),
-+                                    ),
-+                                    Text(
-+                                      _s(m['body']),
-+                                      style: context.text.bodyMedium,
-+                                    ),
-+                                  ],
++                                      const SizedBox(height: 2),
++                                      Text(
++                                        _s(c['body']),
++                                        style: context.text.bodyMedium,
++                                      ),
++                                    ],
++                                  ),
 +                                ),
-+                              ),
-+                            ],
++                              ],
++                            ),
 +                          ),
-+                        ),
++                      const SizedBox(height: AppSpacing.lg),
++                    ],
 +                  ],
 +                ),
 +              ),
@@ -528,21 +1736,16 @@ index 0000000..7b55c32
 +                    child: TextField(
 +                      controller: _chat,
 +                      textInputAction: TextInputAction.send,
-+                      onSubmitted: (_) => _sendRoomMessage(),
++                      onSubmitted: (_) => send(),
 +                      decoration: const InputDecoration(
-+                        hintText: 'Yayına mesaj yaz…',
++                        hintText: 'Yorum yaz…',
 +                      ),
 +                    ),
 +                  ),
 +                  AnimatedIconButton(
-+                    icon: LucideIcons.gift,
-+                    semanticLabel: 'Hediye gönder',
-+                    onPressed: () => _openGift(room),
-+                  ),
-+                  AnimatedIconButton(
-+                    icon: LucideIcons.arrowUp,
++                    icon: LucideIcons.send,
 +                    semanticLabel: 'Gönder',
-+                    onPressed: _sendRoomMessage,
++                    onPressed: send,
 +                  ),
 +                ],
 +              ),
@@ -551,169 +1754,408 @@ index 0000000..7b55c32
 +        ),
 +      ),
 +    );
-+    return PopScope(
-+      canPop: false,
-+      onPopInvokedWithResult: (didPop, _) {
-+        if (!didPop) _leaveRoomUi();
-+      },
-+      child: screen,
-+    );
++    return _withSkeleton(content, _loadingNow);
 +  }
 +
-+  // ---- s13 live setup --------------------------------------------------------------
++  // ---- s19 messages -------------------------------------------------------
 +
-+  Widget _liveNewView(BuildContext context) {
++  Widget _messagesView(BuildContext context) {
++    _loadingNow = false;
 +    final notice = _error ?? _notice;
 +    final colors = context.colors;
-+    const cats = ['Müzik', 'Sohbet', 'Oyun'];
-+    final current = cats.contains(_category) ? _category : 'Müzik';
-+    void cycleCategory() => _set(() {
-+      _category = cats[(cats.indexOf(current) + 1) % cats.length];
-+    });
-+    return _AuthPage(
-+      top: _AuthBack(onPressed: _back),
-+      notice: notice,
-+      body: [
-+        const RevealOnMount(
-+          child: Column(
-+            crossAxisAlignment: CrossAxisAlignment.start,
-+            children: [
-+              _AuthEyebrow('CANLI YAYIN KURULUMU'),
-+              SizedBox(height: AppSpacing.xs),
-+              _AuthHeadline('Yayın başlat'),
-+              SizedBox(height: AppSpacing.sm),
-+              _AuthLead(
-+                'Kameranı ve sesini yayına çıkmadan kontrol et.',
-+              ),
-+            ],
-+          ),
-+        ),
-+        const SizedBox(height: AppSpacing.xl),
-+        ClipRRect(
-+          borderRadius: BorderRadius.circular(AppRadii.media),
-+          child: AspectRatio(
-+            aspectRatio: 16 / 9,
-+            child: Stack(
-+              fit: StackFit.expand,
-+              children: [
-+                Image.asset(
-+                  'assets/images/studio_night.png',
-+                  fit: BoxFit.cover,
-+                  semanticLabel: 'Kamera önizleme görseli',
++    final gutter = context.pageGutter;
++    final convs = [for (final c in _ql('dm_list')) _asMap(c)];
++    final loading = _loadingNow;
++    final q = _search.text.trim().toLowerCase();
++    var list = convs;
++    if (q.isNotEmpty) {
++      list = [
++        for (final c in list)
++          if (_s(_asMap(c['peer'])['name']).toLowerCase().contains(q) ||
++              _s(_asMap(c['peer'])['handle']).toLowerCase().contains(q))
++            c,
++      ];
++    }
++    if (_msgTab == 'Okunmamış') {
++      list = [
++        for (final c in list)
++          if ((c['unread'] as num? ?? 0) > 0) c,
++      ];
++    }
++    final emptyText = _msgTab == 'Aramalar'
++        ? 'Arama geçmişi henüz kaydedilmiyor.'
++        : (_msgTab == 'Okunmamış'
++              ? 'Okunmamış mesajın yok.'
++              : 'Henüz sohbetin yok. Yeni mesaj ile başla.');
++
++    final content = Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.xxs, gutter - 8, 0),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    Text(
++                      'Mesajlar',
++                      style: context.text.titleLarge?.copyWith(
++                        fontWeight: FontWeight.w700,
++                      ),
++                    ),
++                    const Spacer(),
++                    AnimatedIconButton(
++                      icon: LucideIcons.pencil,
++                      semanticLabel: 'Yeni mesaj',
++                      onPressed: _peoplePicker,
++                    ),
++                  ],
 +                ),
-+                Positioned(
-+                  left: AppSpacing.sm,
-+                  top: AppSpacing.sm,
-+                  child: Container(
-+                    padding: const EdgeInsets.symmetric(
-+                      horizontal: AppSpacing.xs,
-+                      vertical: 4,
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('messages-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: SingleChildScrollView(
++                keyboardDismissBehavior:
++                    ScrollViewKeyboardDismissBehavior.onDrag,
++                padding: EdgeInsets.fromLTRB(
++                  gutter,
++                  AppSpacing.sm,
++                  gutter,
++                  AppSpacing.xl,
++                ),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(
++                      'Sohbete kaldığın yerden devam et.',
++                      style: context.text.bodyMedium?.copyWith(
++                        color: colors.textSecondary,
++                      ),
 +                    ),
-+                    decoration: BoxDecoration(
-+                      color: Colors.black.withValues(alpha: .55),
-+                      borderRadius: BorderRadius.circular(AppRadii.chip),
++                    const SizedBox(height: AppSpacing.md),
++                    SearchField(
++                      controller: _search,
++                      hint: 'Kişi veya sohbet ara',
++                      onChanged: (_) => _set(() {}),
++                      onClear: () => _set(() {}),
 +                    ),
++                    const SizedBox(height: AppSpacing.md),
++                    _FilterChips(
++                      labels: const ['Tümü', 'Okunmamış', 'Aramalar'],
++                      selected: _msgTab,
++                      onSelect: (l) => _set(() => _msgTab = l),
++                    ),
++                    const SizedBox(height: AppSpacing.lg),
++                    Row(
++                      children: [
++                        Text('Sohbetler', style: context.text.titleMedium),
++                        const Spacer(),
++                        TextButton(
++                          onPressed: _peoplePicker,
++                          child: const Text('Yeni mesaj'),
++                        ),
++                      ],
++                    ),
++                    const SizedBox(height: AppSpacing.xxs),
++                    if (_msgTab == 'Aramalar' || list.isEmpty)
++                      EmptyState(
++                        icon: LucideIcons.messageCircle,
++                        title: emptyText,
++                        actionLabel: _msgTab == 'Aramalar'
++                            ? null
++                            : 'Yeni mesaj',
++                        onAction: _msgTab == 'Aramalar'
++                            ? null
++                            : _peoplePicker,
++                      )
++                    else
++                      for (var i = 0; i < list.length; i++)
++                        StaggeredReveal(
++                          index: i,
++                          offset: const Offset(0, 0.04),
++                          child: _ConversationRow(
++                            peer: _asMap(list[i]['peer']),
++                            last: _s(list[i]['last'], 'Sohbeti başlat'),
++                            unread: (list[i]['unread'] as num? ?? 0).toInt(),
++                            time: _ago(list[i]['last_at']),
++                            avatarUrl: _mediaUrl(
++                              _s(_asMap(list[i]['peer'])['avatar_media_id']),
++                            ),
++                            onTap: () => _push(
++                              '/chat?c=${list[i]['conversation_id']}',
++                            ),
++                          ),
++                        ),
++                  ],
++                ),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++    return _withSkeleton(content, loading);
++  }
++
++  // ---- s20 direct chat ----------------------------------------------------
++
++  Widget _chatView(BuildContext context) {
++    _loadingNow = false;
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final gutter = context.pageGutter;
++    final cid = _params['c'];
++    final t = cid == null
++        ? const <String, dynamic>{}
++        : _qm('dm_thread', {'conversation_id': cid});
++    final peer = _asMap(t['peer']);
++    final peerName = _s(peer['name'], 'Sohbet');
++    final peerId = _s(peer['id']);
++    final msgs = [for (final m in _asList(t['messages'])) _asMap(m)];
++    _lastCount = msgs.length;
++
++    Future<void> send() async {
++      final text = _chat.text.trim();
++      if (text.isEmpty || cid == null) return;
++      _chat.clear();
++      final res = await _act('dm_send', {
++        'conversation_id': cid,
++        'body': text,
++      });
++      if (res != null && peerId.isNotEmpty) {
++        ref.read(realtimeClientProvider).send(peerId, {
++          'kind': 'dm_notify',
++          'conversation_id': cid,
++        });
++      }
++    }
++
++    void back() {
++      ref.invalidate(appQueryProvider(AppQuery('dm_unread_count')));
++      ref.invalidate(appQueryProvider(AppQuery('dm_list')));
++      context.go('/messages');
++    }
++
++    return Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Container(
++              decoration: BoxDecoration(
++                color: colors.surface,
++                border: Border(bottom: BorderSide(color: colors.divider)),
++              ),
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                AppSpacing.xxs,
++              ),
++              child: Row(
++                children: [
++                  AnimatedIconButton(
++                    icon: LucideIcons.arrowLeft,
++                    semanticLabel: 'Mesajlara dön',
++                    onPressed: back,
++                  ),
++                  Pressable(
++                    onTap: peerId.isEmpty
++                        ? null
++                        : () => _push('/profile?u=$peerId'),
 +                    child: Row(
 +                      mainAxisSize: MainAxisSize.min,
 +                      children: [
-+                        Container(
-+                          width: 7,
-+                          height: 7,
-+                          decoration: BoxDecoration(
-+                            color: colors.live,
-+                            shape: BoxShape.circle,
-+                          ),
++                        ProfileAvatar(
++                          name: peerName,
++                          imageUrl: _mediaUrl(_s(peer['avatar_media_id'])),
++                          size: AppSizes.avatarMedium,
++                          online: peer['online'] == true,
 +                        ),
-+                        const SizedBox(width: AppSpacing.xxs),
-+                        Text(
-+                          'KAMERA ÖNİZLEME',
-+                          style: context.text.labelSmall?.copyWith(
-+                            color: Colors.white,
-+                            fontWeight: FontWeight.w700,
-+                            letterSpacing: 1,
++                        const SizedBox(width: AppSpacing.xs),
++                        ConstrainedBox(
++                          constraints: const BoxConstraints(maxWidth: 150),
++                          child: Column(
++                            crossAxisAlignment: CrossAxisAlignment.start,
++                            children: [
++                              Text(
++                                peerName,
++                                maxLines: 1,
++                                overflow: TextOverflow.ellipsis,
++                                style: context.text.titleMedium,
++                              ),
++                              Text(
++                                peer['online'] == true
++                                    ? 'Şu an aktif'
++                                    : _handle(peer),
++                                maxLines: 1,
++                                overflow: TextOverflow.ellipsis,
++                                style: context.text.labelSmall?.copyWith(
++                                  color: colors.textSecondary,
++                                ),
++                              ),
++                            ],
 +                          ),
 +                        ),
 +                      ],
 +                    ),
 +                  ),
++                  const Spacer(),
++                  AnimatedIconButton(
++                    icon: LucideIcons.phone,
++                    semanticLabel: 'Sesli ara',
++                    onPressed: peerId.isEmpty
++                        ? null
++                        : () => _startCall(peerId, CallMode.voice),
++                  ),
++                  AnimatedIconButton(
++                    icon: LucideIcons.video,
++                    semanticLabel: 'Görüntülü ara',
++                    onPressed: peerId.isEmpty
++                        ? null
++                        : () => _startCall(peerId, CallMode.video),
++                  ),
++                ],
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('chat-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: SingleChildScrollView(
++                padding: EdgeInsets.fromLTRB(
++                  gutter,
++                  AppSpacing.sm,
++                  gutter,
++                  AppSpacing.md,
 +                ),
-+              ],
-+            ),
-+          ),
-+        ),
-+        const SizedBox(height: AppSpacing.md),
-+        Row(
-+          children: [
-+            Expanded(
-+              child: _RoomControl(
-+                icon: _micPref ? LucideIcons.mic : LucideIcons.micOff,
-+                label: _micPref ? 'Mikrofon açık' : 'Mikrofon kapalı',
-+                active: _micPref,
-+                onTap: () => _set(() => _micPref = !_micPref),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.stretch,
++                  children: [
++                    if (msgs.isEmpty)
++                      Padding(
++                        padding: const EdgeInsets.symmetric(
++                          vertical: AppSpacing.xxl,
++                        ),
++                        child: Text(
++                          'Henüz mesaj yok. Merhaba de.',
++                          textAlign: TextAlign.center,
++                          style: context.text.bodySmall?.copyWith(
++                            color: colors.textSecondary,
++                          ),
++                        ),
++                      )
++                    else
++                      for (final m in msgs)
++                        Padding(
++                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
++                          child: MessageBubble(
++                            isMine: m['mine'] == true,
++                            timeLabel: _clock(m['created_at']),
++                            child: GestureDetector(
++                              behavior: HitTestBehavior.opaque,
++                              onTap:
++                                  m['kind'] == 'audio' &&
++                                      _s(m['media_id']).isNotEmpty
++                                  ? () => _playVoiceMessage(_s(m['media_id']))
++                                  : null,
++                              child: Text(
++                                m['kind'] == 'audio'
++                                    ? '🎤 Sesli mesaj (Dinlemek için dokun)'
++                                    : _s(m['body']),
++                              ),
++                            ),
++                          ),
++                        ),
++                  ],
++                ),
 +              ),
 +            ),
-+            const SizedBox(width: AppSpacing.xs),
-+            Expanded(
-+              child: _RoomControl(
-+                icon: _camPref ? LucideIcons.camera : LucideIcons.cameraOff,
-+                label: _camPref ? 'Kamera açık' : 'Kamera kapalı',
-+                active: _camPref,
-+                onTap: () => _set(() => _camPref = !_camPref),
++            Container(
++              decoration: BoxDecoration(
++                color: colors.surface,
++                border: Border(top: BorderSide(color: colors.divider)),
 +              ),
-+            ),
-+            const SizedBox(width: AppSpacing.xs),
-+            Expanded(
-+              child: _RoomControl(
-+                icon: LucideIcons.refreshCw,
-+                label: 'Çevir',
-+                onTap: () =>
-+                    _showNotice('Kamerayı yayın başlayınca çevirebilirsin.'),
++              padding: EdgeInsets.fromLTRB(
++                gutter - 8,
++                AppSpacing.xs,
++                gutter - 8,
++                AppSpacing.xs,
++              ),
++              child: Row(
++                children: [
++                  IconButton(
++                    tooltip: 'Emoji',
++                    icon: const Icon(
++                      LucideIcons.smile,
++                      size: AppSizes.iconMedium,
++                    ),
++                    onPressed: _openEmojiPicker,
++                  ),
++                  IconButton(
++                    tooltip: _recordingVoice
++                        ? 'Kaydı durdur ve gönder'
++                        : 'Sesli mesaj',
++                    icon: Icon(
++                      _recordingVoice
++                          ? LucideIcons.circleStop
++                          : LucideIcons.mic,
++                      size: AppSizes.iconMedium,
++                      color: _recordingVoice ? colors.error : null,
++                    ),
++                    onPressed: cid == null
++                        ? null
++                        : () => _toggleVoiceRecord(cid, peerId),
++                  ),
++                  Expanded(
++                    child: TextField(
++                      controller: _chat,
++                      textInputAction: TextInputAction.send,
++                      onSubmitted: (_) => send(),
++                      decoration: const InputDecoration(
++                        hintText: 'Mesaj yaz…',
++                      ),
++                    ),
++                  ),
++                  IconButton(
++                    tooltip: 'Gönder',
++                    icon: const Icon(
++                      LucideIcons.send,
++                      size: AppSizes.iconMedium,
++                    ),
++                    onPressed: send,
++                  ),
++                ],
 +              ),
 +            ),
 +          ],
 +        ),
-+        const SizedBox(height: AppSpacing.xl),
-+        const _AuthEyebrow('YAYIN AYRINTILARI'),
-+        const SizedBox(height: AppSpacing.sm),
-+        CustomTextField(
-+          controller: _title,
-+          label: 'Yayın başlığı',
-+          hint: 'Stüdyo Gece',
-+          icon: LucideIcons.video,
-+          textInputAction: TextInputAction.next,
-+        ),
-+        const SizedBox(height: AppSpacing.md),
-+        Divider(color: colors.divider),
-+        _EditorialRow(
-+          title: 'Kategori',
-+          subtitle: 'Yayın kategorisi',
-+          value: current,
-+          onTap: cycleCategory,
-+        ),
-+        Divider(color: colors.divider),
-+        _EditorialRow(
-+          title: 'Yayın görünürlüğü',
-+          subtitle: 'Herkese açık',
-+          value: _public ? 'AÇIK' : 'KAPALI',
-+          onTap: () => _set(() => _public = !_public),
-+        ),
-+        Divider(color: colors.divider),
-+      ],
-+      footer: PrimaryButton(
-+        label: 'Yayını başlat',
-+        icon: LucideIcons.video,
-+        loading: _busy,
-+        onPressed: () => _createRoom('live'),
 +      ),
 +    );
 +  }
 +
-+  // ---- s14 shorts ---------------------------------------------------------------------
++  // ---- s21 incoming call --------------------------------------------------
 +
-+  Widget _shortsView(BuildContext context) {
++  Widget _incomingCallView(BuildContext context) {
 +    final notice = _error ?? _notice;
 +    final colors = context.colors;
 +    final gutter = context.pageGutter;
++    final name = _params['name'] ?? 'Aras Demir';
 +    return Scaffold(
 +      body: SafeArea(
 +        child: Column(
@@ -726,28 +2168,26 @@ index 0000000..7b55c32
 +                gutter - 12,
 +                0,
 +              ),
-+              child: Row(
-+                children: [
-+                  AnimatedIconButton(
-+                    icon: LucideIcons.arrowLeft,
-+                    semanticLabel: 'Geri',
-+                    onPressed: _back,
-+                  ),
-+                  Expanded(
-+                    child: Text(
-+                      'Kısa videolar',
-+                      textAlign: TextAlign.center,
-+                      maxLines: 1,
-+                      overflow: TextOverflow.ellipsis,
-+                      style: context.text.titleMedium,
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    AnimatedIconButton(
++                      icon: LucideIcons.arrowLeft,
++                      semanticLabel: 'Geri',
++                      onPressed: _back,
 +                    ),
-+                  ),
-+                  AnimatedIconButton(
-+                    icon: LucideIcons.share,
-+                    semanticLabel: 'Paylaş',
-+                    onPressed: () => _copy(_share),
-+                  ),
-+                ],
++                    Expanded(
++                      child: Text(
++                        'Gelen arama',
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
 +              ),
 +            ),
 +            AnimatedSwitcher(
@@ -755,185 +2195,368 @@ index 0000000..7b55c32
 +              switchInCurve: MotionSpec.emphasized,
 +              switchOutCurve: MotionSpec.exit,
 +              child: notice == null
-+                  ? const SizedBox.shrink(key: ValueKey('shorts-no-notice'))
++                  ? const SizedBox.shrink(key: ValueKey('incoming-no-notice'))
 +                  : InlineNotice(key: ValueKey(notice), message: notice),
 +            ),
 +            Expanded(
-+              child: SingleChildScrollView(
++              child: Center(
++                child: SingleChildScrollView(
++                  padding: EdgeInsets.symmetric(horizontal: gutter),
++                  child: Column(
++                    mainAxisSize: MainAxisSize.min,
++                    children: [
++                      ProfileAvatar(
++                        name: name,
++                        size: 104,
++                        ringColor: colors.accent,
++                      ),
++                      const SizedBox(height: AppSpacing.xl),
++                      const _AuthEyebrow('WEBSACHAT ÜZERİNDEN'),
++                      const SizedBox(height: AppSpacing.xs),
++                      Text(
++                        name,
++                        textAlign: TextAlign.center,
++                        style: context.text.displayMedium?.copyWith(
++                          height: 1.08,
++                        ),
++                      ),
++                      const SizedBox(height: AppSpacing.xs),
++                      Text(
++                        'Gelen sesli arama',
++                        style: context.text.bodyLarge?.copyWith(
++                          color: colors.textSecondary,
++                        ),
++                      ),
++                      const SizedBox(height: AppSpacing.xl),
++                      Text(
++                        'Kabul ettiğinde mikrofonun açılır.',
++                        textAlign: TextAlign.center,
++                        style: context.text.bodySmall?.copyWith(
++                          color: colors.textSecondary,
++                        ),
++                      ),
++                    ],
++                  ),
++                ),
++              ),
++            ),
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter,
++                AppSpacing.xs,
++                gutter,
++                AppSpacing.md,
++              ),
++              child: PrimaryButton(
++                label: 'Yanıtla',
++                icon: LucideIcons.phone,
++                onPressed: () => context.pushReplacement('/call-voice'),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
++  // ---- s22 voice call -----------------------------------------------------
++
++  Widget _voiceCallView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final gutter = context.pageGutter;
++    final name = _params['name'] ?? 'Aras Demir';
++    return Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    const SizedBox(width: AppSizes.minTapTarget),
++                    Expanded(
++                      child: Text(
++                        'Sesli arama',
++                        textAlign: TextAlign.center,
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('voice-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: Center(
++                child: SingleChildScrollView(
++                  padding: EdgeInsets.symmetric(horizontal: gutter),
++                  child: Column(
++                    mainAxisSize: MainAxisSize.min,
++                    children: [
++                      ProfileAvatar(
++                        name: name,
++                        size: 104,
++                        ringColor: colors.accent,
++                      ),
++                      const SizedBox(height: AppSpacing.xl),
++                      Row(
++                        mainAxisAlignment: MainAxisAlignment.center,
++                        children: [
++                          Container(
++                            width: 8,
++                            height: 8,
++                            decoration: BoxDecoration(
++                              color: colors.success,
++                              shape: BoxShape.circle,
++                            ),
++                          ),
++                          const SizedBox(width: AppSpacing.xs),
++                          Text(
++                            'BAĞLI · 02:18',
++                            style: context.text.labelSmall?.copyWith(
++                              color: colors.success,
++                              fontWeight: FontWeight.w700,
++                              letterSpacing: 1.2,
++                            ),
++                          ),
++                        ],
++                      ),
++                      const SizedBox(height: AppSpacing.xs),
++                      Text(
++                        name,
++                        textAlign: TextAlign.center,
++                        style: context.text.displayMedium?.copyWith(
++                          height: 1.08,
++                        ),
++                      ),
++                      const SizedBox(height: AppSpacing.xs),
++                      Text(
++                        'Sesli arama',
++                        style: context.text.bodyLarge?.copyWith(
++                          color: colors.textSecondary,
++                        ),
++                      ),
++                      const SizedBox(height: AppSpacing.xl),
++                      Container(
++                        padding: const EdgeInsets.all(AppSpacing.sm),
++                        decoration: BoxDecoration(
++                          color: colors.surface,
++                          borderRadius: BorderRadius.circular(AppRadii.control),
++                          border: Border.all(color: colors.divider),
++                        ),
++                        child: Row(
++                          children: [
++                            Icon(
++                              LucideIcons.lock,
++                              size: AppSizes.iconSmall,
++                              color: colors.textSecondary,
++                            ),
++                            const SizedBox(width: AppSpacing.xs),
++                            Expanded(
++                              child: Text(
++                                'Görüşme yalnızca bu aramadaki katılımcılara açık.',
++                                style: context.text.bodySmall?.copyWith(
++                                  color: colors.textSecondary,
++                                ),
++                              ),
++                            ),
++                          ],
++                        ),
++                      ),
++                    ],
++                  ),
++                ),
++              ),
++            ),
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter,
++                AppSpacing.xs,
++                gutter,
++                AppSpacing.md,
++              ),
++              child: Column(
++                mainAxisSize: MainAxisSize.min,
++                children: [
++                  SecondaryButton(
++                    label: 'Görüntülüye geç',
++                    icon: LucideIcons.video,
++                    onPressed: () => context.pushReplacement('/call-video'),
++                  ),
++                  const SizedBox(height: AppSpacing.xs),
++                  PrimaryButton(
++                    label: 'Aramayı bitir',
++                    icon: LucideIcons.phoneOff,
++                    onPressed: _back,
++                  ),
++                ],
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
++  // ---- s23 video call -----------------------------------------------------
++
++  Widget _videoCallView(BuildContext context) {
++    final notice = _error ?? _notice;
++    final colors = context.colors;
++    final gutter = context.pageGutter;
++    final name = _params['name'] ?? 'Aras Demir';
++    return Scaffold(
++      body: SafeArea(
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: EdgeInsets.fromLTRB(
++                gutter - 12,
++                AppSpacing.xxs,
++                gutter - 12,
++                0,
++              ),
++              child: SizedBox(
++                height: AppSizes.minTapTarget,
++                child: Row(
++                  children: [
++                    const SizedBox(width: AppSizes.minTapTarget),
++                    Expanded(
++                      child: Text(
++                        'Görüntülü arama',
++                        textAlign: TextAlign.center,
++                        style: context.text.titleMedium?.copyWith(
++                          fontWeight: FontWeight.w700,
++                        ),
++                      ),
++                    ),
++                    const SizedBox(width: AppSizes.minTapTarget),
++                  ],
++                ),
++              ),
++            ),
++            AnimatedSwitcher(
++              duration: MotionSpec.of(context, MotionSpec.short),
++              switchInCurve: MotionSpec.emphasized,
++              switchOutCurve: MotionSpec.exit,
++              child: notice == null
++                  ? const SizedBox.shrink(key: ValueKey('video-no-notice'))
++                  : InlineNotice(key: ValueKey(notice), message: notice),
++            ),
++            Expanded(
++              child: Padding(
 +                padding: EdgeInsets.fromLTRB(
 +                  gutter,
 +                  AppSpacing.sm,
 +                  gutter,
-+                  AppSpacing.xl,
++                  AppSpacing.sm,
 +                ),
-+                child: Column(
-+                  crossAxisAlignment: CrossAxisAlignment.start,
++                child: Stack(
 +                  children: [
-+                    RevealOnMount(
-+                      child: ClipRRect(
-+                        borderRadius: BorderRadius.circular(AppRadii.media),
-+                        child: AspectRatio(
-+                          aspectRatio: 9 / 13,
-+                          child: Stack(
-+                            fit: StackFit.expand,
++                    Positioned.fill(
++                      child: Container(
++                        decoration: BoxDecoration(
++                          color: colors.surface,
++                          borderRadius: BorderRadius.circular(AppRadii.media),
++                          border: Border.all(color: colors.divider),
++                        ),
++                        child: Center(
++                          child: Column(
++                            mainAxisSize: MainAxisSize.min,
 +                            children: [
-+                              Image.asset(
-+                                'assets/images/night_frequency.png',
-+                                fit: BoxFit.cover,
-+                                semanticLabel: 'İstanbul kısa video görseli',
++                              ProfileAvatar(
++                                name: name,
++                                size: AppSizes.avatarXLarge,
 +                              ),
-+                              Positioned(
-+                                left: AppSpacing.sm,
-+                                top: AppSpacing.sm,
-+                                child: Container(
-+                                  padding: const EdgeInsets.symmetric(
-+                                    horizontal: AppSpacing.xs,
-+                                    vertical: 4,
-+                                  ),
-+                                  decoration: BoxDecoration(
-+                                    color: Colors.black.withValues(alpha: .55),
-+                                    borderRadius: BorderRadius.circular(
-+                                      AppRadii.chip,
++                              const SizedBox(height: AppSpacing.md),
++                              Row(
++                                mainAxisAlignment: MainAxisAlignment.center,
++                                children: [
++                                  Container(
++                                    width: 8,
++                                    height: 8,
++                                    decoration: BoxDecoration(
++                                      color: colors.success,
++                                      shape: BoxShape.circle,
 +                                    ),
 +                                  ),
-+                                  child: Text(
-+                                    'KISA VİDEO',
++                                  const SizedBox(width: AppSpacing.xs),
++                                  Text(
++                                    'BAĞLI · 03:42',
 +                                    style: context.text.labelSmall?.copyWith(
-+                                      color: Colors.white,
++                                      color: colors.success,
 +                                      fontWeight: FontWeight.w700,
-+                                      letterSpacing: 1,
++                                      letterSpacing: 1.2,
 +                                    ),
 +                                  ),
-+                                ),
++                                ],
++                              ),
++                              const SizedBox(height: AppSpacing.xs),
++                              Text(
++                                name,
++                                style: context.text.headlineMedium,
 +                              ),
 +                            ],
 +                          ),
 +                        ),
 +                      ),
 +                    ),
-+                    const SizedBox(height: AppSpacing.md),
-+                    Row(
-+                      children: [
-+                        Text(
-+                          '@duru',
-+                          style: context.text.titleMedium?.copyWith(
-+                            fontWeight: FontWeight.w700,
-+                          ),
++                    Positioned(
++                      right: AppSpacing.sm,
++                      bottom: AppSpacing.sm,
++                      child: Container(
++                        width: 112,
++                        padding: const EdgeInsets.all(AppSpacing.xs),
++                        decoration: BoxDecoration(
++                          color: colors.surfaceElevated,
++                          borderRadius: BorderRadius.circular(AppRadii.control),
++                          border: Border.all(color: colors.accent),
 +                        ),
-+                        const SizedBox(width: AppSpacing.xs),
-+                        Pressable(
-+                          onTap: () =>
-+                              _showNotice('Kısa videolar henüz paylaşılamıyor.'),
-+                          child: Container(
-+                            constraints: const BoxConstraints(
-+                              minHeight: AppSizes.minTapTarget,
++                        child: Column(
++                          mainAxisSize: MainAxisSize.min,
++                          children: [
++                            Icon(
++                              LucideIcons.video,
++                              size: AppSizes.iconLarge,
++                              color: colors.accent,
 +                            ),
-+                            padding: const EdgeInsets.symmetric(
-+                              horizontal: AppSpacing.md,
-+                            ),
-+                            alignment: Alignment.center,
-+                            decoration: BoxDecoration(
-+                              color: colors.accentSoft,
-+                              borderRadius: BorderRadius.circular(
-+                                AppRadii.pill,
-+                              ),
-+                            ),
-+                            child: Text(
-+                              'Takip et',
++                            const SizedBox(height: AppSpacing.xxs),
++                            Text(
++                              'Sen',
 +                              style: context.text.labelMedium?.copyWith(
-+                                color: colors.accent,
 +                                fontWeight: FontWeight.w700,
 +                              ),
 +                            ),
-+                          ),
-+                        ),
-+                      ],
-+                    ),
-+                    const SizedBox(height: AppSpacing.xs),
-+                    const _AuthHeadline('Şehir uyumuyor.'),
-+                    const SizedBox(height: AppSpacing.xs),
-+                    Text(
-+                      'İstanbul’un ışıkları ✦  #gece',
-+                      style: context.text.bodyMedium?.copyWith(
-+                        color: colors.textSecondary,
-+                      ),
-+                    ),
-+                    const SizedBox(height: AppSpacing.xs),
-+                    Row(
-+                      children: [
-+                        Icon(
-+                          LucideIcons.music,
-+                          size: AppSizes.iconSmall,
-+                          color: colors.textSecondary,
-+                        ),
-+                        const SizedBox(width: AppSpacing.xxs),
-+                        Expanded(
-+                          child: Text(
-+                            'Duru · Orijinal ses',
-+                            maxLines: 1,
-+                            overflow: TextOverflow.ellipsis,
-+                            style: context.text.bodySmall?.copyWith(
-+                              color: colors.textSecondary,
-+                            ),
-+                          ),
-+                        ),
-+                      ],
-+                    ),
-+                    const SizedBox(height: AppSpacing.md),
-+                    Divider(color: colors.divider),
-+                    Row(
-+                      children: [
-+                        Icon(
-+                          LucideIcons.heart,
-+                          size: AppSizes.iconMedium,
-+                          color: colors.textSecondary,
-+                        ),
-+                        const SizedBox(width: AppSpacing.xxs),
-+                        Text(
-+                          '2,4 B',
-+                          style: context.text.labelMedium?.copyWith(
-+                            color: colors.textSecondary,
-+                          ),
-+                        ),
-+                        const SizedBox(width: AppSpacing.md),
-+                        Icon(
-+                          LucideIcons.messageCircle,
-+                          size: AppSizes.iconMedium,
-+                          color: colors.textSecondary,
-+                        ),
-+                        const SizedBox(width: AppSpacing.xxs),
-+                        Text(
-+                          '86',
-+                          style: context.text.labelMedium?.copyWith(
-+                            color: colors.textSecondary,
-+                          ),
-+                        ),
-+                        const Spacer(),
-+                        Semantics(
-+                          button: true,
-+                          label: 'Paylaş',
-+                          child: Pressable(
-+                            onTap: () => _copy(_share),
-+                            child: SizedBox(
-+                              height: AppSizes.minTapTarget,
-+                              child: Row(
-+                                children: [
-+                                  Icon(
-+                                    LucideIcons.share,
-+                                    size: AppSizes.iconMedium,
-+                                    color: colors.textPrimary,
-+                                  ),
-+                                  const SizedBox(width: AppSpacing.xs),
-+                                  Text(
-+                                    'Paylaş',
-+                                    style: context.text.labelMedium,
-+                                  ),
-+                                ],
++                            Text(
++                              'Kameran açık',
++                              textAlign: TextAlign.center,
++                              style: context.text.labelSmall?.copyWith(
++                                color: colors.textSecondary,
 +                              ),
 +                            ),
-+                          ),
++                          ],
 +                        ),
-+                      ],
++                      ),
 +                    ),
 +                  ],
 +                ),
@@ -944,307 +2567,109 @@ index 0000000..7b55c32
 +                gutter,
 +                AppSpacing.xs,
 +                gutter,
-+                AppSpacing.sm,
++                AppSpacing.md,
 +              ),
-+              child: const Center(child: Wordmark(fontSize: 14)),
++              child: PrimaryButton(
++                label: 'Aramayı bitir',
++                icon: LucideIcons.phoneOff,
++                onPressed: _back,
++              ),
 +            ),
 +          ],
 +        ),
 +      ),
 +    );
 +  }
++}
 +
-+  // ---- s15 gifts --------------------------------------------------------------------------
++// ---- shared editorial pieces for the feed and messages group ----------------
 +
-+  static const _giftItems = [
-+    ('gul', 'Gül', 10),
-+    ('parilti', 'Parıltı', 25),
-+    ('kalp', 'Kalp', 50),
-+    ('simsek', 'Şimşek', 80),
-+    ('ay', 'Ay ışığı', 120),
-+    ('roket', 'Roket', 250),
-+    ('gezegen', 'Gezegen', 400),
-+    ('tac', 'Taç', 600),
-+    ('yildiz', 'Süper yıldız', 900),
-+  ];
++class _ConversationRow extends StatelessWidget {
++  const _ConversationRow({
++    required this.peer,
++    required this.last,
++    required this.unread,
++    required this.time,
++    required this.avatarUrl,
++    required this.onTap,
++  });
 +
-+  Widget _giftsView(BuildContext context) {
-+    final notice = _error ?? _notice;
-+    final to = _params['to'];
-+    final name = _params['name'] ?? 'Alıcı';
-+    final coins = (_qm('wallet')['coins'] as num?) ?? 0;
-+    final sel = _giftItems.firstWhere(
-+      (g) => g.$1 == _gift,
-+      orElse: () => _giftItems.first,
-+    );
-+    final shown = switch (_giftFilter) {
-+      'Klasik' => _giftItems.take(6).toList(),
-+      'Özel' => _giftItems.skip(6).toList(),
-+      _ => _giftItems,
-+    };
++  final Map<String, dynamic> peer;
++  final String last;
++  final int unread;
++  final String time;
++  final String? avatarUrl;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
 +    final colors = context.colors;
-+    return _AuthPage(
-+      top: _AuthBack(onPressed: _back),
-+      notice: notice,
-+      body: [
-+        RevealOnMount(
-+          child: Column(
-+            crossAxisAlignment: CrossAxisAlignment.start,
-+            children: [
-+              const _AuthEyebrow('HEDİYE / DESTEK'),
-+              const SizedBox(height: AppSpacing.xs),
-+              const _AuthHeadline('Hediye gönder'),
-+              const SizedBox(height: AppSpacing.sm),
-+              _AuthLead('$name için bir hediye seç, renk kat.'),
-+            ],
-+          ),
++    final rawName = peer['name']?.toString().trim() ?? '';
++    final name = rawName.isEmpty ? 'Kullanıcı' : rawName;
++    final fresh = unread > 0;
++    return Pressable(
++      onTap: onTap,
++      child: Container(
++        constraints: const BoxConstraints(minHeight: 64),
++        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
++        decoration: BoxDecoration(
++          border: Border(bottom: BorderSide(color: colors.divider)),
 +        ),
-+        const SizedBox(height: AppSpacing.xl),
-+        Row(
++        child: Row(
 +          children: [
-+            ProfileAvatar(name: name, size: AppSizes.avatarMedium),
++            ProfileAvatar(
++              name: name,
++              imageUrl: avatarUrl,
++              size: AppSizes.avatarMedium,
++              online: peer['online'] == true,
++            ),
 +            const SizedBox(width: AppSpacing.sm),
 +            Expanded(
 +              child: Column(
 +                crossAxisAlignment: CrossAxisAlignment.start,
 +                children: [
 +                  Text(
-+                    'Hediye alıcısı',
-+                    style: context.text.labelSmall?.copyWith(
-+                      color: colors.textSecondary,
-+                      letterSpacing: 0.6,
++                    name,
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: context.text.titleMedium?.copyWith(
++                      fontWeight: fresh ? FontWeight.w700 : FontWeight.w600,
 +                    ),
 +                  ),
 +                  const SizedBox(height: 2),
 +                  Text(
-+                    name,
++                    last,
 +                    maxLines: 1,
 +                    overflow: TextOverflow.ellipsis,
-+                    style: context.text.titleMedium,
++                    style: context.text.bodySmall?.copyWith(
++                      color: fresh ? colors.textPrimary : colors.textSecondary,
++                      fontWeight: fresh ? FontWeight.w600 : null,
++                    ),
 +                  ),
 +                ],
 +              ),
 +            ),
 +            const SizedBox(width: AppSpacing.xs),
-+            _MetaTag(label: '${_coins(coins)} jeton'),
-+          ],
-+        ),
-+        const SizedBox(height: AppSpacing.lg),
-+        _FilterChips(
-+          labels: const ['Popüler', 'Klasik', 'Özel'],
-+          selected: _giftFilter,
-+          onSelect: (l) => _set(() => _giftFilter = l),
-+        ),
-+        const SizedBox(height: AppSpacing.md),
-+        GridView.builder(
-+          shrinkWrap: true,
-+          physics: const NeverScrollableScrollPhysics(),
-+          padding: EdgeInsets.zero,
-+          itemCount: shown.length,
-+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-+            crossAxisCount: 3,
-+            mainAxisSpacing: AppSpacing.xs,
-+            crossAxisSpacing: AppSpacing.xs,
-+            mainAxisExtent: 112,
-+          ),
-+          itemBuilder: (context, index) {
-+            final item = shown[index];
-+            return GiftItem(
-+              asset: 'assets/gifts/${item.$1}.webp',
-+              name: item.$2,
-+              cost: item.$3,
-+              selected: _gift == item.$1,
-+              onTap: () => _set(() {
-+                _gift = item.$1;
-+                MotionFeedback.select();
-+              }),
-+            );
-+          },
-+        ),
-+        const SizedBox(height: AppSpacing.lg),
-+        Divider(color: colors.divider),
-+        const SizedBox(height: AppSpacing.sm),
-+        Row(
-+          children: [
-+            Expanded(
-+              child: Text(
-+                '${sel.$2} × $_qty',
-+                style: context.text.titleMedium,
-+              ),
-+            ),
-+            Semantics(
-+              button: true,
-+              label: 'Adet seç',
-+              child: Pressable(
-+                onTap: () => _set(() {
-+                  const q = [1, 2, 5, 10];
-+                  _qty = q[(q.indexOf(_qty) + 1) % q.length];
-+                  MotionFeedback.select();
-+                }),
-+                child: Container(
-+                  constraints: const BoxConstraints(
-+                    minHeight: AppSizes.minTapTarget,
-+                  ),
-+                  padding: const EdgeInsets.symmetric(
-+                    horizontal: AppSpacing.md,
-+                  ),
-+                  alignment: Alignment.center,
-+                  decoration: BoxDecoration(
-+                    borderRadius: BorderRadius.circular(AppRadii.control),
-+                    border: Border.all(color: colors.border),
-+                  ),
-+                  child: Row(
-+                    mainAxisSize: MainAxisSize.min,
-+                    children: [
-+                      Icon(
-+                        LucideIcons.plus,
-+                        size: AppSizes.iconSmall,
-+                        color: colors.textSecondary,
-+                      ),
-+                      const SizedBox(width: AppSpacing.xxs),
-+                      Text(
-+                        'Adet: $_qty',
-+                        style: context.text.labelMedium?.copyWith(
-+                          color: colors.textPrimary,
-+                        ),
-+                      ),
-+                    ],
++            if (fresh)
++              Container(
++                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
++                decoration: BoxDecoration(
++                  color: colors.accent,
++                  borderRadius: BorderRadius.circular(AppRadii.pill),
++                ),
++                child: Text(
++                  '$unread yeni',
++                  style: context.text.labelSmall?.copyWith(
++                    color: colors.onAccent,
++                    fontWeight: FontWeight.w700,
 +                  ),
 +                ),
-+              ),
-+            ),
-+          ],
-+        ),
-+        const SizedBox(height: AppSpacing.xs),
-+        Text(
-+          '${_coins(sel.$3 * _qty)} JETON',
-+          style: context.text.labelMedium?.copyWith(
-+            color: colors.accent,
-+            fontWeight: FontWeight.w700,
-+            letterSpacing: 1,
-+          ),
-+        ),
-+      ],
-+      footer: PrimaryButton(
-+        label: 'Hediye gönder',
-+        icon: LucideIcons.gift,
-+        onPressed: () async {
-+          if (to == null) {
-+            _showNotice('Hediye için bir alıcı seç.');
-+            return;
-+          }
-+          final r = await _act('gift_send', {
-+            'to_user': to,
-+            'room_id': _params['room'],
-+            'gift': _gift,
-+            'qty': _qty,
-+          });
-+          if (r != null) _back();
-+        },
-+      ),
-+    );
-+  }
-+}
-+
-+// ---- shared editorial pieces for the live group ---------------------------------
-+
-+class _FollowButton extends StatelessWidget {
-+  const _FollowButton({required this.followed, required this.onTap});
-+
-+  final bool followed;
-+  final VoidCallback onTap;
-+
-+  @override
-+  Widget build(BuildContext context) {
-+    final colors = context.colors;
-+    return Semantics(
-+      button: true,
-+      selected: followed,
-+      label: followed ? 'Takipte' : 'Takip et',
-+      child: Pressable(
-+        onTap: onTap,
-+        child: AnimatedContainer(
-+          duration: MotionSpec.of(context, MotionSpec.short),
-+          curve: MotionSpec.emphasized,
-+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-+          alignment: Alignment.center,
-+          decoration: BoxDecoration(
-+            color: followed ? Colors.transparent : colors.accentSoft,
-+            borderRadius: BorderRadius.circular(AppRadii.pill),
-+            border: Border.all(
-+              color: followed ? colors.border : colors.accent,
-+            ),
-+          ),
-+          child: Text(
-+            followed ? 'Takipte' : 'Takip et',
-+            style: context.text.labelMedium?.copyWith(
-+              color: followed ? colors.textSecondary : colors.accent,
-+              fontWeight: FontWeight.w700,
-+            ),
-+          ),
-+        ),
-+      ),
-+    );
-+  }
-+}
-+
-+class _TabStrip extends StatelessWidget {
-+  const _TabStrip({required this.onSelect});
-+
-+  final void Function(String label) onSelect;
-+
-+  static const _items = [
-+    ('Keşfet', LucideIcons.compass),
-+    ('Odalar', LucideIcons.headphones),
-+    ('Akış', LucideIcons.newspaper),
-+    ('Mesajlar', LucideIcons.messageCircle),
-+    ('Profil', LucideIcons.circleUser),
-+  ];
-+
-+  @override
-+  Widget build(BuildContext context) {
-+    final colors = context.colors;
-+    return Container(
-+      decoration: BoxDecoration(
-+        color: colors.surface,
-+        border: Border(top: BorderSide(color: colors.divider)),
-+      ),
-+      child: SafeArea(
-+        top: false,
-+        child: Row(
-+          children: [
-+            for (final item in _items)
-+              Expanded(
-+                child: Semantics(
-+                  button: true,
-+                  label: item.$1,
-+                  child: Pressable(
-+                    onTap: () => onSelect(item.$1),
-+                    child: SizedBox(
-+                      height: 56,
-+                      child: Column(
-+                        mainAxisAlignment: MainAxisAlignment.center,
-+                        children: [
-+                          Icon(
-+                            item.$2,
-+                            size: AppSizes.iconMedium,
-+                            color: colors.textSecondary,
-+                          ),
-+                          const SizedBox(height: 2),
-+                          Text(
-+                            item.$1,
-+                            maxLines: 1,
-+                            overflow: TextOverflow.ellipsis,
-+                            style: context.text.labelSmall?.copyWith(
-+                              color: colors.textSecondary,
-+                              fontWeight: FontWeight.w600,
-+                            ),
-+                          ),
-+                        ],
-+                      ),
-+                    ),
-+                  ),
++              )
++            else
++              Text(
++                time,
++                style: context.text.labelSmall?.copyWith(
++                  color: colors.textDisabled,
 +                ),
 +              ),
 +          ],
@@ -1254,22 +2679,38 @@ index 0000000..7b55c32
 +  }
 +}
 diff --git a/docs/DESIGN.md b/docs/DESIGN.md
-index 0a80930..4feee1d 100644
+index 4feee1d..5241f6f 100644
 --- a/docs/DESIGN.md
 +++ b/docs/DESIGN.md
-@@ -110,6 +110,15 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
- - Oda seviyesi: büyük seviye numarası, ilerleme çubuğu, avantaj satırları ve günlük görev ilerlemeleri.
- - Boş durumlar `EmptyState`, hata ve bilgi mesajları `InlineNotice` ile gösterilir.
+@@ -119,9 +119,28 @@ Display stilleri Fraunces'tır; negatif harf aralığı yalnızca büyük boyutl
+ - Kısa videolar: mevcut gece görseliyle dikey medya, sahip ve takip düğmesi, başlık, açıklama, ses bilgisi ve beğeni / yorum / paylaşım satırı. Çalışmayan ek düğme eklenmedi.
+ - Hediyeler: alıcı ve bakiye satırı, filtre çipleri, ortak `GiftItem` karolarından 3 sütunlu ızgara, adet seçimi ve toplam jeton bilgisi. `gift_send` çağrısı aynı kaldı.
  
-+### Canlı yayın, kısa videolar ve hediyeler (s11–s15)
+-### Profil ve diğer modüller
+-
+-Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
++### Akış, gönderi, mesajlar ve aramalar (s16–s23)
 +
-+- `lib/figma/screens_live_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
-+- Canlı yayın keşfi: büyük başlık, filtre çipleri, tek öne çıkan yayın bloğu, ayırıcılı diğer yayın satırları. Alt gezinme şeridi çalışan sekme bağlantılarını korur.
-+- Canlı izleme: yayıncı satırı ve takip düğmesi, canlı durum etiketi, gerçek video yüzeyi (yoksa "Yayıncı bekleniyor…" yer tutucusu), izleyici sayısı, ayırıcılı sohbet ve sabit mesaj alanı.
-+- Yayın kurulumu: mevcut stüdyo görseliyle kamera önizleme, mikrofon / kamera / çevir kontrolleri, ayırıcılı kategori ve görünürlük satırları, sabit "Yayını başlat" eylemi.
-+- Kısa videolar: mevcut gece görseliyle dikey medya, sahip ve takip düğmesi, başlık, açıklama, ses bilgisi ve beğeni / yorum / paylaşım satırı. Çalışmayan ek düğme eklenmedi.
-+- Hediyeler: alıcı ve bakiye satırı, filtre çipleri, ortak `GiftItem` karolarından 3 sütunlu ızgara, adet seçimi ve toplam jeton bilgisi. `gift_send` çağrısı aynı kaldı.
++- `lib/figma/screens_feed_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
++- Akış: mevcut gönderi kartları ve filtre çubuğu korunur; başlıkta yalnızca "Yeni gönderi" eylemi vardır.
++- Gönderi oluştur: yazar satırı, metin alanı, fotoğraf önizlemesi / kaldırma, "Fotoğraf" ve "Video" satırları, sabit "Paylaş" eylemi.
++- Gönderi ve yorumlar: gönderi gövdesi, ayırıcılı yorum listesi ve sabit yorum alanı.
++- Mesajlar: arama, filtre çipleri, ayırıcılı sohbet satırları; okunmamış sayısı vurgulu. Okunmamış / Aramalar sekmeleri için boş durumlar korunur.
++- Birebir sohbet: kişi başlığı, sesli ve görüntülü arama düğmeleri, ortak `MessageBubble` balonları, sesli mesaj oynatma ve emoji / mikrofon / gönder alanı.
++- Gelen arama, sesli arama ve görüntülü arama: sakin tek odaklı düzen, mevcut yanıtlama ve bitirme bağlantıları.
 +
- ### Profil ve diğer modüller
++### Bildirimler, profil, cüzdan, ayarlar ve güvenlik (s24–s30)
++
++- `lib/figma/screens_account_native.dart` içinde yerel Flutter düzeniyle yeniden yazıldı; JSON düzeni kullanılmıyor.
++- Bildirimler: filtre çipleri, ortak `NotificationItem` satırları, tümünü okundu işaretleme.
++- Profil: mevcut profil gövdesi korunur; üst çubukta bildirim ve ayarlar eylemleri.
++- Profili düzenle: fotoğraf satırı ve değiştirme, tek sütun alanlar, sabit kaydetme eylemi.
++- Arkadaşlar: arama, sekmeler, ayırıcılı kişi satırları, mesaj / ekle / kabul et eylemleri, davet bağlantısı paylaşımı.
++- Cüzdan: bakiye bloğu, "Günlük ücretsiz jeton" satırı, işlem geçmişi. Çalışmayan jeton satın alma paketleri kaldırıldı.
++- Ayarlar: hesap ve uygulama bölümleri, ayırıcılı satırlar, tema / dil / yardım ve çıkış eylemleri.
++- Güvenlik merkezi: şikâyet formu, engellenen hesaplar ve topluluk kuralları satırları, sabit gönderme eylemi.
++
++Tüm s01–s30 JSON ekranları artık yerel Flutter düzeni kullanır.
  
- Henüz uygulanmadı. Aynı kurallar geçerli: içerik önce, kart yığını değil.
+ ## Hareket
+ 
