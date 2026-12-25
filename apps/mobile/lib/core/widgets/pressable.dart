@@ -1,11 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
+
 /// Basınca hafifçe küçülen, bırakınca yaylanarak geri dönen dokunma sarmalayıcı.
 class Pressable extends StatefulWidget {
   const Pressable({
     required this.child,
     required this.onTap,
+    this.onLongPress,
     this.pressedScale = 0.94,
     this.haptic = true,
     this.behavior = HitTestBehavior.opaque,
@@ -14,6 +17,7 @@ class Pressable extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double pressedScale;
   final bool haptic;
   final HitTestBehavior behavior;
@@ -39,13 +43,21 @@ class _PressableState extends State<Pressable> {
       onTap: widget.onTap == null
           ? null
           : () {
-              if (widget.haptic) HapticFeedback.selectionClick();
+              if (widget.haptic) MotionFeedback.select();
               widget.onTap!();
             },
+      onLongPress: widget.onLongPress == null
+          ? null
+          : () {
+              if (widget.haptic) HapticFeedback.mediumImpact();
+              widget.onLongPress!();
+            },
       child: AnimatedScale(
-        scale: _down ? widget.pressedScale : 1,
-        duration: Duration(milliseconds: _down ? 90 : 260),
-        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        scale: _down ? MotionSpec.scale(context, widget.pressedScale) : 1,
+        duration: Duration(
+          milliseconds: _down ? 90 : 260,
+        ),
+        curve: _down ? Curves.easeOut : MotionSpec.spring,
         child: AnimatedOpacity(
           opacity: _down ? .85 : 1,
           duration: const Duration(milliseconds: 120),

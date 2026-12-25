@@ -3,6 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/custom_app_bar.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../core/theme/app_theme.dart';
 
 class ModerationHistoryScreen extends ConsumerWidget {
@@ -23,11 +28,7 @@ class ModerationHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: const Text('Moderasyon geçmişi'),
-        backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: const CustomAppBar(title: 'Moderasyon geçmişi'),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(appQueryProvider(query)),
         child: ListView(
@@ -61,26 +62,33 @@ class ModerationHistoryScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             if (async.isLoading && items.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 64),
-                child: Center(child: CircularProgressIndicator()),
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: SkeletonLoader(rows: 4),
               )
             else if (async.hasError && items.isEmpty)
-              _MessageCard(
-                icon: LucideIcons.cloudOff,
-                text: appErrorText(async.error!),
+              ErrorState(
+                title: 'Moderasyon geçmişi yüklenemedi',
+                message: appErrorText(async.error!),
+                onRetry: () =>
+                    ref.invalidate(appQueryProvider(AppQuery('moderation_history'))),
               )
             else if (items.isEmpty)
-              const _MessageCard(
+              const EmptyState(
                 icon: LucideIcons.shieldCheck,
-                text: 'Moderasyon kaydın yok. Topluluk kurallarına uyduğun için teşekkürler.',
+                title: 'Moderasyon kaydın yok',
+                message:
+                    'Topluluk kurallarına uyduğun için teşekkürler. Engellenen içerikler burada görünür.',
               )
             else
-              for (final item in items) ...[
-                _ModerationCard(
-                  item: item,
-                  onAppeal: () => _appeal(context, ref, item),
+              for (var i = 0; i < items.length; i++) ...[
+                StaggeredReveal(
+                  index: i,
+                  child: _ModerationCard(
+                    item: items[i],
+                    onAppeal: () => _appeal(context, ref, items[i]),
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm),
               ],
           ],
         ),
@@ -139,11 +147,11 @@ class _ModerationCard extends StatelessWidget {
         : const <String, dynamic>{};
     final appealStatus = appeal['status']?.toString() ?? '';
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.md - 2),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,36 +252,6 @@ class _ModerationCard extends StatelessWidget {
   }
 }
 
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-    decoration: BoxDecoration(
-      color: context.colors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: context.colors.border),
-    ),
-    child: Column(
-      children: [
-        Icon(icon, color: context.colors.textSecondary, size: 32),
-        const SizedBox(height: 10),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(
-            color: context.colors.textSecondary,
-            height: 1.4,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _AppealSheet extends StatefulWidget {
   const _AppealSheet({required this.onSubmit});
   final Future<String?> Function(String body) onSubmit;
@@ -306,24 +284,28 @@ class _AppealSheetState extends State<_AppealSheet> {
     final error = await widget.onSubmit(body);
     if (!mounted) return;
     if (error != null) {
+      MotionFeedback.error();
       setState(() {
         _sending = false;
         _error = error;
       });
       return;
     }
+    MotionFeedback.success();
     Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Padding(
+    return RevealOnMount(
+      offset: const Offset(0, 0.06),
+      child: Padding(
       padding: EdgeInsets.fromLTRB(
-        16,
-        18,
-        16,
-        MediaQuery.viewInsetsOf(context).bottom + 20,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -375,6 +357,7 @@ class _AppealSheetState extends State<_AppealSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

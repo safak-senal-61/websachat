@@ -1,11 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/custom_app_bar.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../gifts/domain/gift.dart';
 
+/// Alınan hediyelerin sergilendiği koleksiyon ekranı.
 class GiftCollectionScreen extends ConsumerWidget {
   const GiftCollectionScreen({
     super.key,
@@ -40,126 +47,193 @@ class GiftCollectionScreen extends ConsumerWidget {
           item['gift_id']?.toString() ?? '':
               (item['count'] as num?)?.toInt() ?? 0,
     };
+    final unique = (data['total_unique'] as num?)?.toInt() ?? gifts.length;
+    final total = (data['total_received'] as num?)?.toInt() ?? 0;
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(name.trim().isEmpty ? 'Hediye koleksiyonu' : '$name · hediyeler'),
-        backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
+      appBar: CustomAppBar(
+        title: name.trim().isEmpty
+            ? 'Hediye koleksiyonu'
+            : '$name · hediyeler',
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(appQueryProvider(query)),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          children: [
-            _summary(
-              context,
-              unique: (data['total_unique'] as num?)?.toInt() ?? gifts.length,
-              total: (data['total_received'] as num?)?.toInt() ?? 0,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 600 ? 3 : 2;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    context.pageGutter,
+                    AppSpacing.sm,
+                    context.pageGutter,
+                    AppSpacing.xxl,
+                  ),
+                  children: [
+                    if (async.isLoading && gifts.isEmpty)
+                      const SizedBox(
+                        height: 360,
+                        child: SkeletonShimmer(
+                          child: Column(
+                            children: [
+                              SkeletonBox(
+                                height: 72,
+                                radius: AppRadii.media,
+                              ),
+                              SizedBox(height: AppSpacing.md),
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: SkeletonBox(
+                                        radius: AppRadii.media,
+                                      ),
+                                    ),
+                                    SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: SkeletonBox(
+                                        radius: AppRadii.media,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (async.hasError && gifts.isEmpty)
+                      ErrorState(
+                        title: 'Hediye koleksiyonu yüklenemedi',
+                        message: appErrorText(async.error!),
+                        onRetry: () => ref.invalidate(appQueryProvider(query)),
+                      )
+                    else if (gifts.isEmpty)
+                      const EmptyState(
+                        icon: LucideIcons.gift,
+                        title: 'Henüz hediye yok',
+                        message:
+                            'İlk hediye geldiğinde burada sergilenir. Koleksiyonun nadirlik seviyeleriyle birlikte görünür.',
+                      )
+                    else ...[
+                      RevealOnMount(child: _summary(context, unique, total)),
+                      const SizedBox(height: AppSpacing.md),
+                      for (var row = 0; row * columns < gifts.length; row++)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.sm,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (var col = 0; col < columns; col++) ...[
+                                if (col > 0)
+                                  const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: row * columns + col < gifts.length
+                                      ? StaggeredReveal(
+                                          index: row * columns + col,
+                                          child: _GiftCard(
+                                            gift:
+                                                gifts[row * columns + col],
+                                            count:
+                                                counts[gifts[row * columns + col]
+                                                        .id] ??
+                                                    1,
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 16),
-            if (async.isLoading && gifts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 64),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (async.hasError && gifts.isEmpty)
-              _empty(context, appErrorText(async.error!))
-            else if (gifts.isEmpty)
-              _empty(context, 'Henüz hediye alınmadı. İlk hediye geldiğinde burada sergilenir.')
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: gifts.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: .86,
-                ),
-                itemBuilder: (context, index) {
-                  final gift = gifts[index];
-                  return _GiftCard(
-                    gift: gift,
-                    count: counts[gift.id] ?? 1,
-                  );
-                },
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _summary(BuildContext context, {required int unique, required int total}) {
+  /// Sade özet şeridi: sayılar ve etiket, kart yığını değil.
+  Widget _summary(BuildContext context, int unique, int total) {
     final colors = context.colors;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.accentSoft, colors.surface],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: colors.accent.withValues(alpha: .16),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(LucideIcons.gift, color: colors.accent),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$unique farklı hediye',
-                  style: context.text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Toplam $total hediye alındı',
-                  style: context.text.bodySmall?.copyWith(color: colors.textSecondary),
-                ),
-              ],
+            child: _SummaryValue(
+              icon: LucideIcons.gem,
+              value: '$unique',
+              label: 'farklı hediye',
+            ),
+          ),
+          Container(width: 1, height: 34, color: colors.divider),
+          Expanded(
+            child: _SummaryValue(
+              icon: LucideIcons.packageOpen,
+              value: '$total',
+              label: 'toplam hediye',
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _empty(BuildContext context, String message) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 34),
-    decoration: BoxDecoration(
-      color: context.colors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: context.colors.border),
-    ),
-    child: Column(
+class _SummaryValue extends StatelessWidget {
+  const _SummaryValue({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(LucideIcons.gift, color: context.colors.textSecondary, size: 32),
-        const SizedBox(height: 10),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(color: context.colors.textSecondary),
+        Icon(icon, size: AppSizes.iconMedium, color: colors.accent),
+        const SizedBox(width: AppSpacing.xs),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value, style: context.text.titleLarge),
+            Text(
+              label,
+              style: context.text.labelSmall?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 class _GiftCard extends StatelessWidget {
@@ -171,72 +245,104 @@ class _GiftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final rarity = _rarity(gift);
+    final rarity = _rarity(gift, colors);
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: rarity.color.withValues(alpha: .28)),
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
       ),
       child: Column(
         children: [
-          Align(
-            alignment: Alignment.topRight,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: rarity.color.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                rarity.label,
-                style: context.text.labelSmall?.copyWith(
-                  color: rarity.color,
-                  fontWeight: FontWeight.w700,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  gift.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall,
                 ),
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: rarity.color.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: Text(
+                  rarity.label,
+                  style: context.text.labelSmall?.copyWith(
+                    color: rarity.color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          AspectRatio(
+            aspectRatio: 1.2,
+            child: Image.asset(
+              gift.asset,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Icon(
+                LucideIcons.gift,
+                color: colors.textDisabled,
+                size: 38,
               ),
             ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Image.asset(
-                gift.asset,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Icon(
-                  LucideIcons.gift,
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              Icon(LucideIcons.coins, size: 13, color: colors.accent),
+              const SizedBox(width: 3),
+              Text(
+                '${gift.cost}',
+                style: context.text.labelMedium?.copyWith(
                   color: colors.textSecondary,
-                  size: 38,
                 ),
               ),
-            ),
-          ),
-          Text(
-            gift.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '$count adet · ${gift.cost} jeton',
-            style: context.text.labelSmall?.copyWith(color: colors.textSecondary),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: colors.divider),
+                ),
+                child: Text(
+                  '×$count',
+                  style: context.text.labelSmall?.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  _Rarity _rarity(Gift gift) {
+  _Rarity _rarity(Gift gift, WebsachatColors colors) {
     final cost = gift.cost;
     if (gift.category == 'Efsane' || cost >= 4000) {
-      return const _Rarity('Efsanevi', Color(0xFFFF8DBA));
+      return _Rarity('Efsanevi', colors.vip);
     }
-    if (cost >= 1000) return const _Rarity('Epik', Color(0xFFC4A6FF));
-    if (cost >= 300) return const _Rarity('Nadir', Color(0xFF75D7FF));
-    if (cost >= 100) return const _Rarity('Özel', Color(0xFFD8FF76));
-    return const _Rarity('Yaygın', Color(0xFFB8C1D1));
+    if (cost >= 1000) return _Rarity('Epik', colors.info);
+    if (cost >= 300) return _Rarity('Nadir', colors.accent);
+    if (cost >= 100) return _Rarity('Özel', colors.warning);
+    return _Rarity('Yaygın', colors.textSecondary);
   }
 }
 

@@ -1,3 +1,4 @@
+import '../core/motion/motion_system.dart';
 import '../core/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -93,7 +94,8 @@ class FigmaList {
   FigmaNode apply(FigmaNode container) {
     final kids = container.children;
     final built = <FigmaNode>[];
-    for (final item in items) {
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
       final at = templates[item.variant.clamp(0, templates.length - 1)];
       final tpl = at < kids.length ? kids[at] : extras[at - kids.length];
       var node = tpl.instantiate(
@@ -107,7 +109,8 @@ class FigmaList {
         avatarUrl: item.avatarUrl,
       );
       if (item.dim) node = node.dimmed();
-      built.add(node);
+      // Repeated rows enter with a short staggered reveal.
+      built.add(node.revealed(i));
     }
     if (built.isEmpty && empty != null) built.add(FigmaNode.note(empty!));
     return container.withChildren([
@@ -219,6 +222,13 @@ class FigmaBuilder {
       child = Opacity(opacity: 0.4, child: child);
     }
     if (node.opacity < 1) child = Opacity(opacity: node.opacity, child: child);
+    if (node.revealIndex != null) {
+      child = StaggeredReveal(
+        index: node.revealIndex!,
+        offset: const Offset(0, 0.06),
+        child: child,
+      );
+    }
     return child;
   }
 

@@ -17,10 +17,14 @@ import '../core/auth/session_controller.dart';
 import '../core/media/media_image.dart';
 import '../core/network/api_client.dart';
 import '../core/network/http_client.dart';
+import '../core/motion/motion_system.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_theme.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/appearance_sheet.dart';
 import '../core/widgets/double_tap_like.dart';
 import '../core/widgets/inline_notice.dart';
+import '../core/widgets/profile_avatar.dart';
 import '../core/widgets/shimmer_skeleton.dart';
 import '../features/calls/data/call_engine.dart';
 import '../features/calls/data/call_invites.dart';
@@ -44,7 +48,6 @@ part 'screens_social.dart';
 part 'screens_account.dart';
 
 const _lime = Color(0xFFD8FF76);
-const _pink = Color(0xFFFF8DBA);
 const _surface = Color(0xFF211E2D);
 const _share = 'https://websachat.com';
 

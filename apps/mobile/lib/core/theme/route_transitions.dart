@@ -1,8 +1,11 @@
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
+
 /// Rota adına göre farklı sayfa geçişi seçer; her ekran aynı animasyonu
-/// kullanmaz.
+/// kullanmaz. Tüm eğriler [MotionSpec] üzerinden gelir; hareket azaltma
+/// açıksa platformun varsayılan (animasyonsuz) davranışı uygulanır.
 class PerRouteTransitions extends PageTransitionsBuilder {
   const PerRouteTransitions();
 
@@ -15,6 +18,7 @@ class PerRouteTransitions extends PageTransitionsBuilder {
     '/wallet',
     '/room-level',
     '/room-manage',
+    '/calls',
   };
   static const _zoom = {
     '/room-view',
@@ -24,6 +28,7 @@ class PerRouteTransitions extends PageTransitionsBuilder {
     '/call-video',
     '/incoming',
     '/shorts',
+    '/room',
   };
   static const _scaled = {
     '/settings',
@@ -31,9 +36,20 @@ class PerRouteTransitions extends PageTransitionsBuilder {
     '/safety',
     '/moderation-history',
     '/gift-collection',
+    '/follows',
   };
   static const _vertical = {'/chat', '/post'};
-  static const _fade = {'/notifications', '/interests', '/live'};
+  static const _fade = {
+    '/notifications',
+    '/interests',
+    '/live',
+    '/users',
+    '/register',
+    '/forgot-password',
+    '/password-code',
+    '/signup-code',
+    '/reset-password',
+  };
 
   @override
   Widget buildTransitions<T>(
@@ -45,17 +61,23 @@ class PerRouteTransitions extends PageTransitionsBuilder {
   ) {
     final name = route.settings.name ?? '';
     if (route.isFirst) return child;
+    // Respect reduced motion: keep the platform default without extra slides.
+    if (MediaQuery.of(context).disableAnimations) {
+      return FadeTransition(opacity: animation, child: child);
+    }
     if (_slideUp.contains(name)) {
+      // Sheet-like routes rise with a soft spring.
       final slide = Tween<Offset>(
         begin: const Offset(0, 0.14),
         end: Offset.zero,
-      ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation);
+      ).chain(CurveTween(curve: MotionSpec.springSoft)).animate(animation);
       return FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
         child: SlideTransition(position: slide, child: child),
       );
     }
     if (_zoom.contains(name)) {
+      // Media and call surfaces pop in from slightly below.
       return FadeScaleTransition(animation: animation, child: child);
     }
     if (_scaled.contains(name)) {
@@ -78,6 +100,7 @@ class PerRouteTransitions extends PageTransitionsBuilder {
       return FadeThroughTransition(
         animation: animation,
         secondaryAnimation: secondaryAnimation,
+        fillColor: Theme.of(context).scaffoldBackgroundColor,
         child: child,
       );
     }
@@ -85,7 +108,7 @@ class PerRouteTransitions extends PageTransitionsBuilder {
     final slide = Tween<Offset>(
       begin: const Offset(0.22, 0),
       end: Offset.zero,
-    ).chain(CurveTween(curve: Curves.easeOutQuart)).animate(animation);
+    ).chain(CurveTween(curve: MotionSpec.emphasized)).animate(animation);
     return FadeTransition(
       opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
       child: SlideTransition(position: slide, child: child),

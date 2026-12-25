@@ -2,15 +2,22 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 
 import '../../../core/app/app_api.dart';
-import '../../social/data/media_uploader.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/custom_app_bar.dart';
+import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/profile_avatar.dart';
+import '../data/media_uploader.dart';
 
+/// Kişi arama sekmesi. Arama yapılmadan liste gösterilmez.
 class UserSearchScreen extends ConsumerStatefulWidget {
   const UserSearchScreen({super.key});
 
@@ -26,11 +33,6 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
   String? _error;
   List<Map<String, dynamic>> _users = const [];
   final Set<String> _busyIds = {};
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void dispose() {
@@ -93,12 +95,16 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
         'user_id': uid,
       });
       if (!mounted) return;
-      final followed = res is Map ? res['followed'] == true : !(user['followed'] == true);
+      final followed = res is Map
+          ? res['followed'] == true
+          : !(user['followed'] == true);
+      MotionFeedback.success();
       setState(() {
         user['followed'] = followed;
       });
       ref.invalidate(appQueryProvider);
     } on Object catch (e) {
+      MotionFeedback.error();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(appErrorText(e))),
@@ -111,20 +117,18 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF14111D);
-    const surface = Color(0xFF211E2D);
-    const lime = Color(0xFFD8FF76);
     return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: bg,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Kişiler'),
-      ),
+      backgroundColor: context.colors.background,
+      appBar: const CustomAppBar(title: 'Kişiler', showBack: false),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
             child: SearchField(
               controller: _searchCtrl,
               hint: 'İsim veya @kullanıcı adı ara…',
@@ -142,121 +146,240 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
             ),
           ),
           Expanded(
-            child: _loading
-                ? const SkeletonLoader(rows: 7)
-                : _error != null
-                ? ErrorState(
-                    title: 'Kişiler yüklenemedi',
-                    message: _error,
-                    onRetry: _load,
-                  )
-                : _query.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        'Kişileri bulmak için isim veya @kullanıcı adı ara.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : _users.isEmpty
-                ? const Center(child: Text('Eşleşen kullanıcı bulunamadı.'))
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-                      itemCount: _users.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, index) {
-                        final u = _users[index];
-                        final uid = u['id']?.toString() ?? '';
-                        final name = u['name']?.toString() ?? 'Kullanıcı';
-                        final handle = u['handle']?.toString() ?? '';
-                        final bio = u['bio']?.toString() ?? '';
-                        final followed = u['followed'] == true;
-                        final online = u['online'] == true;
-                        final avatarId = u['avatar_media_id']?.toString() ?? '';
-                        final avatarUrl = avatarId.isEmpty
-                            ? null
-                            : mediaUrlOf(ref, avatarId);
-                        final busy = _busyIds.contains(uid);
-
-                        return Material(
-                          color: surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.06),
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: ListTile(
-                            onTap: () => context.push('/profile?u=$uid'),
-                            leading: ProfileAvatar(
-                              name: name,
-                              imageUrl: avatarUrl,
-                              online: online,
-                            ),
-                            title: Text(
-                              name,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              bio.isEmpty ? '@$handle' : '@$handle · $bio',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: followed
-                                ? OutlinedButton(
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: busy
-                                        ? null
-                                        : () => _toggleFollow(u),
-                                    child: const Text(
-                                      'Takipten Çık',
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  )
-                                : FilledButton(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: lime,
-                                      foregroundColor: bg,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: busy
-                                        ? null
-                                        : () => _toggleFollow(u),
-                                    child: const Text(
-                                      'Takip Et',
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.contentMaxWidth,
+                ),
+                child: AnimatedSwitcher(
+                  duration: MotionSpec.of(context, MotionSpec.standard),
+                  switchInCurve: MotionSpec.emphasized,
+                  switchOutCurve: MotionSpec.exit,
+                  child: _body(context),
+                ),
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    if (_loading) {
+      return const KeyedSubtree(
+        key: ValueKey('loading'),
+        child: SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          child: SkeletonLoader(rows: 7),
+        ),
+      );
+    }
+    if (_error != null) {
+      return KeyedSubtree(
+        key: const ValueKey('error'),
+        child: SingleChildScrollView(
+          child: ErrorState(
+            title: 'Kişiler yüklenemedi',
+            message: _error,
+            onRetry: _load,
+          ),
+        ),
+      );
+    }
+    if (_query.isEmpty) {
+      return const KeyedSubtree(
+        key: ValueKey('idle'),
+        child: SingleChildScrollView(
+          child: EmptyState(
+            icon: LucideIcons.userSearch,
+            title: 'Kişi ara',
+            message:
+                'İsim veya @kullanıcı adı yaz. Eşleşen kişiler burada görünür.',
+          ),
+        ),
+      );
+    }
+    if (_users.isEmpty) {
+      return const KeyedSubtree(
+        key: ValueKey('empty'),
+        child: SingleChildScrollView(
+          child: EmptyState(
+            icon: LucideIcons.userX,
+            title: 'Eşleşen kişi yok',
+            message: 'Yazımı kontrol et veya başka bir ad dene.',
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      key: const ValueKey('list'),
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.xxs,
+          AppSpacing.md,
+          110,
+        ),
+        itemCount: _users.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+        itemBuilder: (_, index) => StaggeredReveal(
+          index: index,
+          child: _row(context, _users[index]),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    Map<String, dynamic> u,
+  ) {
+    final uid = u['id']?.toString() ?? '';
+    final name = u['name']?.toString() ?? 'Kullanıcı';
+    final handle = u['handle']?.toString() ?? '';
+    final bio = u['bio']?.toString() ?? '';
+    final followed = u['followed'] == true;
+    final online = u['online'] == true;
+    final avatarId = u['avatar_media_id']?.toString() ?? '';
+    final avatarUrl = avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
+    final busy = _busyIds.contains(uid);
+    final c = context.colors;
+
+    return Material(
+      color: c.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: c.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/profile?u=$uid'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.sm,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              ProfileAvatar(
+                name: name,
+                imageUrl: avatarUrl,
+                size: AppSizes.avatarLarge - 8,
+                online: online,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleSmall,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      bio.isEmpty
+                          ? (handle.isEmpty ? '' : '@$handle')
+                          : '@$handle · $bio',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              _FollowButton(
+                followed: followed,
+                busy: busy,
+                onPressed: () => _toggleFollow(u),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Takip düğmesi: durum değişince etiket spring ile yerine oturur.
+class _FollowButton extends StatelessWidget {
+  const _FollowButton({
+    required this.followed,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final bool followed;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      toggled: followed,
+      label: followed ? 'Takipten çık' : 'Takip et',
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: MotionSpec.of(context, MotionSpec.standard),
+        curve: MotionSpec.emphasized,
+        height: 36,
+        constraints: const BoxConstraints(minWidth: 92),
+        decoration: BoxDecoration(
+          color: followed ? colors.surfaceElevated : colors.strong,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(
+            color: followed ? colors.border : colors.strong,
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: busy ? null : onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Center(
+                widthFactor: 1,
+                child: busy
+                    ? LoadingIndicator(
+                        size: 16,
+                        color: followed ? colors.textSecondary : colors.onStrong,
+                      )
+                    : AnimatedSwitcher(
+                        duration: MotionSpec.of(context, MotionSpec.short),
+                        switchInCurve: MotionSpec.springSoft,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(scale: animation, child: child),
+                        ),
+                        child: Text(
+                          followed ? 'Takipte' : 'Takip et',
+                          key: ValueKey(followed),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: context.text.labelMedium?.copyWith(
+                            color: followed
+                                ? colors.textPrimary
+                                : colors.onStrong,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

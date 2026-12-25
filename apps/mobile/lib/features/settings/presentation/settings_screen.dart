@@ -8,13 +8,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
+import '../../social/data/media_uploader.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../core/widgets/animated_icon_button.dart';
 import '../../../core/widgets/appearance_sheet.dart';
-import '../../social/data/media_uploader.dart';
+import '../../../core/widgets/custom_app_bar.dart';
+import '../../../core/widgets/custom_bottom_sheet.dart';
+import '../../../core/widgets/custom_dialog.dart';
+import '../../../core/widgets/profile_avatar.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
 import '../data/app_settings.dart';
-import '../../../core/media/media_image.dart';
 
+/// Ayarlar: hesap, cüzdan, hediye tercihleri, gizlilik ve yedekleme tek
+/// sayfada. Bölümler satır içi başlıklarla ayrılır; her bölüm ilk açılışta
+/// kısa bir gecikmeyle belirir.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -30,336 +41,408 @@ class SettingsScreen extends ConsumerWidget {
         ? Map<String, dynamic>.from(walletAsync.value as Map)
         : const <String, dynamic>{};
     final settings = ref.watch(appSettingsProvider);
+    final loadingProfile = meAsync.isLoading && me.isEmpty;
 
     final name = _text(me['name'], 'Profil');
     final handle = _text(me['handle'], '');
     final bio = _text(me['bio'], '');
     final avatarId = me['avatar_media_id']?.toString() ?? '';
-    final avatarUrl = avatarId.isEmpty
-        ? null
-        : mediaUrlOf(ref, avatarId);
+    final avatarUrl = avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
     final level = _int(me['level'], 1);
     final coins = _int(wallet['coins'], _int(me['coins'], 0));
     final canClaim = wallet['can_claim'] == true;
 
+    var sectionIndex = 0;
+    Widget section(Widget child) =>
+        RevealOnMount(
+          delay: Duration(milliseconds: 30 * sectionIndex++),
+          offset: const Offset(0, 0.04),
+          child: child,
+        );
+
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: const Text('Ayarlar'),
-        backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
+      appBar: CustomAppBar(
+        title: 'Ayarlar',
         actions: [
-          IconButton(
-            tooltip: 'Ayarlarda ara',
+          AnimatedIconButton(
+            icon: LucideIcons.search,
+            semanticLabel: 'Ayarlarda ara',
             onPressed: () => _openSearch(
               context,
               _searchEntries(context, ref, name: name),
             ),
-            icon: const Icon(LucideIcons.search),
           ),
-          IconButton(
-            tooltip: 'Profili düzenle',
+          AnimatedIconButton(
+            icon: LucideIcons.pencil,
+            semanticLabel: 'Profili düzenle',
             onPressed: () => context.push('/profile-edit'),
-            icon: const Icon(LucideIcons.pencil),
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            _profileCard(
-              context,
-              name: name,
-              handle: handle,
-              bio: bio,
-              level: level,
-              coins: coins,
-              avatarUrl: avatarUrl,
-            ),
-            const SizedBox(height: 12),
-            _quickActions(
-              context,
-              ref,
-              coins: coins,
-              canClaim: canClaim,
-            ),
-            const SizedBox(height: 22),
-            _sectionTitle(context, 'Cüzdan ve hediyeler'),
-            const SizedBox(height: 8),
-            _group(
-              context,
-              icon: LucideIcons.wallet,
-              title: 'Jetonlar',
-              subtitle: '${_number(coins)} jeton · bakiye ve hareketler',
-              initiallyExpanded: true,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                context.pageGutter,
+                AppSpacing.sm,
+                context.pageGutter,
+                AppSpacing.xxl,
+              ),
               children: [
-                _statsGrid(context, [
-              _StatCard(
-                icon: LucideIcons.coins,
-                label: 'Kalan jeton',
-                value: _number(coins),
-                tint: colors.accent,
-              ),
-              _StatCard(
-                icon: LucideIcons.circlePlus,
-                label: 'Bugün eklenen',
-                value: _number(_int(wallet['today_added'], 0)),
-                caption: 'Bu hafta ${_number(_int(wallet['week_added'], 0))}',
-                tint: colors.success,
-              ),
-              _StatCard(
-                icon: LucideIcons.circleMinus,
-                label: 'Bugün harcanan',
-                value: _number(_int(wallet['today_spent'], 0)),
-                caption: 'Bu hafta ${_number(_int(wallet['week_spent'], 0))}',
-                tint: colors.warning,
-              ),
-              _StatCard(
-                icon: LucideIcons.piggyBank,
-                label: 'Toplam eklenen',
-                value: _number(_int(wallet['total_added'], 0)),
-                tint: colors.success,
-              ),
-              _StatCard(
-                icon: LucideIcons.flame,
-                label: 'Toplam harcanan',
-                value: _number(_int(wallet['total_spent'], 0)),
-                tint: colors.warning,
-              ),
-              _StatCard(
-                icon: LucideIcons.sparkles,
-                label: 'Seviye',
-                value: level.toString(),
-                caption: '${_number(_int(wallet['xp'], _int(me['xp'], 0)))} XP',
-                tint: colors.info,
-              ),
-            ]),
-                const SizedBox(height: 10),
-                _sectionCard(context, [
-                  _SettingsRow(
-                    icon: LucideIcons.wallet,
-                    title: 'Cüzdan',
-                    subtitle: 'Bakiye ve jeton hareketleri',
-                    onTap: () => context.push('/wallet'),
+                section(
+                  loadingProfile
+                      ? const SkeletonShimmer(
+                          child: SkeletonBox(
+                            height: 116,
+                            radius: AppRadii.media,
+                          ),
+                        )
+                      : _profileCard(
+                          context,
+                          name: name,
+                          handle: handle,
+                          bio: bio,
+                          level: level,
+                          coins: coins,
+                          avatarUrl: avatarUrl,
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                section(
+                  _quickActions(
+                    context,
+                    ref,
+                    coins: coins,
+                    canClaim: canClaim,
                   ),
-                ]),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _group(
-              context,
-              icon: LucideIcons.gift,
-              title: 'Hediyeler ve süreler',
-              subtitle: 'Gönderilen, alınan hediyeler ve kullanım süresi',
-              children: [
-                _statsGrid(context, [
-              _StatCard(
-                icon: LucideIcons.gift,
-                label: 'Gönderilen hediye',
-                value: _number(_int(wallet['gift_sent_count'], 0)),
-                tint: colors.accent,
-              ),
-              _StatCard(
-                icon: LucideIcons.banknote,
-                label: 'Hediye harcaması',
-                value: _number(_int(wallet['gift_spent'], 0)),
-                tint: colors.warning,
-              ),
-              _StatCard(
-                icon: LucideIcons.packageOpen,
-                label: 'Alınan hediye',
-                value: _number(_int(wallet['gift_received_count'], 0)),
-                tint: colors.success,
-              ),
-              _StatCard(
-                icon: LucideIcons.crown,
-                label: 'Hediye geliri',
-                value: _number(_int(wallet['gift_received'], 0)),
-                tint: colors.success,
-              ),
-              _StatCard(
-                icon: LucideIcons.radio,
-                label: 'Oda süresi',
-                value: _duration(_int(wallet['room_minutes'], 0)),
-                caption: 'Bugün ${_duration(_int(wallet['today_room_minutes'], 0))}',
-                tint: colors.info,
-              ),
-              _StatCard(
-                icon: LucideIcons.video,
-                label: 'Arama süresi',
-                value: _duration(_int(wallet['call_minutes'], 0)),
-                caption: 'Bugün ${_duration(_int(wallet['today_call_minutes'], 0))}',
-                tint: colors.info,
-              ),
-            ]),
-                const SizedBox(height: 10),
-                _sectionCard(context, [
-                  _SettingsRow(
-                    icon: LucideIcons.packageOpen,
-                    title: 'Hediye koleksiyonum',
-                    subtitle: 'Aldığın hediyeler, adetler ve nadirlik',
-                    onTap: () => context.push(
-                      '/gift-collection?name=${Uri.encodeComponent(name)}',
+                ),
+                const SizedBox(height: AppSpacing.xl),
+
+                section(const _SectionTitle('Cüzdan ve hediyeler')),
+                const SizedBox(height: AppSpacing.xs),
+                section(
+                  _group(
+                    context,
+                    icon: LucideIcons.wallet,
+                    title: 'Jetonlar',
+                    subtitle: '${_number(coins)} jeton · bakiye ve hareketler',
+                    initiallyExpanded: true,
+                    children: [
+                      _stats(context, [
+                        _StatData(
+                          icon: LucideIcons.coins,
+                          label: 'Kalan jeton',
+                          value: _number(coins),
+                          tint: colors.accent,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.circlePlus,
+                          label: 'Bugün eklenen',
+                          value: _number(_int(wallet['today_added'], 0)),
+                          caption:
+                              'Bu hafta ${_number(_int(wallet['week_added'], 0))}',
+                          tint: colors.success,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.circleMinus,
+                          label: 'Bugün harcanan',
+                          value: _number(_int(wallet['today_spent'], 0)),
+                          caption:
+                              'Bu hafta ${_number(_int(wallet['week_spent'], 0))}',
+                          tint: colors.warning,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.piggyBank,
+                          label: 'Toplam eklenen',
+                          value: _number(_int(wallet['total_added'], 0)),
+                          tint: colors.success,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.flame,
+                          label: 'Toplam harcanan',
+                          value: _number(_int(wallet['total_spent'], 0)),
+                          tint: colors.warning,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.sparkles,
+                          label: 'Seviye',
+                          value: level.toString(),
+                          caption:
+                              '${_number(_int(wallet['xp'], _int(me['xp'], 0)))} XP',
+                          tint: colors.info,
+                        ),
+                      ]),
+                      _divider(context),
+                      _SettingsRow(
+                        icon: LucideIcons.wallet,
+                        title: 'Cüzdan',
+                        subtitle: 'Bakiye ve jeton hareketleri',
+                        onTap: () => context.push('/wallet'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                section(
+                  _group(
+                    context,
+                    icon: LucideIcons.gift,
+                    title: 'Hediyeler ve süreler',
+                    subtitle: 'Gönderilen, alınan hediyeler ve kullanım süresi',
+                    children: [
+                      _stats(context, [
+                        _StatData(
+                          icon: LucideIcons.gift,
+                          label: 'Gönderilen hediye',
+                          value: _number(_int(wallet['gift_sent_count'], 0)),
+                          tint: colors.accent,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.banknote,
+                          label: 'Hediye harcaması',
+                          value: _number(_int(wallet['gift_spent'], 0)),
+                          tint: colors.warning,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.packageOpen,
+                          label: 'Alınan hediye',
+                          value: _number(_int(wallet['gift_received_count'], 0)),
+                          tint: colors.success,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.crown,
+                          label: 'Hediye geliri',
+                          value: _number(_int(wallet['gift_received'], 0)),
+                          tint: colors.success,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.radio,
+                          label: 'Oda süresi',
+                          value: _duration(_int(wallet['room_minutes'], 0)),
+                          caption:
+                              'Bugün ${_duration(_int(wallet['today_room_minutes'], 0))}',
+                          tint: colors.info,
+                        ),
+                        _StatData(
+                          icon: LucideIcons.video,
+                          label: 'Arama süresi',
+                          value: _duration(_int(wallet['call_minutes'], 0)),
+                          caption:
+                              'Bugün ${_duration(_int(wallet['today_call_minutes'], 0))}',
+                          tint: colors.info,
+                        ),
+                      ]),
+                      _divider(context),
+                      _SettingsRow(
+                        icon: LucideIcons.packageOpen,
+                        title: 'Hediye koleksiyonum',
+                        subtitle: 'Aldığın hediyeler, adetler ve nadirlik',
+                        onTap: () => context.push(
+                          '/gift-collection?name=${Uri.encodeComponent(name)}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.xl),
+                section(const _SectionTitle('Hesap')),
+                const SizedBox(height: AppSpacing.xs),
+                section(
+                  _card(
+                    context,
+                    [
+                      _SettingsRow(
+                        icon: LucideIcons.user,
+                        title: 'Profil bilgileri',
+                        subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
+                        onTap: () => context.push('/profile-edit'),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.bell,
+                        title: 'Bildirimler',
+                        subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
+                        onTap: () => context.push('/notifications'),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.ban,
+                        title: 'Engellenen hesaplar',
+                        subtitle: 'Engeli kaldır veya listeyi kontrol et',
+                        onTap: () => _showBlocks(context, ref),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.xl),
+                section(const _SectionTitle('Hediye ve görünüm')),
+                const SizedBox(height: AppSpacing.xs),
+                section(
+                  _card(
+                    context,
+                    [
+                      _SettingsSwitch(
+                        icon: LucideIcons.sparkles,
+                        title: 'Hediye animasyonları',
+                        subtitle:
+                            'Gönderimden sonra yükselen hediye ve patlama efekti',
+                        value: settings.giftAnimations,
+                        onChanged: (value) => ref
+                            .read(appSettingsProvider.notifier)
+                            .setGiftAnimations(value),
+                      ),
+                      _SettingsSwitch(
+                        icon: LucideIcons.listChecks,
+                        title: 'Göndermeden önce onay',
+                        subtitle: 'Jeton harcamadan önce özet gösterilir',
+                        value: settings.giftConfirm,
+                        onChanged: (value) => ref
+                            .read(appSettingsProvider.notifier)
+                            .setGiftConfirm(value),
+                      ),
+                      _SettingsSwitch(
+                        icon: LucideIcons.badgeCheck,
+                        title: 'Gezinme rozeti',
+                        subtitle: 'Okunmamış mesaj sayısını alt menüde göster',
+                        value: settings.navigationBadge,
+                        onChanged: (value) => ref
+                            .read(appSettingsProvider.notifier)
+                            .setNavigationBadge(value),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.palette,
+                        title: 'Görünüm',
+                        subtitle: 'Sistem, açık veya koyu tema',
+                        onTap: () => showAppearanceSheet(context),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.xl),
+                section(const _SectionTitle('Ayarlar ve yedekleme')),
+                const SizedBox(height: AppSpacing.xs),
+                section(
+                  _card(
+                    context,
+                    [
+                      _SettingsRow(
+                        icon: LucideIcons.scanSearch,
+                        title: 'Ayarlarda ara',
+                        subtitle: 'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
+                        onTap: () => _openSearch(
+                          context,
+                          _searchEntries(context, ref, name: name),
+                        ),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.fileUp,
+                        title: 'Tercihleri dışa aktar',
+                        subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
+                        onTap: () => _exportPreferences(context, ref),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.archiveRestore,
+                        title: 'Yedekten geri yükle',
+                        subtitle: 'Panodaki Websachat ayar yedeğini uygula',
+                        onTap: () => _importPreferences(context, ref),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.xl),
+                section(const _SectionTitle('Gizlilik ve destek')),
+                const SizedBox(height: AppSpacing.xs),
+                section(
+                  _card(
+                    context,
+                    [
+                      _SettingsRow(
+                        icon: LucideIcons.shieldCheck,
+                        title: 'Gizlilik ve güvenlik',
+                        subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
+                        onTap: () => context.push('/safety'),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.history,
+                        title: 'Moderasyon geçmişi',
+                        subtitle: 'Engellenen mesajlar, inceleme durumu ve itiraz',
+                        onTap: () => context.push('/moderation-history'),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.gavel,
+                        title: 'Topluluk kuralları',
+                        subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
+                        onTap: () => _showRules(context),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.circleHelp,
+                        title: 'Yardım merkezi',
+                        subtitle: 'Sorun giderme ve destek yolları',
+                        onTap: () => _showHelp(context),
+                      ),
+                      _SettingsRow(
+                        icon: LucideIcons.languages,
+                        title: 'Dil',
+                        subtitle: 'Türkçe',
+                        trailing: Text(
+                          'Türkçe',
+                          style: context.text.labelMedium,
+                        ),
+                        onTap: () => _notice(
+                          context,
+                          'Şu anda yalnızca Türkçe destekleniyor.',
+                        ),
+                      ),
+                      const _SettingsRow(
+                        icon: LucideIcons.info,
+                        title: 'Sürüm',
+                        subtitle: 'Websachat mobil',
+                        trailingText: '0.1.0+1',
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.xl),
+                section(
+                  _card(
+                    context,
+                    [
+                      _SettingsRow(
+                        icon: LucideIcons.logOut,
+                        title: 'Oturumu kapat',
+                        subtitle: 'Bu cihazdaki oturum sonlandırılır',
+                        tone: colors.error,
+                        onTap: () => _signOut(context, ref),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Center(
+                  child: Text(
+                    'Websachat · güvenli sohbet ve topluluk',
+                    style: context.text.labelSmall?.copyWith(
+                      color: colors.textDisabled,
                     ),
                   ),
-                ]),
+                ),
               ],
             ),
-            const SizedBox(height: 22),
-            _sectionTitle(context, 'Hesap'),
-            const SizedBox(height: 8),
-            _sectionCard(context, [
-              _SettingsRow(
-                icon: LucideIcons.user,
-                title: 'Profil bilgileri',
-                subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
-                onTap: () => context.push('/profile-edit'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.bell,
-                title: 'Bildirimler',
-                subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
-                onTap: () => context.push('/notifications'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.ban,
-                title: 'Engellenen hesaplar',
-                subtitle: 'Engeli kaldır veya listeyi kontrol et',
-                onTap: () => _showBlocks(context, ref),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            _sectionTitle(context, 'Hediye ve görünüm'),
-            const SizedBox(height: 8),
-            _sectionCard(context, [
-              SwitchListTile(
-                value: settings.giftAnimations,
-                onChanged: (value) =>
-                    ref.read(appSettingsProvider.notifier).setGiftAnimations(value),
-                secondary: _IconTile(LucideIcons.sparkles),
-                title: const Text('Hediye animasyonları'),
-                subtitle: const Text('Gönderimden sonra yükselen hediye ve patlama efekti'),
-              ),
-              SwitchListTile(
-                value: settings.giftConfirm,
-                onChanged: (value) =>
-                    ref.read(appSettingsProvider.notifier).setGiftConfirm(value),
-                secondary: _IconTile(LucideIcons.listChecks),
-                title: const Text('Göndermeden önce onay'),
-                subtitle: const Text('Jeton harcamadan önce özet gösterilir'),
-              ),
-              SwitchListTile(
-                value: settings.navigationBadge,
-                onChanged: (value) =>
-                    ref.read(appSettingsProvider.notifier).setNavigationBadge(value),
-                secondary: _IconTile(LucideIcons.badgeCheck),
-                title: const Text('Gezinme rozeti'),
-                subtitle: const Text('Okunmamış mesaj sayısını alt menüde göster'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.palette,
-                title: 'Görünüm',
-                subtitle: 'Sistem, açık veya koyu tema',
-                onTap: () => showAppearanceSheet(context),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            _sectionTitle(context, 'Ayarlar ve yedekleme'),
-            const SizedBox(height: 8),
-            _sectionCard(context, [
-              _SettingsRow(
-                icon: LucideIcons.scanSearch,
-                title: 'Ayarlarda ara',
-                subtitle: 'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
-                onTap: () => _openSearch(
-                  context,
-                  _searchEntries(context, ref, name: name),
-                ),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.fileUp,
-                title: 'Tercihleri dışa aktar',
-                subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
-                onTap: () => _exportPreferences(context, ref),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.archiveRestore,
-                title: 'Yedekten geri yükle',
-                subtitle: 'Panodaki Websachat ayar yedeğini uygula',
-                onTap: () => _importPreferences(context, ref),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            _sectionTitle(context, 'Gizlilik ve destek'),
-            const SizedBox(height: 8),
-            _sectionCard(context, [
-              _SettingsRow(
-                icon: LucideIcons.shieldCheck,
-                title: 'Gizlilik ve güvenlik',
-                subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
-                onTap: () => context.push('/safety'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.history,
-                title: 'Moderasyon geçmişi',
-                subtitle: 'Engellenen mesajlar, inceleme durumu ve itiraz',
-                onTap: () => context.push('/moderation-history'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.gavel,
-                title: 'Topluluk kuralları',
-                subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
-                onTap: () => _showRules(context),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.circleHelp,
-                title: 'Yardım merkezi',
-                subtitle: 'Sorun giderme ve destek yolları',
-                onTap: () => _showHelp(context),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.languages,
-                title: 'Dil',
-                subtitle: 'Türkçe',
-                trailing: Text('Türkçe', style: context.text.labelMedium),
-                onTap: () => _notice(context, 'Şu anda yalnızca Türkçe destekleniyor.'),
-              ),
-              _SettingsRow(
-                icon: LucideIcons.info,
-                title: 'Sürüm',
-                subtitle: 'Websachat mobil',
-                trailing: Text('0.1.0+1', style: context.text.labelMedium),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            Material(
-              color: colors.card,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                onTap: () => _signOut(context, ref),
-                leading: Icon(LucideIcons.logOut, color: colors.error),
-                title: Text(
-                  'Oturumu kapat',
-                  style: context.text.titleSmall?.copyWith(color: colors.error),
-                ),
-                subtitle: const Text('Bu cihazdaki oturum sonlandırılır'),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                'Websachat · güvenli sohbet ve topluluk',
-                style: context.text.labelSmall,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  // ---- builders ----------------------------------------------------------
 
   Widget _profileCard(
     BuildContext context, {
@@ -371,97 +454,97 @@ class SettingsScreen extends ConsumerWidget {
     required String? avatarUrl,
   }) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.border),
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: colors.divider),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 34,
-            backgroundColor: colors.accentSoft,
-            backgroundImage: avatarUrl == null ? null : mediaImageProvider(avatarUrl),
-            child: avatarUrl == null
-                ? Text(
-                    name.isEmpty ? '?' : name[0].toUpperCase(),
-                    style: context.text.headlineSmall?.copyWith(
-                      color: colors.accent,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProfileAvatar(
+              name: name,
+              imageUrl: avatarUrl,
+              size: AppSizes.avatarLarge,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleLarge,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accentSoft,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: Text(
+                          'Seviye $level',
+                          style: context.text.labelSmall?.copyWith(
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (handle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '@$handle',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall,
                     ),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.titleLarge,
-                      ),
+                  ],
+                  if (bio.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      bio,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall,
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.accentSoft,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        'Seviye $level',
-                        style: context.text.labelSmall?.copyWith(
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Icon(LucideIcons.coins, size: 16, color: colors.accent),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${_number(coins)} jeton',
+                        style: context.text.labelLarge?.copyWith(
                           color: colors.accent,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                if (handle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text('@$handle', style: context.text.bodySmall),
-                ],
-                if (bio.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    bio,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall,
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => context.push('/wallet'),
+                        child: const Text('Cüzdan'),
+                      ),
+                    ],
                   ),
                 ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(LucideIcons.coins, size: 16, color: colors.accent),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${_number(coins)} jeton',
-                      style: context.text.labelLarge?.copyWith(
-                        color: colors.accent,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => context.push('/wallet'),
-                      child: const Text('Cüzdan'),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -475,18 +558,16 @@ class SettingsScreen extends ConsumerWidget {
     return Row(
       children: [
         Expanded(
-          child: _quickAction(
-            context,
-            icon: LucideIcons.coins,
+          child: _QuickAction(
+            icon: LucideIcons.wallet,
             label: 'Cüzdan',
             value: '${_number(coins)} jeton',
             onTap: () => context.push('/wallet'),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: _quickAction(
-            context,
+          child: _QuickAction(
             icon: LucideIcons.gift,
             label: 'Günlük jeton',
             value: canClaim ? '+50 jeton al' : 'Bugün alındı',
@@ -499,63 +580,23 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _quickAction(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    required VoidCallback onTap,
-  }) {
+  Widget _divider(BuildContext context) =>
+      Divider(height: 1, indent: 66, color: context.colors.divider);
+
+  Widget _card(BuildContext context, List<Widget> children) {
     final colors = context.colors;
     return Material(
       color: colors.card,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: colors.accent, size: 22),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: context.text.labelMedium),
-                    Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.titleSmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: colors.divider),
       ),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title) {
-    return Text(title, style: context.text.titleMedium);
-  }
-
-  Widget _sectionCard(BuildContext context, List<Widget> children) {
-    final colors = context.colors;
-    return Material(
-      color: colors.card,
-      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
             children[i],
-            if (i < children.length - 1)
-              Divider(height: 1, indent: 66, color: colors.divider),
+            if (i < children.length - 1) _divider(context),
           ],
         ],
       ),
@@ -573,25 +614,28 @@ class SettingsScreen extends ConsumerWidget {
     final colors = context.colors;
     return Material(
       color: colors.card,
-      borderRadius: BorderRadius.circular(18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: colors.divider),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           initiallyExpanded: initiallyExpanded,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xxs,
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            0,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
           shape: const Border(),
           collapsedShape: const Border(),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colors.accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: colors.accent, size: 22),
-          ),
+          leading: _IconTile(icon),
           title: Text(title, style: context.text.titleSmall),
           subtitle: Text(subtitle, style: context.text.labelMedium),
           children: children,
@@ -600,17 +644,31 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _statsGrid(BuildContext context, List<Widget> cards) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 9,
-      crossAxisSpacing: 9,
-      childAspectRatio: 1.72,
-      children: cards,
-    );
+  /// Compact stat grid. Uses rows instead of a fixed-height grid so larger
+  /// text sizes never overflow.
+  Widget _stats(BuildContext context, List<_StatData> data) {
+    final rows = <Widget>[];
+    for (var i = 0; i < data.length; i += 2) {
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _StatCard(data: data[i])),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: i + 1 < data.length
+                  ? _StatCard(data: data[i + 1])
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      );
+      if (i + 2 < data.length) rows.add(const SizedBox(height: AppSpacing.xs));
+    }
+    return Column(children: rows);
   }
+
+  // ---- actions -----------------------------------------------------------
 
   List<_SettingsSearchEntry> _searchEntries(
     BuildContext context,
@@ -688,7 +746,7 @@ class SettingsScreen extends ConsumerWidget {
     _SettingsSearchEntry(
       icon: LucideIcons.archiveRestore,
       title: 'Yedekten geri yükle',
-      subtitle: 'Panodaki ayar yedeğini uygula',
+      subtitle: 'Panodaki Websachat ayar yedeğini uygula',
       onTap: () => _importPreferences(context, ref),
     ),
   ];
@@ -765,27 +823,14 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Yedekten geri yükle'),
-        content: const Text(
-          'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Yedekten geri yükle',
+      message: 'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
           'Mevcut tercihler değişecek.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Geri yükle'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Geri yükle',
     );
-    if (confirm != true || !context.mounted) return;
+    if (!confirm || !context.mounted) return;
     final settings = backup['settings'];
     if (settings is Map) {
       final notifier = ref.read(appSettingsProvider.notifier);
@@ -825,15 +870,16 @@ class SettingsScreen extends ConsumerWidget {
   }) {
     return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
+      builder: (dialogContext) => CustomDialog(
+        title: title,
+        message: body,
+        actions: (ctx) => [
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: () => Navigator.pop(ctx),
             style: error
                 ? FilledButton.styleFrom(
-                    backgroundColor: dialogContext.colors.error,
+                    backgroundColor: ctx.colors.error,
+                    foregroundColor: ctx.colors.onAccent,
                   )
                 : null,
             child: const Text('Tamam'),
@@ -856,10 +902,12 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _claimDaily(BuildContext context, WidgetRef ref) async {
     try {
       await ref.read(appApiProvider).call('coin_daily');
+      MotionFeedback.success();
       ref.invalidate(appQueryProvider(AppQuery('wallet')));
       ref.invalidate(appQueryProvider(AppQuery('me')));
       if (context.mounted) _notice(context, '50 jeton hesabına eklendi.');
     } on Object catch (error) {
+      MotionFeedback.error();
       if (context.mounted) _notice(context, appErrorText(error));
     }
   }
@@ -873,128 +921,116 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (sheetContext) => SafeArea(
-        child: blocks.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('Engellediğin kimse yok.'),
-              )
-            : ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                children: [
-                  const ListTile(title: Text('Engellenen hesaplar')),
-                  for (final item in blocks.whereType<Map>())
-                    ListTile(
-                      leading: const Icon(LucideIcons.ban),
-                      title: Text(_text(item['name'], 'Kullanıcı')),
-                      subtitle: Text(
-                        _text(item['handle'], '').isEmpty
-                            ? 'Engelli'
-                            : '@${_text(item['handle'], '')}',
-                      ),
-                      trailing: TextButton(
-                        onPressed: () async {
-                          Navigator.pop(sheetContext);
-                          try {
-                            await ref.read(appApiProvider).call('block_toggle', {
-                              'user_id': item['id'],
-                            });
-                            if (context.mounted) {
-                              _notice(context, 'Engel kaldırıldı.');
-                            }
-                          } on Object catch (error) {
-                            if (context.mounted) {
-                              _notice(context, appErrorText(error));
-                            }
-                          }
-                        },
-                        child: const Text('Kaldır'),
-                      ),
-                    ),
-                ],
+    await showCustomBottomSheet<void>(
+      context,
+      title: 'Engellenen hesaplar',
+      builder: (sheetContext) => blocks.isEmpty
+          ? const EmptyState(
+              icon: LucideIcons.ban,
+              title: 'Engellenen hesap yok',
+              message: 'Birini engellediğinde burada listelenir.',
+            )
+          : ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.lg,
               ),
-      ),
+              itemCount: blocks.whereType<Map>().length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+              itemBuilder: (_, index) {
+                final item = blocks.whereType<Map>().elementAt(index);
+                final name = _text(item['name'], 'Kullanıcı');
+                final handle = _text(item['handle'], '');
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: ProfileAvatar(name: name),
+                  title: Text(name, style: context.text.titleSmall),
+                  subtitle: Text(handle.isEmpty ? 'Engelli' : '@$handle'),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      try {
+                        await ref.read(appApiProvider).call('block_toggle', {
+                          'user_id': item['id'],
+                        });
+                        if (context.mounted) {
+                          _notice(context, 'Engel kaldırıldı.');
+                        }
+                      } on Object catch (error) {
+                        if (context.mounted) {
+                          _notice(context, appErrorText(error));
+                        }
+                      }
+                    },
+                    child: const Text('Kaldır'),
+                  ),
+                );
+              },
+            ),
     );
   }
 
-  Future<void> _showRules(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Topluluk kuralları'),
-        content: const Text(
-          'Herkese saygılı ol. Taciz, nefret söylemi, spam ve yasa dışı içerik '
-          'yasaktır. Başkalarını rahatsız eden hesapları engelleyebilir ve '
-          'bildirebilirsin.',
+  Future<void> _showRules(BuildContext context) =>
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => CustomDialog(
+          title: 'Topluluk kuralları',
+          message:
+              'Herkese saygılı ol. Taciz, nefret söylemi, spam ve yasa dışı içerik '
+              'yasaktır. Başkalarını rahatsız eden hesapları engelleyebilir ve '
+              'bildirebilirsin.',
+          actions: (ctx) => [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tamam'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tamam'),
-          ),
-        ],
-      ),
-    );
-  }
+      );
 
-  Future<void> _showHelp(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Yardım merkezi'),
-        content: const Text(
+  Future<void> _showHelp(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => CustomDialog(
+      title: 'Yardım merkezi',
+      message:
           'Sorun bildirimi, güvenlik ve hesap araçları için gizlilik ve '
           'güvenlik sayfasını kullanabilirsin. Bağlantı sorunlarında önce '
           'internetini ve oturumunu kontrol et.',
+      actions: (ctx) => [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Kapat'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Kapat'),
-          ),
-          FilledButton.tonal(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              context.push('/safety');
-            },
-            child: const Text('Güvenlik sayfası'),
-          ),
-        ],
-      ),
-    );
-  }
+        FilledButton.tonal(
+          onPressed: () {
+            Navigator.pop(ctx);
+            context.push('/safety');
+          },
+          child: const Text('Güvenlik sayfası'),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Oturumu kapat'),
-        content: const Text('Bu cihazdaki oturum sonlandırılsın mı?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Kapat'),
-          ),
-        ],
-      ),
+    final confirm = await showConfirmDialog(
+      context,
+      title: 'Oturumu kapat',
+      message: 'Bu cihazdaki oturum sonlandırılsın mı?',
+      confirmLabel: 'Kapat',
+      destructive: true,
     );
-    if (confirm != true || !context.mounted) return;
+    if (!confirm || !context.mounted) return;
     await ref.read(sessionControllerProvider.notifier).signOut();
     if (context.mounted) context.go('/login');
   }
 
   void _notice(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   static String _text(Object? value, String fallback) {
@@ -1026,6 +1062,256 @@ class SettingsScreen extends ConsumerWidget {
       return rest == 0 ? '$hours sa' : '$hours sa $rest dk';
     }
     return '$safe dk';
+  }
+}
+
+// ---- small pieces ---------------------------------------------------------
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: AppSpacing.xxs),
+    child: Text(
+      title.toUpperCase(),
+      style: context.text.labelSmall?.copyWith(
+        color: context.colors.textSecondary,
+        letterSpacing: 1.0,
+      ),
+    ),
+  );
+}
+
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon, {this.tone});
+
+  final IconData icon;
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tints = [colors.accent, colors.info, colors.success, colors.warning];
+    final tint = tone ?? tints[icon.codePoint % tints.length];
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(AppRadii.control - 2),
+      ),
+      child: Icon(icon, size: AppSizes.iconMedium - 1, color: tint),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.trailingText,
+    this.tone,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final String? trailingText;
+  final Color? tone;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
+      leading: _IconTile(icon, tone: tone),
+      title: Text(
+        title,
+        style: context.text.titleSmall?.copyWith(color: tone),
+      ),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing:
+          trailing ??
+          (trailingText != null
+              ? Text(trailingText!, style: context.text.labelMedium)
+              : onTap == null
+              ? null
+              : Icon(
+                  LucideIcons.chevronRight,
+                  size: 18,
+                  color: colors.textSecondary,
+                )),
+    );
+  }
+}
+
+class _SettingsSwitch extends StatelessWidget {
+  const _SettingsSwitch({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      value: value,
+      onChanged: onChanged,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
+      secondary: _IconTile(icon),
+      title: Text(title, style: context.text.titleSmall),
+      subtitle: Text(subtitle),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: colors.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.accent, size: AppSizes.iconMedium),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: context.text.labelMedium),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatData {
+  const _StatData({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.tint,
+    this.caption,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color tint;
+  final String? caption;
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.data});
+
+  final _StatData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        border: Border.all(color: colors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(data.icon, size: AppSizes.iconSmall, color: data.tint),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  data.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            data.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.titleLarge?.copyWith(color: data.tint),
+          ),
+          if (data.caption != null)
+            Text(
+              data.caption!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelSmall?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1069,7 +1355,7 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
   Widget? buildLeading(BuildContext context) => IconButton(
     tooltip: 'Geri',
     onPressed: () => close(context, null),
-    icon: const BackButtonIcon(),
+    icon: const Icon(LucideIcons.arrowLeft),
   );
 
   @override
@@ -1087,22 +1373,20 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
             entry.subtitle.toLowerCase().contains(normalized))
           entry,
     ];
+    final colors =
+        context.colors;
     if (found.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'Aramanla eşleşen ayar bulunamadı.',
-            textAlign: TextAlign.center,
-            style: searchTheme.textTheme.bodyMedium,
-          ),
-        ),
+      return EmptyState(
+        icon: LucideIcons.searchX,
+        title: 'Ayar bulunamadı',
+        message: 'Aramanla eşleşen bir ayar yok. Başka bir kelime dene.',
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       itemCount: found.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 56),
+      separatorBuilder: (_, _) =>
+          Divider(height: 1, indent: 56, color: colors.divider),
       itemBuilder: (_, index) {
         final entry = found[index];
         return ListTile(
@@ -1113,133 +1397,6 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
           onTap: () => close(context, entry),
         );
       },
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: _IconTile(icon),
-      title: Text(title, style: context.text.titleSmall),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing:
-          trailing ??
-          Icon(
-            LucideIcons.chevronRight,
-            size: 18,
-            color: context.colors.textSecondary,
-          ),
-    );
-  }
-}
-
-/// Ayar satırlarının solundaki renkli, yuvarlatılmış ikon kutusu.
-class _IconTile extends StatelessWidget {
-  const _IconTile(this.icon);
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tints = [colors.accent, colors.info, colors.success, colors.warning];
-    final tint = tints[icon.codePoint % tints.length];
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tint.withValues(alpha: 0.26),
-            tint.withValues(alpha: 0.10),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tint.withValues(alpha: 0.22)),
-      ),
-      child: Icon(icon, size: 19, color: tint),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.tint,
-    this.caption,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color tint;
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: tint),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.labelSmall,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.titleLarge?.copyWith(color: tint),
-          ),
-          if (caption != null)
-            Text(
-              caption!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.labelSmall,
-            ),
-        ],
-      ),
     );
   }
 }

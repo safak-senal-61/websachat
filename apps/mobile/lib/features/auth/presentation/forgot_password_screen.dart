@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/auth/session_controller.dart';
+import '../../../core/motion/motion_system.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -44,10 +45,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref
           .read(sessionControllerProvider.notifier)
           .sendPasswordReset(email);
+      MotionFeedback.success();
       if (mounted) setState(() => _sent = true);
     } on AuthFailure catch (error) {
+      MotionFeedback.error();
       if (mounted) setState(() => _error = error.message);
     } on Object {
+      MotionFeedback.error();
       if (mounted) {
         setState(() => _error = 'Sıfırlama e-postası gönderilemedi.');
       }
@@ -165,7 +169,9 @@ class _SentState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
+    return RevealOnMount(
+      offset: const Offset(0, 0.06),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
@@ -207,6 +213,7 @@ class _SentState extends StatelessWidget {
           style: context.text.labelSmall?.copyWith(color: colors.textDisabled),
         ),
       ],
+      ),
     );
   }
 }

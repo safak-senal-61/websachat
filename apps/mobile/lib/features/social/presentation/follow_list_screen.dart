@@ -1,13 +1,17 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app/app_api.dart';
-import '../../../core/media/media_image.dart';
-import '../data/media_uploader.dart';
-import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/motion/motion_system.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/custom_app_bar.dart';
+import '../../../core/widgets/profile_avatar.dart';
+import '../../../core/widgets/shimmer_skeleton.dart';
+import '../../../core/widgets/state_views.dart';
+import '../data/media_uploader.dart';
 
 /// Followers / following list of a profile.
 class FollowListScreen extends ConsumerStatefulWidget {
@@ -27,10 +31,6 @@ class FollowListScreen extends ConsumerStatefulWidget {
 }
 
 class _FollowListScreenState extends ConsumerState<FollowListScreen> {
-  static const _bg = Color(0xFF14111D);
-  static const _surface = Color(0xFF211E2D);
-  static const _lime = Color(0xFFD8FF76);
-
   List<Map<String, dynamic>>? _rows;
   String? _error;
 
@@ -68,9 +68,16 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
       await ref.read(appApiProvider).call('follow_toggle', {
         'user_id': row['id'],
       });
+      MotionFeedback.success();
     } on Object {
+      MotionFeedback.error();
       if (mounted) setState(() => row['followed'] = before);
     }
+  }
+
+  Future<void> _retry() async {
+    setState(() => _error = null);
+    await _load();
   }
 
   @override
@@ -78,73 +85,106 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
     final title = _followers ? 'Takipçiler' : 'Takip edilenler';
     final rows = _rows;
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: context.colors.background,
       appBar: CustomAppBar(
         title: title,
         subtitle: widget.name.isEmpty ? null : widget.name,
       ),
-      body: rows == null
-          ? Center(
-              child: _error == null
-                  ? const ShimmerSkeleton(rows: 7)
-                  : Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(_error!, textAlign: TextAlign.center),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+          child: AnimatedSwitcher(
+            duration: MotionSpec.of(context, MotionSpec.standard),
+            switchInCurve: MotionSpec.emphasized,
+            switchOutCurve: MotionSpec.exit,
+            child: rows == null
+                ? (_error == null
+                      ? const KeyedSubtree(
+                          key: ValueKey('loading'),
+                          child: SingleChildScrollView(
+                            physics: NeverScrollableScrollPhysics(),
+                            child: ShimmerSkeleton(rows: 7),
+                          ),
+                        )
+                      : KeyedSubtree(
+                          key: const ValueKey('error'),
+                          child: SingleChildScrollView(
+                            child: ErrorState(
+                              title: 'Liste yüklenemedi',
+                              message: _error,
+                              onRetry: _retry,
+                            ),
+                          ),
+                        ))
+                : rows.isEmpty
+                ? KeyedSubtree(
+                    key: const ValueKey('empty'),
+                    child: SingleChildScrollView(
+                      child: EmptyState(
+                        icon: LucideIcons.users,
+                        title: _followers
+                            ? 'Henüz takipçi yok'
+                            : 'Henüz kimse takip edilmiyor',
+                        message: _followers
+                            ? 'Biri seni takip ettiğinde burada görünür.'
+                            : 'Takip ettiğin kişiler burada listelenir.',
+                      ),
                     ),
-            )
-          : rows.isEmpty
-          ? Center(
-              child: Text(
-                _followers
-                    ? 'Henüz takipçi yok.'
-                    : 'Henüz kimse takip edilmiyor.',
-                style: const TextStyle(color: Colors.white54),
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                itemCount: rows.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, i) => _row(rows[i])
-                    .animate()
-                    .fadeIn(delay: (30 * i.clamp(0, 12)).ms, duration: 260.ms)
-                    .slideY(begin: .08, end: 0, curve: Curves.easeOutCubic),
-              ),
-            ),
+                  )
+                : RefreshIndicator(
+                    key: const ValueKey('list'),
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.sm,
+                        AppSpacing.md,
+                        AppSpacing.xxl,
+                      ),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.xs),
+                      itemBuilder: (context, i) => StaggeredReveal(
+                        index: i,
+                        child: _row(context, rows[i]),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _row(Map<String, dynamic> row) {
+  Widget _row(BuildContext context, Map<String, dynamic> row) {
+    final colors = context.colors;
     final name = (row['name'] ?? 'Kullanıcı').toString();
     final handle = (row['handle'] ?? '').toString();
     final avatarId = (row['avatar_media_id'] ?? '').toString();
     final url = avatarId.isEmpty ? null : mediaUrlOf(ref, avatarId);
     final followed = row['followed'] == true;
     final me = row['me'] == true;
+    final id = row['id']?.toString() ?? '';
     return Material(
-      color: _surface,
-      borderRadius: BorderRadius.circular(16),
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        side: BorderSide(color: colors.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/member?u=${row['id']}'),
+        onTap: id.isEmpty ? null : () => context.push('/member?u=$id'),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.sm),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: const Color(0xFF2D2742),
-                backgroundImage: url == null ? null : mediaImageProvider(url),
-                child: url == null
-                    ? Text(
-                        name.isEmpty ? '?' : name[0].toUpperCase(),
-                        style: const TextStyle(color: _lime),
-                      )
-                    : null,
+              ProfileAvatar(
+                name: name,
+                imageUrl: url,
+                size: AppSizes.avatarMedium + 4,
+                heroTag: id.isEmpty ? null : 'avatar-$id',
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,52 +193,83 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: context.text.titleSmall,
                     ),
                     if (handle.isNotEmpty)
                       Text(
                         '@$handle',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white54,
+                        style: context.text.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                         ),
                       ),
                   ],
                 ),
               ),
               if (!me)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  decoration: BoxDecoration(
-                    color: followed ? const Color(0xFF2A253B) : _lime,
-                    borderRadius: BorderRadius.circular(12),
+                _FollowPill(followed: followed, onTap: () => _toggle(row)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FollowPill extends StatelessWidget {
+  const _FollowPill({required this.followed, required this.onTap});
+
+  final bool followed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      toggled: followed,
+      label: followed ? 'Takipten çık' : 'Takip et',
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: MotionSpec.of(context, MotionSpec.standard),
+        curve: MotionSpec.emphasized,
+        height: 36,
+        constraints: const BoxConstraints(minWidth: 88),
+        decoration: BoxDecoration(
+          color: followed ? colors.surfaceElevated : colors.strong,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(color: followed ? colors.border : colors.strong),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Center(
+                widthFactor: 1,
+                child: AnimatedSwitcher(
+                  duration: MotionSpec.of(context, MotionSpec.short),
+                  switchInCurve: MotionSpec.springSoft,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(scale: animation, child: child),
                   ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _toggle(row),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        followed ? 'Takipte' : 'Takip et',
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: followed
-                              ? Colors.white
-                              : const Color(0xFF15131D),
-                        ),
-                      ),
+                  child: Text(
+                    followed ? 'Takipte' : 'Takip et',
+                    key: ValueKey(followed),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: context.text.labelMedium?.copyWith(
+                      color: followed ? colors.textPrimary : colors.onStrong,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),

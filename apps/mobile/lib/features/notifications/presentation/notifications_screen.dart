@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/app/app_api.dart';
+import '../../../core/motion/motion_system.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
@@ -117,8 +118,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 },
               )
             else
-              for (final item in visible) ...[
-                _NotificationTile(item: item, onTap: () => _open(item)),
+              for (var i = 0; i < visible.length; i++) ...[
+                StaggeredReveal(
+                  index: i,
+                  child: _NotificationTile(
+                    item: visible[i],
+                    onTap: () => _open(visible[i]),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
               ],
           ],
@@ -149,7 +156,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ? '${filter.label} ($unread)'
                   : filter.label,
               selected: _filter == filter,
-              onTap: () => setState(() => _filter = filter),
+              onTap: () {
+                MotionFeedback.select();
+                setState(() => _filter = filter);
+              },
             ),
             const SizedBox(width: AppSpacing.xs),
           ],
@@ -162,6 +172,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     setState(() => _marking = true);
     try {
       await ref.read(appApiProvider).call('notifications_read');
+      MotionFeedback.success();
       ref.invalidate(appQueryProvider(_query));
     } on Object catch (error) {
       if (mounted) {

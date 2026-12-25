@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 
@@ -32,8 +33,13 @@ class GiftItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadii.media),
-        child: AnimatedContainer(
-          duration: context.reduceMotion ? Duration.zero : AppMotion.short,
+        child: AnimatedScale(
+          scale: selected ? MotionSpec.scale(context, 1.04) : 1,
+          duration: MotionSpec.of(context, MotionSpec.standard),
+          curve: MotionSpec.spring,
+          child: AnimatedContainer(
+          duration: MotionSpec.of(context, MotionSpec.short),
+          curve: MotionSpec.emphasized,
           padding: const EdgeInsets.fromLTRB(6, 7, 6, 6),
           decoration: BoxDecoration(
             color: selected ? colors.accentSoft : colors.card,
@@ -83,6 +89,7 @@ class GiftItem extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

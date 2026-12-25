@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion_system.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 
+/// App-wide primary action. Grows slightly while pressed and springs back on
+/// release; loading state swaps the label for a spinner with a fade.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     required this.label,
@@ -39,7 +42,13 @@ class PrimaryButton extends StatelessWidget {
           ),
         ),
         child: AnimatedSwitcher(
-          duration: AppMotion.short,
+          duration: MotionSpec.of(context, MotionSpec.short),
+          switchInCurve: MotionSpec.springSoft,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(scale: animation, child: child),
+          ),
           child: loading
               ? SizedBox(
                   key: const ValueKey('loading'),
@@ -51,7 +60,7 @@ class PrimaryButton extends StatelessWidget {
                   ),
                 )
               : Row(
-                  key: const ValueKey('label'),
+                  key: ValueKey('label:$label'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(label),
@@ -65,10 +74,19 @@ class PrimaryButton extends StatelessWidget {
       ),
     );
 
+    final wrapped = Padding(
+      padding: EdgeInsets.zero,
+      child: button,
+    );
+
+    final scaled = _PressScale(
+      enabled: onPressed != null && !loading,
+      child: wrapped,
+    );
     if (!expand) {
-      return button;
+      return scaled;
     }
-    return SizedBox(width: double.infinity, child: button);
+    return SizedBox(width: double.infinity, child: scaled);
   }
 }
 
@@ -117,9 +135,49 @@ class SecondaryButton extends StatelessWidget {
       ),
     );
 
+    final scaled = _PressScale(
+      enabled: onPressed != null,
+      child: button,
+    );
     if (!expand) {
-      return button;
+      return scaled;
     }
-    return SizedBox(width: double.infinity, child: button);
+    return SizedBox(width: double.infinity, child: scaled);
+  }
+}
+
+/// Subtle spring scale around a real button. Uses [Listener] so it never
+/// competes with the button's own gesture recognizer.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (_down != value && mounted) setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.enabled && _down;
+    return Listener(
+      onPointerDown: widget.enabled ? (_) => _set(true) : null,
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: active ? MotionSpec.scale(context, 0.97) : 1,
+        duration: Duration(milliseconds: active ? 90 : 240),
+        curve: active ? Curves.easeOut : MotionSpec.spring,
+        child: widget.child,
+      ),
+    );
   }
 }

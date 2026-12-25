@@ -20,6 +20,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/app/app_api.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/network/api_client.dart';
@@ -29,6 +32,7 @@ import '../data/media_uploader.dart';
 import 'photo_crop_screen.dart';
 import 'voice_message_bubble.dart';
 import '../../../core/media/media_image.dart';
+import '../../../core/widgets/profile_avatar.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../../../core/widgets/custom_bottom_sheet.dart';
 
@@ -605,7 +609,6 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     final updated = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF211E2D),
         title: const Text('Mesajı Düzenle'),
         content: TextField(
           controller: editCtrl,
@@ -654,6 +657,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   }
 
   Widget _buildEmojiPanel(Color panel, Color lime) {
+    final colors = context.colors;
     return SafeArea(
       top: false,
       child: EmojiPicker(
@@ -668,7 +672,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
           categoryViewConfig: CategoryViewConfig(
             backgroundColor: panel,
             indicatorColor: lime,
-            iconColor: Colors.white54,
+            iconColor: colors.textSecondary,
             iconColorSelected: lime,
             backspaceColor: lime,
           ),
@@ -679,7 +683,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
           ),
           searchViewConfig: SearchViewConfig(
             backgroundColor: panel,
-            buttonIconColor: Colors.white70,
+            buttonIconColor: colors.textSecondary,
             hintText: 'Emoji ara',
           ),
         ),
@@ -689,9 +693,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF14111D);
-    const surface = Color(0xFF211E2D);
-    const lime = Color(0xFFD8FF76);
+    final colors = context.colors;
+    final bg = colors.background;
+    final surface = colors.surface;
+    final lime = colors.accent;
     final peerName = _peer['name']?.toString() ?? 'Sohbet';
     final peerHandle = _peer['handle']?.toString() ?? '';
     final peerAvatarId = _peer['avatar_media_id']?.toString() ?? '';
@@ -704,11 +709,11 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       colors: baseDark.colors.copyWith(
         surface: bg,
         primary: lime,
-        onPrimary: bg,
+        onPrimary: colors.onAccent,
         surfaceContainer: surface,
-        surfaceContainerHigh: const Color(0xFF2A253B),
+        surfaceContainerHigh: colors.surfaceElevated,
       ),
-      shape: const BorderRadius.all(Radius.circular(18)),
+      shape: const BorderRadius.all(Radius.circular(AppRadii.media)),
     );
 
     return PopScope<Object?>(
@@ -719,8 +724,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       child: Scaffold(
         backgroundColor: bg,
         appBar: AppBar(
-          backgroundColor: surface,
+          backgroundColor: colors.background,
           surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
             onPressed: () {
@@ -736,18 +742,14 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                 : () => context.push('/member?u=${_peer['id']}'),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: const Color(0xFF2D2742),
-                  backgroundImage: peerAvatarUrl != null
-                      ? mediaImageProvider(peerAvatarUrl)
-                      : null,
-                  child: peerAvatarUrl == null
-                      ? Text(
-                          peerName.isEmpty ? '?' : peerName[0].toUpperCase(),
-                          style: const TextStyle(color: lime),
-                        )
-                      : null,
+                ProfileAvatar(
+                  name: peerName,
+                  imageUrl: peerAvatarUrl,
+                  size: 36,
+                  online: _isPeerOnline,
+                  heroTag: _peer['id'] == null
+                      ? null
+                      : 'avatar-${_peer['id']}',
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -758,10 +760,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         peerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleSmall,
                       ),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 200),
@@ -770,10 +769,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                 key: const ValueKey('typing'),
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'yazıyor',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
+                                    style: context.text.labelSmall?.copyWith(
                                       color: lime,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -791,8 +789,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                       width: 7,
                                       height: 7,
                                       margin: const EdgeInsets.only(right: 5),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF4ADE80),
+                                      decoration: BoxDecoration(
+                                        color: colors.success,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -802,9 +800,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                         : (peerHandle.isEmpty
                                               ? ''
                                               : '@$peerHandle'),
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: Colors.white60,
+                                    style: context.text.labelSmall?.copyWith(
+                                      color: colors.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -822,47 +819,56 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
             : Column(
                 children: [
                   if (_chatNotice != null)
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.sm,
+                        AppSpacing.xs,
+                        AppSpacing.sm,
+                        0,
                       ),
-                      decoration: BoxDecoration(
-                        color: _noticeIsModeration
-                            ? const Color(0x99B3263D)
-                            : const Color(0xCC2A253B),
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(
-                          color: _noticeIsModeration
-                              ? Colors.redAccent.withValues(alpha: .55)
-                              : Colors.white.withValues(alpha: .08),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xs,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            _noticeIsModeration
-                                ? LucideIcons.shield
-                                : LucideIcons.info,
-                            size: 17,
-                            color: _noticeIsModeration
-                                ? Colors.white
-                                : Colors.white70,
+                        decoration: BoxDecoration(
+                          color: _noticeIsModeration
+                              ? colors.error.withValues(alpha: .1)
+                              : colors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(
+                            AppRadii.control,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _chatNotice!,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.3,
-                                color: Colors.white,
+                          border: Border.all(
+                            color: _noticeIsModeration
+                                ? colors.error.withValues(alpha: .4)
+                                : colors.divider,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _noticeIsModeration
+                                  ? LucideIcons.shield
+                                  : LucideIcons.info,
+                              size: 17,
+                              color: _noticeIsModeration
+                                  ? colors.error
+                                  : colors.textSecondary,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                _chatNotice!,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: _noticeIsModeration
+                                      ? colors.error
+                                      : colors.textPrimary,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   Expanded(
@@ -887,10 +893,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                               itemBuilder: itemBuilder,
                               bottomPadding: 12,
                             ),
-                        emptyChatListBuilder: (_) => const Center(
+                        emptyChatListBuilder: (_) => Center(
                           child: Text(
                             'Henüz mesaj yok. Merhaba de!',
-                            style: TextStyle(color: Colors.white60),
+                            style: context.text.bodyMedium?.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
                         chatMessageBuilder:
@@ -951,7 +959,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                           ),
                                           border: Border(
                                             left: BorderSide(
-                                              color: isSentByMe ? bg : lime,
+                                              color: isSentByMe
+                                                  ? colors.onAccent
+                                                  : lime,
                                               width: 2.5,
                                             ),
                                           ),
@@ -963,8 +973,10 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             color: isSentByMe
-                                                ? bg.withValues(alpha: 0.8)
-                                                : Colors.white70,
+                                                ? colors.onAccent.withValues(
+                                                    alpha: 0.8,
+                                                  )
+                                                : colors.textSecondary,
                                           ),
                                         ),
                                       )
@@ -1029,9 +1041,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                               _replyPreview!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12.5,
+                              style: context.text.bodySmall?.copyWith(
+                                color: colors.textSecondary,
                               ),
                             ),
                           ),
@@ -1060,17 +1071,19 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: surface,
-                                  borderRadius: BorderRadius.circular(16),
+                                  color: colors.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.media,
+                                  ),
+                                  border: Border.all(color: colors.divider),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
                                       '$peerName yazıyor',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.white70,
+                                      style: context.text.labelSmall?.copyWith(
+                                        color: colors.textSecondary,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -1093,7 +1106,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   Future<void> _openAttachmentMenu() async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF211E2D),
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1121,6 +1134,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   }
 
   Widget _buildComposer(Color surface, Color lime, Color bg) {
+    final colors = context.colors;
+    final accentText = colors.onAccent;
     final m = _recordDuration.inMinutes.toString();
     final s = (_recordDuration.inSeconds % 60).toString().padLeft(2, '0');
     return SafeArea(
@@ -1135,7 +1150,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
             border: Border.all(
               color: _recording
                   ? lime.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.1),
+                  : colors.divider,
             ),
           ),
           child: _recording
@@ -1144,17 +1159,12 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                     IconButton(
                       tooltip: 'İptal',
                       onPressed: () => _stopRecording(send: false),
-                      icon: const Icon(
-                        LucideIcons.trash2,
-                        color: Colors.redAccent,
-                      ),
+                      icon: Icon(LucideIcons.trash2, color: colors.error),
                     ),
                     Text(
                       '$m:$s',
-                      style: const TextStyle(
-                        color: Colors.redAccent,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                      style: context.text.labelLarge?.copyWith(
+                        color: colors.error,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1188,7 +1198,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                     FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: lime,
-                        foregroundColor: bg,
+                        foregroundColor: accentText,
                         shape: const CircleBorder(),
                         padding: const EdgeInsets.all(10),
                         minimumSize: Size.zero,
@@ -1243,7 +1253,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                         return FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: lime,
-                            foregroundColor: bg,
+                            foregroundColor: accentText,
                             shape: const CircleBorder(),
                             padding: const EdgeInsets.all(10),
                             minimumSize: Size.zero,
@@ -1259,7 +1269,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: bg,
+                                    color: accentText,
                                   ),
                                 )
                               : Icon(
@@ -1338,10 +1348,8 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
                 opacity: timeProgress,
                 child: Text(
                   label,
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                  style: context.text.labelSmall?.copyWith(
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ),
@@ -1354,13 +1362,13 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD8FF76).withValues(alpha: 0.2),
+                    color: context.colors.accent.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.reply,
                     size: 16,
-                    color: Color(0xFFD8FF76),
+                    color: context.colors.accent,
                   ),
                 ),
               ),
