@@ -376,7 +376,7 @@ extension _DiscoverEditorial on _DesignPageState {
                           ),
                         ),
                     const SizedBox(height: AppSpacing.xl),
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Oda kur',
                       icon: LucideIcons.plus,
                       onPressed: () => _push('/room-new'),
@@ -999,7 +999,7 @@ extension _DiscoverEditorial on _DesignPageState {
         ),
         Divider(color: colors.divider),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Odayı aç',
         icon: LucideIcons.mic,
         loading: _busy,
@@ -1278,7 +1278,7 @@ extension _DiscoverEditorial on _DesignPageState {
           progress: giftSent ? 1 : 0,
         ),
       ],
-      footer: PrimaryButton(label: 'Geri dön', onPressed: _back),
+      footer: PremiumButton(label: 'Geri dön', onPressed: _back),
     );
   }
 }

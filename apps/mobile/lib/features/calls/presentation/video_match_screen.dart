@@ -22,6 +22,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/animated_icon_button.dart';
 import '../../../core/widgets/inline_notice.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/shimmer_skeleton.dart';
 import '../../../core/widgets/state_views.dart';
 
@@ -638,7 +639,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
+            PremiumButton(
               label: 'Görüntülü bağlan',
               icon: LucideIcons.video,
               loading: _connecting,

@@ -7,7 +7,7 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/motion/motion_system.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/wordmark.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -134,7 +134,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                             ),
                           ],
                           const SizedBox(height: AppSpacing.xl),
-                          PrimaryButton(
+                          PremiumButton(
                             label: 'Sıfırlama kodu gönder',
                             loading: _busy,
                             onPressed: _submit,
@@ -195,7 +195,7 @@ class _SentState extends StatelessWidget {
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
+        PremiumButton(
           label: 'Kodu gir',
           onPressed: () => context.push(
             '/password-code?email=${Uri.encodeQueryComponent(email)}',

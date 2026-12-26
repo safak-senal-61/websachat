@@ -190,7 +190,7 @@ extension _LiveEditorial on _DesignPageState {
                 gutter,
                 AppSpacing.sm,
               ),
-              child: PrimaryButton(
+              child: PremiumButton(
                 label: 'Yayın başlat',
                 icon: LucideIcons.video,
                 onPressed: () => _push('/live-new'),
@@ -666,7 +666,7 @@ extension _LiveEditorial on _DesignPageState {
         ),
         Divider(color: colors.divider),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Yayını başlat',
         icon: LucideIcons.video,
         loading: _busy,
@@ -1093,7 +1093,7 @@ extension _LiveEditorial on _DesignPageState {
           ),
         ),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Hediye gönder',
         icon: LucideIcons.gift,
         onPressed: () async {

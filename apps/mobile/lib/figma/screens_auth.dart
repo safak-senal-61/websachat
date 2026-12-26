@@ -256,17 +256,25 @@ class _WelcomeView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
+        // Karsilama gorseli: marka renklerinde, arka plani seffaf
+        // illüstrasyon. Onceki mor neon kapak goruntusu marka kimligiyle
+        // celisiyordu.
         RevealOnMount(
           delay: MotionSpec.standard,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.media),
+          child: Container(
+            height: 220,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              borderRadius: BorderRadius.circular(AppRadii.media),
+              border: Border.all(color: colors.divider),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Image.asset(
-              'assets/images/night_frequency.webp',
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              cacheWidth: 720,
-              semanticLabel: 'Gece frekansı kapak görseli',
+              'assets/ui/illustrations/websachat_onboarding_illustration.png',
+              fit: BoxFit.contain,
+              cacheWidth: 900,
+              semanticLabel: 'Websachat topluluk illüstrasyonu',
             ),
           ),
         ),
@@ -289,7 +297,7 @@ class _WelcomeView extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PrimaryButton(
+          PremiumButton(
             label: 'Başlayalım',
             icon: LucideIcons.arrowRight,
             onPressed: onStart,
@@ -423,7 +431,7 @@ class _SignInView extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PrimaryButton(
+          PremiumButton(
             label: 'Giriş yap',
             loading: busy,
             onPressed: onSubmit,
@@ -541,7 +549,7 @@ class _SignUpView extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PrimaryButton(
+          PremiumButton(
             label: first ? 'Devam et' : 'Hesap oluştur',
             loading: busy,
             onPressed: onSubmit,
@@ -646,7 +654,7 @@ class _InterestsView extends StatelessWidget {
           ),
         ),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Devam et',
         loading: busy,
         onPressed: onSubmit,

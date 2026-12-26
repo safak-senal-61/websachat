@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../../core/widgets/inline_notice.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../data/call_invites.dart';
 import '../domain/call_mode.dart';
 import 'call_controller.dart';
@@ -167,21 +168,21 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
                   title: 'Oda aç',
                   description: 'Sesli, görüntülü veya yayın odası başlat.',
                   children: [
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Sesli oda aç',
                       icon: LucideIcons.mic,
                       loading: spin('host-voice'),
                       onPressed: act(() => _host(CallMode.voice)),
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Görüntülü görüşme aç',
                       icon: LucideIcons.video,
                       loading: spin('host-video'),
                       onPressed: act(() => _host(CallMode.video)),
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Görüntülü yayın aç',
                       icon: LucideIcons.podcast,
                       loading: spin('host-broadcast'),
@@ -260,7 +261,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
                             },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Ara',
                       icon: LucideIcons.phone,
                       loading: spin('ring'),

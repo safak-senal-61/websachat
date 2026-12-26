@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:websachat/core/app/app_api.dart';
 import 'package:websachat/core/theme/theme_controller.dart';
 import 'package:websachat/figma/pages.dart';
+import 'package:websachat/core/widgets/premium_button.dart';
 
 const _user = {
   'id': 'u1',
@@ -237,6 +238,12 @@ void main() {
       router.go('/$id');
       await settle(tester);
     }
+    router.go('/s25');
+    await settle(tester);
+    // Profil ekrani premium buton ailesini kullanmali; aksi halde tasarim
+    // sistemi canli ekrana baglanmamis demektir.
+    expect(find.byType(PremiumButton), findsWidgets);
+
     router.go('/s16');
     await settle(tester);
     expect(find.text('Selam dünya'), findsOneWidget);

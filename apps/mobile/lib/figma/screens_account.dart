@@ -745,10 +745,11 @@ extension _AccountScreens on _DesignPageState {
         ],
       );
     }
+    // Takip eylemi genis kalir; mesaj ve alt eylemler ikon buton olarak
+    // durur. Boylece dar ekranda etiketler kesilmez ("Me..." gibi).
     return Row(
       children: [
         Expanded(
-          flex: 5,
           child: PremiumButton(
             label: followed ? 'Takipte' : 'Takip et',
             icon: followed ? LucideIcons.userCheck : LucideIcons.userPlus,
@@ -757,14 +758,12 @@ extension _AccountScreens on _DesignPageState {
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Expanded(
-          flex: 4,
-          child: PremiumButton(
-            label: 'Mesaj',
-            icon: LucideIcons.messageCircle,
-            tone: PremiumTone.outline,
-            onPressed: () => _openDm(uid!),
-          ),
+        PremiumIconButton(
+          icon: LucideIcons.messageCircle,
+          semanticLabel: 'Mesaj',
+          square: true,
+          tone: PremiumTone.outline,
+          onPressed: () => _openDm(uid!),
         ),
         const SizedBox(width: AppSpacing.xs),
         _squareButton(

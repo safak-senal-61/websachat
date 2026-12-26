@@ -7,7 +7,7 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/wordmark.dart';
 
 /// E-postadaki sıfırlama bağlantısıyla açılır: token ile yeni şifre belirler.
@@ -134,7 +134,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       Text(_error!, style: TextStyle(color: colors.error)),
                     ],
                     const SizedBox(height: AppSpacing.xl),
-                    PrimaryButton(
+                    PremiumButton(
                       label: 'Şifreyi güncelle',
                       loading: _busy,
                       onPressed: _submit,
@@ -187,7 +187,7 @@ class _DoneState extends StatelessWidget {
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
+        PremiumButton(
           label: 'Girişe dön',
           onPressed: () => context.go('/login'),
         ),
@@ -226,7 +226,7 @@ class _InvalidLink extends StatelessWidget {
           style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
+        PremiumButton(
           label: 'Yeni bağlantı iste',
           onPressed: () => context.go('/forgot-password'),
         ),

@@ -9,7 +9,7 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/motion/motion_system.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/wordmark.dart';
 
 /// E-posta ile gelen şifre sıfırlama kodunu girer. Kod doğrulanınca kısa
@@ -171,7 +171,7 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  PrimaryButton(
+                  PremiumButton(
                     label: 'Kodu doğrula',
                     loading: _busy,
                     onPressed: _submit,

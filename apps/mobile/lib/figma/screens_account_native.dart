@@ -393,7 +393,7 @@ extension _AccountEditorial on _DesignPageState {
           onSubmitted: (_) => save(),
         ),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Değişiklikleri kaydet',
         loading: _busy,
         onPressed: save,
@@ -852,7 +852,7 @@ extension _AccountEditorial on _DesignPageState {
                 gutter,
                 AppSpacing.md,
               ),
-              child: PrimaryButton(
+              child: PremiumButton(
                 label: 'Günlük jetonu al',
                 icon: LucideIcons.coins,
                 onPressed: claimOrNotice,
@@ -1078,7 +1078,7 @@ extension _AccountEditorial on _DesignPageState {
         ),
         Divider(color: colors.divider),
       ],
-      footer: PrimaryButton(
+      footer: PremiumButton(
         label: 'Şikâyeti gönder',
         icon: LucideIcons.flag,
         onPressed: () async {

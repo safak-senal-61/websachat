@@ -257,7 +257,7 @@ extension _FeedEditorial on _DesignPageState {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_postMediaId != null) _postMediaFooter(),
-          PrimaryButton(
+          PremiumButton(
             label: 'Paylaş',
             icon: LucideIcons.send,
             loading: _postMediaBusy,
@@ -984,7 +984,7 @@ extension _FeedEditorial on _DesignPageState {
                 gutter,
                 AppSpacing.md,
               ),
-              child: PrimaryButton(
+              child: PremiumButton(
                 label: 'Yanıtla',
                 icon: LucideIcons.phone,
                 onPressed: () => context.pushReplacement('/call-voice'),
@@ -1140,7 +1140,7 @@ extension _FeedEditorial on _DesignPageState {
                     onPressed: () => context.pushReplacement('/call-video'),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  PrimaryButton(
+                  PremiumButton(
                     label: 'Aramayı bitir',
                     icon: LucideIcons.phoneOff,
                     onPressed: _back,
@@ -1306,7 +1306,7 @@ extension _FeedEditorial on _DesignPageState {
                 gutter,
                 AppSpacing.md,
               ),
-              child: PrimaryButton(
+              child: PremiumButton(
                 label: 'Aramayı bitir',
                 icon: LucideIcons.phoneOff,
                 onPressed: _back,

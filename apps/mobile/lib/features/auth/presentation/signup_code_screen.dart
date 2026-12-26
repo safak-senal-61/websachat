@@ -10,7 +10,7 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/premium_button.dart';
 import '../../../core/widgets/wordmark.dart';
 import '../../onboarding/presentation/onboarding_keys.dart';
 
@@ -181,7 +181,7 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  PrimaryButton(
+                  PremiumButton(
                     label: 'Kodu doğrula',
                     loading: _busy,
                     onPressed: _submit,

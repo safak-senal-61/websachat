@@ -124,38 +124,7 @@ class PremiumButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Üst kenardaki ince parlama: butona hafif hacim verir.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: IgnorePointer(
-                child: Container(
-                  height: height * 0.42,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(AppRadii.control + 1),
-                    ),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(
-                          alpha: tone == PremiumTone.outline ? 0.28 : 0.20,
-                        ),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            content,
-          ],
-        ),
+        child: content,
       ),
     );
 
@@ -189,9 +158,9 @@ class PremiumButton extends StatelessWidget {
     switch (tone) {
       case PremiumTone.ink:
         return _PremiumPalette(
-          top: colors.strong,
+          top: Color.lerp(colors.strong, Colors.white, 0.10)!,
           bottom: colors.strong,
-          rim: colors.strong,
+          rim: Color.lerp(colors.strong, const Color(0xFF000000), 0.18)!,
           foreground: colors.onStrong,
           glow: false,
         );
@@ -213,9 +182,9 @@ class PremiumButton extends StatelessWidget {
         );
       case PremiumTone.teal:
         return _PremiumPalette(
-          top: colors.accent,
+          top: Color.lerp(colors.accent, Colors.white, 0.08)!,
           bottom: colors.accent,
-          rim: colors.accent,
+          rim: Color.lerp(colors.accent, const Color(0xFF000000), 0.20)!,
           foreground: colors.onAccent,
           glow: false,
         );
@@ -257,6 +226,7 @@ class PremiumIconButton extends StatelessWidget {
     this.size = 48,
     this.semanticLabel,
     this.selected = false,
+    this.square = false,
     super.key,
   });
 
@@ -264,6 +234,9 @@ class PremiumIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final PremiumTone tone;
   final double size;
+
+  /// Metin butonlariyla ayni hizada durmasi icin kare govde kullanir.
+  final bool square;
   final String? semanticLabel;
   final bool selected;
 
@@ -305,7 +278,10 @@ class PremiumIconButton extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               color: background,
-              shape: BoxShape.circle,
+              shape: square ? BoxShape.rectangle : BoxShape.circle,
+              borderRadius: square
+                  ? BorderRadius.circular(AppRadii.control + 2)
+                  : null,
               border: Border.all(
                 color: selected ? colors.accent : colors.border,
                 width: selected ? 2 : 1,
