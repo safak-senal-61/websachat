@@ -611,12 +611,12 @@ extension _AccountScreens on _DesignPageState {
   Widget _profileAchievements(int level) {
     final colors = context.colors;
     const badges = [
-      ('ws_badge_newbie', 'Yeni Başlayan', 1),
-      ('ws_badge_rising', 'Yükselen', 5),
-      ('ws_badge_master', 'Usta', 10),
-      ('ws_badge_legend', 'Efsane', 20),
-      ('ws_badge_gifter', 'Hediye Ustası', 30),
-      ('ws_badge_friend', 'Sadık Dost', 40),
+      ('kit_badge_newbie', 'Yeni Başlayan', 1),
+      ('kit_badge_rising', 'Yükselen', 5),
+      ('kit_badge_master', 'Usta', 10),
+      ('kit_badge_legend', 'Efsane', 20),
+      ('kit_badge_gifter', 'Hediye Ustası', 30),
+      ('kit_badge_friend', 'Sadık Dost', 40),
     ];
     return Container(
       width: double.infinity,

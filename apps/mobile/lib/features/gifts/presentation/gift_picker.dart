@@ -384,7 +384,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       child: Row(
         children: [
           Image.asset(
-            'assets/ui/gifts/ws_gift_daily.png',
+            'assets/ui/gifts/kit_gift_daily.png',
             width: 34,
             height: 34,
             fit: BoxFit.contain,

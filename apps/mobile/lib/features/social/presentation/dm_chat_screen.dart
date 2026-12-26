@@ -1038,7 +1038,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Image.asset(
-                                'assets/ui/stickers/ws_sticker_gg.png',
+                                'assets/ui/stickers/kit_sticker_gg.png',
                                 width: 104,
                                 height: 96,
                                 fit: BoxFit.contain,
