@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion_system.dart';
+import 'premium_button_shape.dart';
+
+export 'premium_button_shape.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
@@ -38,6 +41,7 @@ class PremiumButton extends StatelessWidget {
     this.expand = true,
     this.height = 48,
     this.badge,
+    this.shape = PremiumButtonShape.capsule,
     super.key,
   });
 
@@ -51,6 +55,10 @@ class PremiumButton extends StatelessWidget {
 
   /// Butonun sağ üst köşesinde küçük sayaç rozeti.
   final int? badge;
+
+  /// Govde silueti. Varsayilan kapsul; bilet, altigen ve asimetrik uclar
+  /// ayni aileden gelir.
+  final PremiumButtonShape shape;
 
   bool get _enabled => onPressed != null && !loading;
 
@@ -106,15 +114,18 @@ class PremiumButton extends StatelessWidget {
       child: Container(
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [palette.top, palette.bottom],
           ),
-          borderRadius: BorderRadius.circular(AppRadii.control + 2),
-          border: Border.all(color: palette.rim, width: 1),
-          boxShadow: palette.glow
+          shape: PremiumButtonBorder(
+            shape: shape,
+            radius: AppRadii.control + 2,
+            side: BorderSide(color: palette.rim),
+          ),
+          shadows: palette.glow
               ? [
                   BoxShadow(
                     color: palette.bottom.withValues(alpha: 0.32),
@@ -174,9 +185,9 @@ class PremiumButton extends StatelessWidget {
         );
       case PremiumTone.coral:
         return const _PremiumPalette(
-          top: Color(0xFFFF7A78),
-          bottom: Color(0xFFD93A50),
-          rim: Color(0xFFB32B3E),
+          top: Color(0xFFFFA671),
+          bottom: Color(0xFFE86A35),
+          rim: Color(0xFFC25427),
           foreground: Color(0xFFFFFFFF),
           glow: true,
         );

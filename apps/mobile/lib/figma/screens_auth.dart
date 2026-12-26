@@ -101,62 +101,86 @@ class _AuthPage extends StatelessWidget {
     final gutter = context.pageGutter;
     final message = notice;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    gutter - AppSpacing.xs,
-                    AppSpacing.xxs,
-                    gutter - AppSpacing.xs,
-                    0,
-                  ),
-                  child: SizedBox(
-                    height: AppSizes.minTapTarget,
-                    child: top,
-                  ),
+      body: Stack(
+        children: [
+          // Marka deseni: cok hafif, okunabilirligi bozmayan bir zemin.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.55,
+                child: Image.asset(
+                  'assets/ui/backgrounds/websachat_pattern.webp',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  cacheWidth: 768,
+                  excludeFromSemantics: true,
                 ),
-                AnimatedSwitcher(
-                  duration: MotionSpec.of(context, MotionSpec.short),
-                  switchInCurve: MotionSpec.emphasized,
-                  switchOutCurve: MotionSpec.exit,
-                  child: message == null
-                      ? const SizedBox.shrink(key: ValueKey('auth-no-notice'))
-                      : InlineNotice(key: ValueKey(message), message: message),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(
-                      gutter,
-                      AppSpacing.md,
-                      gutter,
-                      AppSpacing.xl,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: body,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    gutter,
-                    AppSpacing.xs,
-                    gutter,
-                    AppSpacing.md,
-                  ),
-                  child: footer,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        gutter - AppSpacing.xs,
+                        AppSpacing.xxs,
+                        gutter - AppSpacing.xs,
+                        0,
+                      ),
+                      child: SizedBox(
+                        height: AppSizes.minTapTarget,
+                        child: top,
+                      ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: MotionSpec.of(context, MotionSpec.short),
+                      switchInCurve: MotionSpec.emphasized,
+                      switchOutCurve: MotionSpec.exit,
+                      child: message == null
+                          ? const SizedBox.shrink(
+                              key: ValueKey('auth-no-notice'),
+                            )
+                          : InlineNotice(
+                              key: ValueKey(message),
+                              message: message,
+                            ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(
+                          gutter,
+                          AppSpacing.md,
+                          gutter,
+                          AppSpacing.xl,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: body,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        gutter,
+                        AppSpacing.xs,
+                        gutter,
+                        AppSpacing.md,
+                      ),
+                      child: footer,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -184,10 +208,8 @@ class _AuthHeadline extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Text(
-    title,
-    style: context.text.displayMedium?.copyWith(height: 1.08),
-  );
+  Widget build(BuildContext context) =>
+      Text(title, style: context.text.displayMedium?.copyWith(height: 1.08));
 }
 
 class _AuthLead extends StatelessWidget {
@@ -271,10 +293,10 @@ class _WelcomeView extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: Image.asset(
-              'assets/ui/illustrations/websachat_onboarding_illustration.png',
+              'assets/ui/illustrations/websachat_mascot.png',
               fit: BoxFit.contain,
               cacheWidth: 900,
-              semanticLabel: 'Websachat topluluk illüstrasyonu',
+              semanticLabel: 'Websachat maskotu',
             ),
           ),
         ),
@@ -289,9 +311,7 @@ class _WelcomeView extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Text(
           'Zaten bir hesabın var mı?',
-          style: context.text.bodyMedium?.copyWith(
-            color: colors.textSecondary,
-          ),
+          style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
       ],
       footer: Column(
@@ -301,12 +321,10 @@ class _WelcomeView extends StatelessWidget {
             label: 'Başlayalım',
             icon: LucideIcons.arrowRight,
             onPressed: onStart,
+            shape: PremiumButtonShape.ticket,
           ),
           const SizedBox(height: AppSpacing.xs),
-          TextButton(
-            onPressed: onSignIn,
-            child: const Text('Giriş yap  →'),
-          ),
+          TextButton(onPressed: onSignIn, child: const Text('Giriş yap  →')),
         ],
       ),
     );
@@ -431,11 +449,7 @@ class _SignInView extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PremiumButton(
-            label: 'Giriş yap',
-            loading: busy,
-            onPressed: onSubmit,
-          ),
+          PremiumButton(label: 'Giriş yap', loading: busy, onPressed: onSubmit),
           const SizedBox(height: AppSpacing.xs),
           TextButton(
             onPressed: busy ? null : onRegister,
@@ -484,9 +498,7 @@ class _SignUpView extends StatelessWidget {
       body: [
         Row(
           children: [
-            Expanded(
-              child: _StepBar(active: true, color: colors.accent),
-            ),
+            Expanded(child: _StepBar(active: true, color: colors.accent)),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: _StepBar(active: !first, color: colors.accent),
