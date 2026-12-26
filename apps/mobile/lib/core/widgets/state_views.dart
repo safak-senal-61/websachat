@@ -15,6 +15,7 @@ class EmptyState extends StatelessWidget {
     this.message,
     this.actionLabel,
     this.onAction,
+    this.illustration,
     super.key,
   });
 
@@ -24,9 +25,18 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Opsiyonel illüstrasyon (şeffaf PNG). Verilirse ikon yerine gösterilir.
+  final String? illustration;
+
   @override
-  Widget build(BuildContext context) =>
-      _StateView(icon: icon, title: title, message: message, actionLabel: actionLabel, onAction: onAction);
+  Widget build(BuildContext context) => _StateView(
+    icon: icon,
+    title: title,
+    message: message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    illustration: illustration,
+  );
 }
 
 /// Hata durumu: neden + (varsa) yeniden deneme eylemi.
@@ -65,6 +75,7 @@ class _StateView extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.tone,
+    this.illustration,
   });
 
   final IconData icon;
@@ -73,6 +84,7 @@ class _StateView extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final Color? tone;
+  final String? illustration;
 
   @override
   Widget build(BuildContext context) {
@@ -94,15 +106,24 @@ class _StateView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  height: 56,
-                  width: 56,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(AppRadii.media),
+                if (illustration != null)
+                  Image.asset(
+                    illustration!,
+                    height: 168,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel: title,
+                  )
+                else
+                  Container(
+                    height: 56,
+                    width: 56,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(AppRadii.media),
+                    ),
+                    child: Icon(icon, size: AppSizes.iconLarge, color: accent),
                   ),
-                  child: Icon(icon, size: AppSizes.iconLarge, color: accent),
-                ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   title,

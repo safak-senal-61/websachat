@@ -46,6 +46,11 @@ flutter:
     - assets/figma/svg/
     - assets/figma/img/
     - assets/gifts/
+    - assets/ui/buttons/
+    - assets/ui/badges/
+    - assets/ui/avatars/
+    - assets/ui/illustrations/
+    - assets/ui/backgrounds/
 
   fonts:
     - family: Inter

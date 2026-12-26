@@ -605,6 +605,8 @@ extension _FeedEditorial on _DesignPageState {
                     if (_msgTab == 'Aramalar' || list.isEmpty)
                       EmptyState(
                         icon: LucideIcons.messageCircle,
+                        illustration:
+                            'assets/ui/illustrations/websachat_empty_state.png',
                         title: emptyText,
                         actionLabel: _msgTab == 'Aramalar'
                             ? null

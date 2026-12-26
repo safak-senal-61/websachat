@@ -30,6 +30,7 @@ import '../core/widgets/inline_notice.dart';
 import '../core/widgets/message_bubble.dart';
 import '../core/widgets/notification_item.dart';
 import '../core/widgets/pressable.dart';
+import '../core/widgets/premium_button.dart';
 import '../core/widgets/primary_button.dart';
 import '../core/widgets/profile_avatar.dart';
 import '../core/widgets/shimmer_skeleton.dart';

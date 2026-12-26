@@ -749,56 +749,21 @@ extension _AccountScreens on _DesignPageState {
       children: [
         Expanded(
           flex: 5,
-          child: FilledButton.icon(
+          child: PremiumButton(
+            label: followed ? 'Takipte' : 'Takip et',
+            icon: followed ? LucideIcons.userCheck : LucideIcons.userPlus,
+            tone: followed ? PremiumTone.outline : PremiumTone.ink,
             onPressed: () => _act('follow_toggle', {'user_id': uid}),
-            icon: Icon(
-              followed ? LucideIcons.userCheck : LucideIcons.userPlus,
-              size: 18,
-              color: followed ? colors.textPrimary : colors.onStrong,
-            ),
-            label: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                followed ? 'Takipte' : 'Takip et',
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: followed ? colors.textPrimary : colors.onStrong,
-                ),
-              ),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: followed
-                  ? colors.surfaceElevated
-                  : colors.strong,
-              foregroundColor: followed
-                  ? colors.textPrimary
-                  : colors.onStrong,
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: shape,
-              side: BorderSide(
-                color: followed ? colors.border : colors.strong,
-              ),
-            ),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           flex: 4,
-          child: OutlinedButton.icon(
+          child: PremiumButton(
+            label: 'Mesaj',
+            icon: LucideIcons.messageCircle,
+            tone: PremiumTone.outline,
             onPressed: () => _openDm(uid!),
-            icon: const Icon(LucideIcons.messageCircle, size: 18),
-            label: const FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('Mesaj', maxLines: 1, softWrap: false),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: shape,
-            ),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
