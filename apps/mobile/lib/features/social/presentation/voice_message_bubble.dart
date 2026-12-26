@@ -38,6 +38,12 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
   bool _playing = false;
   bool _loading = false;
   bool _loaded = false;
+
+  /// Kaynak adresi ve on yukleme durumu. Ilk dokunusta imzali adres
+  /// beklenmesin diye ses, kart olusurken hazirlanir.
+  String? _sourceUrl;
+  bool _preloaded = false;
+  Future<void>? _preparing;
   double _rate = 1.0;
   Duration _position = Duration.zero;
   late Duration _total = widget.duration;
@@ -76,6 +82,21 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
       if (!mounted || d <= Duration.zero) return;
       setState(() => _total = d);
     });
+    _preparing = _prepareSource();
+  }
+
+  /// Ses dosyasini arka planda hazirlar: adresi cozer ve oynatıcıya kaynak
+  /// olarak verir. Boylece ilk dokunusta oynatma gecikmesi olmaz.
+  Future<void> _prepareSource() async {
+    try {
+      final url = await ref.read(mediaUrlProvider(widget.mediaId).future);
+      if (url.isEmpty) return;
+      _sourceUrl = url;
+      await _player.setSource(UrlSource(url));
+      _preloaded = true;
+    } on Object {
+      // Hazirlik basarisiz olursa ilk dokunusta yeniden denenir.
+    }
   }
 
   @override
@@ -99,8 +120,19 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
     }
     setState(() => _loading = true);
     try {
-      final url = await ref.read(mediaUrlProvider(widget.mediaId).future);
-      await _player.play(UrlSource(url));
+      await (_preparing ??= _prepareSource());
+      final url =
+          _sourceUrl ??
+          await ref.read(mediaUrlProvider(widget.mediaId).future) ??
+          '';
+      if (url.isEmpty) throw StateError('Ses adresi bulunamadı.');
+      _sourceUrl = url;
+      if (_preloaded) {
+        // Kaynak hazir: tampon beklemeden baslat.
+        await _player.resume();
+      } else {
+        await _player.play(UrlSource(url));
+      }
       await _player.setPlaybackRate(_rate);
       _loaded = true;
     } on Object catch (e) {

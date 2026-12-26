@@ -31,6 +31,7 @@ import '../../gifts/presentation/gift_picker.dart';
 import '../../realtime/realtime_client.dart';
 import '../data/media_uploader.dart';
 import 'photo_crop_screen.dart';
+import 'recording_indicator.dart';
 import 'voice_message_bubble.dart';
 import '../../../core/media/media_image.dart';
 import '../../../core/widgets/profile_avatar.dart';
@@ -75,6 +76,9 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
   final List<double> _liveAmps = [];
   String _lastSig = '';
 
+  /// Yuklenmekte olan gorsellerin yerel onizlemesi (mesaj kimligi -> bayt).
+  final Map<String, Uint8List> _localImages = {};
+
   String? _replyToId;
   String? _replyPreview;
   String? _chatNotice;
@@ -111,7 +115,16 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       if (p['kind'] == 'dm_notify') {
         _setPeerTyping(false);
         UiSounds.instance.play(UiSound.notify);
-        _loadThread(silent: true);
+        // Gonderen mesaji WebSocket yukunun icinde yolluyor; boylece karsi
+        // tarafta ekstra HTTP turu beklemeden aninda gorunuyor.
+        final body = p['message'];
+        if (body is Map) {
+          final map = Map<String, dynamic>.from(body)
+            ..['mine'] = false;
+          unawaited(_appendIncoming(map));
+        } else {
+          _loadThread(silent: true);
+        }
       } else if (p['kind'] == 'typing') {
         _setPeerTyping(p['active'] != false);
       }
@@ -171,20 +184,26 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     _lastInset = inset;
   }
 
-  void _scheduleScrollToBottom() {
-    for (final ms in const [60, 220]) {
-      Future.delayed(Duration(milliseconds: ms), () {
-        if (!mounted || !_scrollCtrl.hasClients) return;
-        final max = _scrollCtrl.position.maxScrollExtent;
-        if (_scrollCtrl.offset < max - 2) {
-          _scrollCtrl.animateTo(
-            max,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-          );
-        }
-      });
+  /// Klavye acilirken girdi kutusu ile son mesaj ayni karede hizalansin diye
+  /// animasyonsuz kaydirma yapar; yeni mesajda yumusak kaydirma kullanilir.
+  void _scheduleScrollToBottom({bool animate = false}) {
+    void go() {
+      if (!mounted || !_scrollCtrl.hasClients) return;
+      final max = _scrollCtrl.position.maxScrollExtent;
+      if (_scrollCtrl.offset >= max - 1) return;
+      if (animate && !context.reduceMotion) {
+        _scrollCtrl.animateTo(
+          max,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _scrollCtrl.jumpTo(max);
+      }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => go());
+    Future.delayed(const Duration(milliseconds: 90), go);
   }
 
   @override
@@ -204,6 +223,50 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     _inputCtrl.dispose();
     _chatCtrl.dispose();
     super.dispose();
+  }
+
+  /// Sunucudan gelen sohbet yukunu ekrana uygular. Hem ilk yukleme hem de
+  /// gonderim yaniti bu yolu kullanir; boylece gonderimden sonra ikinci bir
+  /// istek atilmaz.
+  Future<void> _applyThreadPayload({
+    required Map<String, dynamic> peer,
+    required List<Map<String, dynamic>> rawMsgs,
+    bool force = false,
+  }) async {
+    final sig = rawMsgs
+        .map((m) => '${m['id']}:${m['body']}:${m['edited']}')
+        .join('|');
+    if (force || sig != _lastSig) {
+      _lastSig = sig;
+      final mapped = <Message>[];
+      for (final m in rawMsgs) {
+        mapped.add(await _toChatMessage(m, peer));
+      }
+      await _chatCtrl.setMessages(mapped);
+    }
+    if (!mounted) return;
+    final firstPeer = _peer['id'] == null;
+    setState(() {
+      _peer = peer;
+      _loading = false;
+    });
+    if (firstPeer) _refreshPresence();
+  }
+
+  /// Karsi taraftan WebSocket ile gelen mesaji dogrudan listeye ekler.
+  Future<void> _appendIncoming(Map<String, dynamic> raw) async {
+    final id = raw['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      final msg = await _toChatMessage(raw, _peer);
+      final existing = _chatCtrl.messages.any((m) => m.id == id);
+      if (existing) return;
+      await _chatCtrl.insertMessage(msg);
+      _scheduleScrollToBottom(animate: true);
+    } on Object {
+      // Cozumlenemeyen yukte tam yenileme yedek yol olarak kalir.
+      _loadThread(silent: true);
+    }
   }
 
   Future<void> _loadThread({bool silent = false, bool force = false}) async {
@@ -226,26 +289,11 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                 .toList()
           : const <Map<String, dynamic>>[];
 
-      final sig = rawMsgs
-          .map((m) => '${m['id']}:${m['body']}:${m['edited']}')
-          .join('|');
-      if (force || sig != _lastSig) {
-        _lastSig = sig;
-        final mapped = <Message>[];
-        for (final m in rawMsgs) {
-          mapped.add(await _toChatMessage(m, peer));
-        }
-        await _chatCtrl.setMessages(mapped);
-      }
-
-      if (mounted) {
-        final firstPeer = _peer['id'] == null;
-        setState(() {
-          _peer = peer;
-          _loading = false;
-        });
-        if (firstPeer) _refreshPresence();
-      }
+      await _applyThreadPayload(
+        peer: peer,
+        rawMsgs: rawMsgs,
+        force: force,
+      );
     } on Object catch (e) {
       if (!silent && mounted) {
         setState(() => _loading = false);
@@ -338,14 +386,14 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     );
   }
 
-  void _notifyPeer() {
+  void _notifyPeer({Map<String, dynamic>? message}) {
     final peerId = _peer['id']?.toString() ?? '';
-    if (peerId.isNotEmpty) {
-      ref.read(realtimeClientProvider).send(peerId, {
-        'kind': 'dm_notify',
-        'conversation_id': widget.conversationId,
-      });
-    }
+    if (peerId.isEmpty) return;
+    ref.read(realtimeClientProvider).send(peerId, {
+      'kind': 'dm_notify',
+      'conversation_id': widget.conversationId,
+      'message': ?message,
+    });
   }
 
   void _showChatNotice(String message, {bool moderation = false}) {
@@ -379,10 +427,65 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     );
   }
 
+  /// Gonderim yanitindaki sohbet yukunu uygular ve ham mesaj listesini
+  /// dondurur. Boylece mesaj, ayri bir `dm_thread` istegi beklemeden gorunur.
+  Future<List<Map<String, dynamic>>> _applySendResponse(
+    Object? res, {
+    bool force = false,
+  }) async {
+    if (res is! Map) return const [];
+    final peer = res['peer'] is Map
+        ? Map<String, dynamic>.from(res['peer'] as Map)
+        : _peer;
+    final rawMsgs = res['messages'] is List
+        ? (res['messages'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+        : const <Map<String, dynamic>>[];
+    if (rawMsgs.isNotEmpty || res['peer'] is Map) {
+      await _applyThreadPayload(peer: peer, rawMsgs: rawMsgs, force: force);
+    }
+    return rawMsgs;
+  }
+
+  /// Iyimser eklenen yerel mesaji listeden kaldirir.
+  Future<void> _removeLocal(String id) async {
+    for (final m in _chatCtrl.messages) {
+      if (m.id == id) {
+        await _chatCtrl.removeMessage(m, animated: false);
+        return;
+      }
+    }
+  }
+
+  /// Sunucuya yazilan mesajin WebSocket yuku. Karsi taraf bunu alinca
+  /// mesaji ekstra istek atmadan ekler.
+  Map<String, dynamic>? _sentPayload(
+    List<Map<String, dynamic>> raw,
+    String body,
+  ) {
+    for (final m in raw.reversed) {
+      if (m['mine'] != true) continue;
+      if ((m['body']?.toString() ?? '') != body) continue;
+      return {
+        'id': m['id']?.toString(),
+        'body': m['body']?.toString(),
+        'kind': m['kind']?.toString() ?? 'text',
+        'created_at': m['created_at']?.toString(),
+        'reply_to_id': m['reply_to_id']?.toString(),
+        'duration_ms': m['duration_ms'],
+        'media_id': m['media_id']?.toString(),
+      };
+    }
+    return null;
+  }
+
   Future<void> _sendText(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty || widget.conversationId.isEmpty) return;
     final replyId = _replyToId;
+    final replyPreview = _replyPreview;
     _inputCtrl.clear();
     if (mounted && replyId != null) {
       setState(() {
@@ -390,15 +493,30 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         _replyPreview = null;
       });
     }
+    // Iyimser gonderim: mesaj sunucu yanitini beklemeden listede gorunur.
+    final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}';
+    await _chatCtrl.insertMessage(
+      Message.text(
+        id: tempId,
+        authorId: _myId,
+        createdAt: DateTime.now(),
+        text: trimmed,
+        replyToMessageId: replyId,
+        metadata: {'reply_preview': ?replyPreview, 'edited': false},
+      ),
+    );
+    _scheduleScrollToBottom(animate: true);
     try {
-      await ref.read(appApiProvider).call('dm_send', {
+      final res = await ref.read(appApiProvider).call('dm_send', {
         'conversation_id': widget.conversationId,
         'body': trimmed,
         'reply_to_id': ?replyId,
       });
-      _notifyPeer();
-      await _loadThread(silent: true, force: true);
+      await _removeLocal(tempId);
+      final raw = await _applySendResponse(res, force: true);
+      _notifyPeer(message: _sentPayload(raw, trimmed));
     } on Object catch (e) {
+      await _removeLocal(tempId);
       if (mounted) {
         _showSendError(e);
       }
@@ -425,24 +543,41 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       _replyToId = null;
       _replyPreview = null;
     });
+    // Fotograf yuklenirken sohbette hemen gorunsun: yerel onizleme eklenir.
+    final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}';
+    _localImages[tempId] = cropped;
+    await _chatCtrl.insertMessage(
+      Message.image(
+        id: tempId,
+        authorId: _myId,
+        createdAt: DateTime.now(),
+        source: '',
+        replyToMessageId: replyId,
+        metadata: const {'edited': false},
+      ),
+    );
+    _scheduleScrollToBottom(animate: true);
     try {
       final mediaId = await ref
           .read(mediaUploaderProvider)
           .uploadPhoto(bytes: cropped, mimeType: 'image/png');
-      await ref.read(appApiProvider).call('dm_send', {
+      final res = await ref.read(appApiProvider).call('dm_send', {
         'conversation_id': widget.conversationId,
         'kind': 'image',
         'media_id': mediaId,
         'body': '📷 Fotoğraf',
         'reply_to_id': ?replyId,
       });
-      _notifyPeer();
-      await _loadThread(silent: true, force: true);
+      await _removeLocal(tempId);
+      final raw = await _applySendResponse(res, force: true);
+      _notifyPeer(message: _sentPayload(raw, '📷 Fotoğraf'));
     } on Object catch (e) {
+      await _removeLocal(tempId);
       if (mounted) {
         _showSendError(e);
       }
     } finally {
+      _localImages.remove(tempId);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -486,6 +621,18 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
     if (mounted) setState(() => _recording = true);
   }
 
+  /// Kayit sirasindaki dalga icin son 22 genligi dondurur. Kayit yeni
+  /// basladiysa sifira yakin bir taban cizgisi gosterilir.
+  List<double> _recordBars() {
+    if (_liveAmps.isEmpty) {
+      return const [0.18, 0.3, 0.22, 0.35, 0.25, 0.4, 0.24, 0.33];
+    }
+    final recent = _liveAmps.length <= 22
+        ? _liveAmps
+        : _liveAmps.sublist(_liveAmps.length - 22);
+    return recent;
+  }
+
   Future<void> _stopRecording({bool send = true}) async {
     _recordTimer?.cancel();
     _ampSub?.cancel();
@@ -509,7 +656,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       final mediaId = await ref
           .read(mediaUploaderProvider)
           .uploadPhoto(bytes: bytes, mimeType: 'audio/mp4');
-      await ref.read(appApiProvider).call('dm_send', {
+      final res = await ref.read(appApiProvider).call('dm_send', {
         'conversation_id': widget.conversationId,
         'kind': 'audio',
         'media_id': mediaId,
@@ -518,8 +665,8 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         'body': '🎤 Sesli mesaj',
         'reply_to_id': ?replyId,
       });
-      _notifyPeer();
-      await _loadThread(silent: true, force: true);
+      final raw = await _applySendResponse(res, force: true);
+      _notifyPeer(message: _sentPayload(raw, '🎤 Sesli mesaj'));
     } on Object catch (e) {
       if (mounted) {
         _showSendError(e);
@@ -994,8 +1141,36 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   waveform: msg.waveform,
                                 ),
                         imageMessageBuilder:
-                            (_, msg, _, {required isSentByMe, groupStatus}) =>
-                                GestureDetector(
+                            (_, msg, _, {required isSentByMe, groupStatus}) {
+                              final local = _localImages[msg.id];
+                              if (local != null) {
+                                return ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Image.memory(
+                                        local,
+                                        width: 220,
+                                        height: 220,
+                                        fit: BoxFit.cover,
+                                      ),
+                                      const ColoredBox(
+                                        color: Color(0x33000000),
+                                      ),
+                                      SizedBox(
+                                        width: 26,
+                                        height: 26,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: colors.onStrong,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              return GestureDetector(
                                   onTap: msg.source.isEmpty
                                       ? null
                                       : () => showDialog<void>(
@@ -1024,40 +1199,95 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                             fit: BoxFit.cover,
                                           ),
                                   ),
-                                ),
+                                );
+                            },
                         composerBuilder: (_) => const SizedBox.shrink(),
                       ),
                     ),
                   ),
-                  if (_replyPreview != null)
-                    Container(
-                      width: double.infinity,
-                      color: surface,
-                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                      child: Row(
-                        children: [
-                          Container(width: 3, height: 28, color: lime),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              _replyPreview!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.bodySmall?.copyWith(
-                                color: colors.textSecondary,
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOut,
+                    alignment: Alignment.bottomLeft,
+                    child: _replyPreview == null
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                              decoration: BoxDecoration(
+                                color: colors.accentSoft,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.control,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 3,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: colors.accent,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              LucideIcons.reply,
+                                              size: 13,
+                                              color: colors.accent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Yanıtlanıyor',
+                                              style: context.text.labelSmall
+                                                  ?.copyWith(
+                                                    color: colors.accent,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: .3,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _replyPreview!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.text.bodySmall
+                                              ?.copyWith(
+                                                color: colors.textPrimary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Yanıtı iptal et',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: Icon(
+                                      LucideIcons.x,
+                                      size: 17,
+                                      color: colors.textSecondary,
+                                    ),
+                                    onPressed: () => setState(() {
+                                      _replyToId = null;
+                                      _replyPreview = null;
+                                    }),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: const Icon(LucideIcons.x, size: 18),
-                            onPressed: () => setState(() {
-                              _replyToId = null;
-                              _replyPreview = null;
-                            }),
-                          ),
-                        ],
-                      ),
-                    ),
+                  ),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOut,
@@ -1163,33 +1393,43 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                       onPressed: () => _stopRecording(send: false),
                       icon: Icon(LucideIcons.trash2, color: colors.error),
                     ),
+                    RecordingIndicator(color: colors.error),
+                    const SizedBox(width: 6),
                     Text(
                       '$m:$s',
                       style: context.text.labelLarge?.copyWith(
                         color: colors.error,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: SizedBox(
-                        height: 28,
+                        height: 34,
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            for (final amp
-                                in _liveAmps.isEmpty
-                                    ? const [0.25, 0.4, 0.3, 0.5, 0.35, 0.45]
-                                    : _liveAmps.reversed
-                                          .take(22)
-                                          .toList()
-                                          .reversed)
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 80),
-                                width: 3,
-                                height: 5 + amp * 20,
-                                decoration: BoxDecoration(
-                                  color: lime,
-                                  borderRadius: BorderRadius.circular(2),
+                            for (final (i, amp) in _recordBars().indexed)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 1.5,
+                                ),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 110),
+                                  curve: Curves.easeOut,
+                                  width: 3,
+                                  height: 5 + amp * 27,
+                                  decoration: BoxDecoration(
+                                    // Yeni ornekler daha belirgin: kayit
+                                    // ilerledikce dalga sönümleniyor gibi
+                                    // görünür.
+                                    color: lime.withValues(
+                                      alpha: 0.35 + 0.65 * (i / 21),
+                                    ),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
                                 ),
                               ),
                           ],
