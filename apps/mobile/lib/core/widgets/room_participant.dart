@@ -36,11 +36,16 @@ class RoomParticipant extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ProfileAvatar(
-              name: name,
-              imageUrl: imageUrl,
+            SpeakingPulse(
+              active: speaking,
+              color: colors.success,
               size: AppSizes.avatarMedium,
-              ringColor: speaking ? colors.success : null,
+              child: ProfileAvatar(
+                name: name,
+                imageUrl: imageUrl,
+                size: AppSizes.avatarMedium,
+                ringColor: speaking ? colors.success : null,
+              ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -71,6 +76,90 @@ class RoomParticipant extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Konuşan katılımcının avatarı çevresinde yumuşak bir nabız halkası.
+///
+/// Hareketin tek işi kimin konuştuğunu göstermek; bu yüzden yalnızca ölçek ve
+/// saydamlık değişiyor, yerleşim yeniden hesaplanmıyor. Sistem hareket azaltma
+/// istediğinde halka hiç çizilmez, avatarın sabit halkası yeterli olur.
+class SpeakingPulse extends StatefulWidget {
+  const SpeakingPulse({
+    required this.active,
+    required this.color,
+    required this.size,
+    required this.child,
+    super.key,
+  });
+
+  final bool active;
+  final Color color;
+  final double size;
+  final Widget child;
+
+  @override
+  State<SpeakingPulse> createState() => _SpeakingPulseState();
+}
+
+class _SpeakingPulseState extends State<SpeakingPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(SpeakingPulse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    if (widget.active) {
+      _controller.repeat(reverse: true);
+    } else {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active || context.reduceMotion) return widget.child;
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = Curves.easeInOut.transform(_controller.value);
+            final diameter = widget.size * (1 + 0.14 * t);
+            return IgnorePointer(
+              child: Container(
+                width: diameter,
+                height: diameter,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.color.withValues(alpha: 0.22 * (1 - t)),
+                ),
+              ),
+            );
+          },
+        ),
+        widget.child,
+      ],
     );
   }
 }
