@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/audio/ui_sounds.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -109,6 +110,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       }
       if (p['kind'] == 'dm_notify') {
         _setPeerTyping(false);
+        UiSounds.instance.play(UiSound.notify);
         _loadThread(silent: true);
       } else if (p['kind'] == 'typing') {
         _setPeerTyping(p['active'] != false);

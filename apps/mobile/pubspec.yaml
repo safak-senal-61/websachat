@@ -51,6 +51,7 @@ flutter:
     - assets/ui/avatars/
     - assets/ui/illustrations/
     - assets/ui/backgrounds/
+    - assets/sounds/
 
   fonts:
     - family: Inter

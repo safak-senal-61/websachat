@@ -1,0 +1,29 @@
+{
+  "schema": "sound-effects/1",
+  "title": "Websachat UI",
+  "seed": 20261226,
+  "variants": 3,
+  "channels": 1,
+  "level": { "mode": "match", "ceiling_dbtp": -1, "limit_db": 6 },
+  "sounds": [
+    { "id": "tap", "category": "ui", "recipe": "ui.select",
+      "params": { "base_hz": 1150, "brightness": 0.42 }, "trim_db": -4,
+      "notes": "buton basisi, secim" },
+    { "id": "success", "category": "ui", "recipe": "ui.confirm",
+      "params": { "base_hz": 620, "interval": 7, "brightness": 0.5 }, "trim_db": -1,
+      "notes": "takip et, odaya katil, kaydet" },
+    { "id": "error", "category": "ui", "recipe": "ui.error",
+      "params": { "base_hz": 210, "roughness": 0.5 }, "trim_db": -2,
+      "notes": "reddedilen islem, dogrulama hatasi" },
+    { "id": "notify", "category": "ui", "recipe": "ui.notify",
+      "params": { "base_hz": 1180, "interval": 5, "brightness": 0.55 }, "trim_db": -3,
+      "notes": "yeni bildirim, mesaj" },
+    { "id": "gift", "category": "ui", "recipe": "ui.success",
+      "params": { "base_hz": 660, "ring": 0.6, "sparkle": 0.6 }, "trim_db": -1,
+      "notes": "hediye gonderimi, VIP yukseltme" }
+  ],
+  "flows": [
+    { "name": "odaya katil", "sounds": ["tap", "success"], "gap": 0.12 },
+    { "name": "hediye gonder", "sounds": ["tap", "gift"], "gap": 0.1 }
+  ]
+}

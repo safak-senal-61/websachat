@@ -297,6 +297,15 @@ class SettingsScreen extends ConsumerWidget {
                             .setGiftAnimations(value),
                       ),
                       _SettingsSwitch(
+                        icon: LucideIcons.volume2,
+                        title: 'Arayüz sesleri',
+                        subtitle:
+                            'Dokunma, onay, hata ve bildirim sesleri kısık çalar',
+                        value: settings.uiSounds,
+                        onChanged: (value) =>
+                            ref.read(appSettingsProvider.notifier).setUiSounds(value),
+                      ),
+                      _SettingsSwitch(
                         icon: LucideIcons.listChecks,
                         title: 'Göndermeden önce onay',
                         subtitle: 'Jeton harcamadan önce özet gösterilir',

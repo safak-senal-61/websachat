@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/audio/ui_sounds.dart';
 import '../domain/gift.dart';
 
 /// Hediye efektini en üst katmanda oynatır: alttan bir boncuk yükselir,
@@ -160,9 +161,15 @@ class _GiftCelebrationState extends State<_GiftCelebration>
   static const _popAt = 0.28;
   static const _fadeAt = 0.88;
 
+  /// When the system asks for reduced motion the celebration keeps its gift,
+  /// its name and its glow but drops the bead, the burst and every movement,
+  /// and finishes sooner.
+  late final bool _reduced = WidgetsBinding
+      .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 4600),
+    duration: Duration(milliseconds: _reduced ? 2400 : 4600),
   );
   late final int _h = _hash(widget.gift.id);
   int get _style => _h % 12;
@@ -173,6 +180,7 @@ class _GiftCelebrationState extends State<_GiftCelebration>
   void initState() {
     super.initState();
     HapticFeedback.lightImpact();
+    UiSounds.instance.play(UiSound.gift);
     _c.forward().whenComplete(widget.onDone);
   }
 
@@ -206,24 +214,26 @@ class _GiftCelebrationState extends State<_GiftCelebration>
             final t = _c.value;
             final size = MediaQuery.sizeOf(context);
             final fade = 1 - _c01((t - _fadeAt) / (1 - _fadeAt));
-            final dim = (t < _popAt ? t / _popAt * 0.25 : 0.25) * fade;
+            final dim =
+                (_reduced || t >= _popAt ? 0.25 : t / _popAt * 0.25) * fade;
             final children = <Widget>[
               ColoredBox(color: Colors.black.withValues(alpha: dim)),
-              CustomPaint(
-                size: size,
-                painter: _FxPainter(
-                  t: t,
-                  popAt: _popAt,
-                  fadeAt: _fadeAt,
-                  shape: _shape,
-                  seed: _h,
-                  a: pal[0],
-                  b: pal[1],
+              if (!_reduced)
+                CustomPaint(
+                  size: size,
+                  painter: _FxPainter(
+                    t: t,
+                    popAt: _popAt,
+                    fadeAt: _fadeAt,
+                    shape: _shape,
+                    seed: _h,
+                    a: pal[0],
+                    b: pal[1],
+                  ),
                 ),
-              ),
             ];
 
-            if (t < _popAt) {
+            if (!_reduced && t < _popAt) {
               final u = t / _popAt;
               final pos = _beadPos(size, u);
               final r = 20 + 9 * u * u * u;
@@ -257,10 +267,14 @@ class _GiftCelebrationState extends State<_GiftCelebration>
                 ),
               );
             } else {
-              final p = _c01((t - _popAt) / (_fadeAt - _popAt));
-              final pose = _poseFor(_style, p);
+              final p = _reduced
+                  ? _c01(t / 0.15)
+                  : _c01((t - _popAt) / (_fadeAt - _popAt));
+              final pose = _reduced ? const _Pose() : _poseFor(_style, p);
               final op = _c01(p / 0.1) * fade;
-              final glow = (0.4 + 0.15 * math.sin(p * 12)) * pose.scale;
+              final glow = _reduced
+                  ? 0.45
+                  : (0.4 + 0.15 * math.sin(p * 12)) * pose.scale;
               Widget g = _image(200);
               g = Transform(
                 alignment: Alignment.center,

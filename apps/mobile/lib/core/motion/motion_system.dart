@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/ui_sounds.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 
@@ -123,16 +124,28 @@ class StaggeredReveal extends StatelessWidget {
   }
 }
 
-/// Small haptic + visual feedback helpers for success and error states.
+/// Haptic, audible and visual feedback helpers for actions and their results.
+///
+/// Haptics, sounds and motion stay paired here, so a gesture is acknowledged
+/// the same way everywhere and the sound can be switched off in one place.
 abstract final class MotionFeedback {
   /// Light tap confirmation (selection, follow, tab change).
-  static void select() => HapticFeedback.selectionClick();
+  static void select() {
+    HapticFeedback.selectionClick();
+    UiSounds.instance.play(UiSound.tap);
+  }
 
   /// Positive confirmation (gift sent, saved, restored).
-  static void success() => HapticFeedback.lightImpact();
+  static void success() {
+    HapticFeedback.lightImpact();
+    UiSounds.instance.play(UiSound.success);
+  }
 
   /// Negative feedback (validation error, failed request).
-  static void error() => HapticFeedback.heavyImpact();
+  static void error() {
+    HapticFeedback.heavyImpact();
+    UiSounds.instance.play(UiSound.error);
+  }
 }
 
 /// Horizontal shake used for invalid input and failed actions.
