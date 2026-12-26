@@ -47,6 +47,8 @@ flutter:
     - assets/figma/img/
     - assets/gifts/
     - assets/ui/buttons/
+    - assets/ui/stickers/
+    - assets/ui/gifts/
     - assets/ui/badges/
     - assets/ui/avatars/
     - assets/ui/illustrations/

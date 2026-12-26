@@ -43,10 +43,7 @@ extension _DiscoverEditorial on _DesignPageState {
     final feat = voice.isNotEmpty
         ? voice.first
         : (live.isNotEmpty ? live.first : null);
-    final liveShown = shown
-        .where((r) => r['kind'] == 'live')
-        .take(10)
-        .toList();
+    final liveShown = shown.where((r) => r['kind'] == 'live').take(10).toList();
     final loading = _loadingNow;
     final colors = context.colors;
     final gutter = context.pageGutter;
@@ -57,7 +54,12 @@ extension _DiscoverEditorial on _DesignPageState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.xxs, gutter - 8, 0),
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                AppSpacing.xxs,
+                gutter - 8,
+                0,
+              ),
               child: SizedBox(
                 height: AppSizes.minTapTarget,
                 child: Row(
@@ -125,9 +127,7 @@ extension _DiscoverEditorial on _DesignPageState {
                           SizedBox(height: AppSpacing.xs),
                           _AuthHeadline('Frekansını bul.'),
                           SizedBox(height: AppSpacing.sm),
-                          _AuthLead(
-                            'Sohbete katıl, yeni insanlarla tanış.',
-                          ),
+                          _AuthLead('Sohbete katıl, yeni insanlarla tanış.'),
                         ],
                       ),
                     ),
@@ -163,6 +163,8 @@ extension _DiscoverEditorial on _DesignPageState {
                     else
                       EmptyState(
                         icon: LucideIcons.headphones,
+                        illustration:
+                            'assets/ui/illustrations/ws_empty_room.png',
                         title: 'Şu anda açık oda yok.',
                         message: 'İlk odayı sen kur.',
                         actionLabel: 'Oda kur',
@@ -212,7 +214,9 @@ extension _DiscoverEditorial on _DesignPageState {
                             avatarName: _owner(liveShown[i]),
                             avatarUrl: _mediaUrl(
                               _s(
-                                _asMap(liveShown[i]['owner'])['avatar_media_id'],
+                                _asMap(
+                                  liveShown[i]['owner'],
+                                )['avatar_media_id'],
                               ),
                             ),
                             live: true,
@@ -251,7 +255,12 @@ extension _DiscoverEditorial on _DesignPageState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(gutter, AppSpacing.xxs, gutter - 8, 0),
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                AppSpacing.xxs,
+                gutter - 8,
+                0,
+              ),
               child: SizedBox(
                 height: AppSizes.minTapTarget,
                 child: Row(
@@ -371,8 +380,7 @@ extension _DiscoverEditorial on _DesignPageState {
                             ),
                             trailing:
                                 '${list.skip(1).elementAt(i)['listeners'] ?? 0}',
-                            onTap: () =>
-                                _enterRoom(list.skip(1).elementAt(i)),
+                            onTap: () => _enterRoom(list.skip(1).elementAt(i)),
                           ),
                         ),
                     const SizedBox(height: AppSpacing.xl),
@@ -535,9 +543,7 @@ extension _DiscoverEditorial on _DesignPageState {
               ),
               ListTile(
                 leading: Icon(
-                  iAmHost
-                      ? LucideIcons.slidersHorizontal
-                      : LucideIcons.star,
+                  iAmHost ? LucideIcons.slidersHorizontal : LucideIcons.star,
                 ),
                 title: Text(iAmHost ? 'Oda Yönetimi' : 'Oda Seviyesi'),
                 onTap: () {
@@ -617,7 +623,12 @@ extension _DiscoverEditorial on _DesignPageState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(gutter - 12, AppSpacing.xxs, gutter - 12, 0),
+              padding: EdgeInsets.fromLTRB(
+                gutter - 12,
+                AppSpacing.xxs,
+                gutter - 12,
+                0,
+              ),
               child: Row(
                 children: [
                   AnimatedIconButton(
@@ -729,19 +740,14 @@ extension _DiscoverEditorial on _DesignPageState {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final m in stage) seat(m),
-                          ],
+                          children: [for (final m in stage) seat(m)],
                         ),
                       ),
                     if (listeners.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.lg),
                       Row(
                         children: [
-                          Text(
-                            'Dinleyiciler',
-                            style: context.text.titleMedium,
-                          ),
+                          Text('Dinleyiciler', style: context.text.titleMedium),
                           const Spacer(),
                           Text(
                             '${listeners.length}',
@@ -757,8 +763,7 @@ extension _DiscoverEditorial on _DesignPageState {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final m in listeners)
-                              seat(m, compact: true),
+                            for (final m in listeners) seat(m, compact: true),
                           ],
                         ),
                       ),
@@ -808,9 +813,7 @@ extension _DiscoverEditorial on _DesignPageState {
                                 ProfileAvatar(
                                   name: _s(_asMap(m['user'])['name']),
                                   imageUrl: _mediaUrl(
-                                    _s(
-                                      _asMap(m['user'])['avatar_media_id'],
-                                    ),
+                                    _s(_asMap(m['user'])['avatar_media_id']),
                                   ),
                                   size: AppSizes.avatarSmall,
                                 ),
@@ -888,12 +891,8 @@ extension _DiscoverEditorial on _DesignPageState {
                     children: [
                       Expanded(
                         child: _RoomControl(
-                          icon: micOn
-                              ? LucideIcons.mic
-                              : LucideIcons.micOff,
-                          label: micOn
-                              ? 'Mikrofon açık'
-                              : 'Mikrofon kapalı',
+                          icon: micOn ? LucideIcons.mic : LucideIcons.micOff,
+                          label: micOn ? 'Mikrofon açık' : 'Mikrofon kapalı',
                           active: micOn,
                           onTap: mic,
                         ),
@@ -1074,8 +1073,7 @@ extension _DiscoverEditorial on _DesignPageState {
         Divider(color: colors.divider),
         _EditorialRow(
           title: 'Katılımcılar',
-          subtitle:
-              '${room['listeners'] ?? 0} dinleyici · $speakers konuşmacı',
+          subtitle: '${room['listeners'] ?? 0} dinleyici · $speakers konuşmacı',
           onTap: () => _membersSheet(members),
         ),
         Divider(color: colors.divider),
@@ -1090,10 +1088,8 @@ extension _DiscoverEditorial on _DesignPageState {
           title: 'Sohbet izinleri',
           subtitle: 'Yavaş mod ve mesaj izinleri',
           value: chatOpen ? 'Sohbet açık' : 'Sohbet kapalı',
-          onTap: () => _act('room_update', {
-            'room_id': _roomId,
-            'chat_open': !chatOpen,
-          }),
+          onTap: () =>
+              _act('room_update', {'room_id': _roomId, 'chat_open': !chatOpen}),
         ),
         Divider(color: colors.divider),
         _EditorialRow(
@@ -1106,10 +1102,8 @@ extension _DiscoverEditorial on _DesignPageState {
           title: 'Oda erişimi',
           subtitle: 'Odayı kimlerin bulabileceğini düzenle',
           value: isPublic ? 'Herkese açık' : 'Gizli oda',
-          onTap: () => _act('room_update', {
-            'room_id': _roomId,
-            'is_public': !isPublic,
-          }),
+          onTap: () =>
+              _act('room_update', {'room_id': _roomId, 'is_public': !isPublic}),
         ),
         Divider(color: colors.divider),
         const SizedBox(height: AppSpacing.lg),
@@ -1271,9 +1265,7 @@ extension _DiscoverEditorial on _DesignPageState {
         const SizedBox(height: AppSpacing.sm),
         _TaskRow(
           title: 'Bir hediye gönder',
-          subtitle: giftSent
-              ? 'Bugün tamamlandı'
-              : 'Bugün henüz tamamlanmadı',
+          subtitle: giftSent ? 'Bugün tamamlandı' : 'Bugün henüz tamamlanmadı',
           reward: '+80 XP',
           progress: giftSent ? 1 : 0,
         ),
@@ -1388,7 +1380,9 @@ class _EditorialRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: context.text.titleMedium?.copyWith(color: titleColor),
+                    style: context.text.titleMedium?.copyWith(
+                      color: titleColor,
+                    ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
@@ -1734,9 +1728,7 @@ class _RoomControl extends StatelessWidget {
           decoration: BoxDecoration(
             color: active ? colors.accentSoft : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadii.control),
-            border: Border.all(
-              color: active ? colors.accent : colors.border,
-            ),
+            border: Border.all(color: active ? colors.accent : colors.border),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1794,9 +1786,7 @@ class _TaskRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(title, style: context.text.titleMedium),
-              ),
+              Expanded(child: Text(title, style: context.text.titleMedium)),
               Text(
                 reward,
                 style: context.text.labelMedium?.copyWith(

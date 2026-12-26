@@ -383,6 +383,14 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
       child: Row(
         children: [
+          Image.asset(
+            'assets/ui/gifts/ws_gift_daily.png',
+            width: 34,
+            height: 34,
+            fit: BoxFit.contain,
+            semanticLabel: 'Hediye',
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text('Hediye Gönder', style: context.text.headlineSmall),
           ),
@@ -417,11 +425,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
                 color: colors.accentSoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                LucideIcons.gift,
-                color: colors.accent,
-                size: 22,
-              ),
+              child: Icon(LucideIcons.gift, color: colors.accent, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(

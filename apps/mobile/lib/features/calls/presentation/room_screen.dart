@@ -72,7 +72,9 @@ class RoomScreen extends ConsumerWidget {
                     children: [
                       Icon(
                         media.canPublish
-                            ? (media.micOn ? LucideIcons.mic : LucideIcons.micOff)
+                            ? (media.micOn
+                                  ? LucideIcons.mic
+                                  : LucideIcons.micOff)
                             : LucideIcons.headphones,
                         size: 18,
                         color: media.canPublish && media.micOn
@@ -113,10 +115,14 @@ class RoomScreen extends ConsumerWidget {
                       IconButton.filledTonal(
                         tooltip: media.micOn ? 'Sessize al' : 'Sesi aç',
                         onPressed: controller.toggleMic,
-                        icon: Icon(media.micOn ? LucideIcons.mic : LucideIcons.micOff),
+                        icon: Icon(
+                          media.micOn ? LucideIcons.mic : LucideIcons.micOff,
+                        ),
                       ),
                     IconButton.filledTonal(
-                      tooltip: media.speakerphoneOn ? 'Ahizeye geç' : 'Hoparlör',
+                      tooltip: media.speakerphoneOn
+                          ? 'Ahizeye geç'
+                          : 'Hoparlör',
                       onPressed: controller.toggleSpeakerphone,
                       icon: Icon(
                         media.speakerphoneOn
@@ -131,7 +137,9 @@ class RoomScreen extends ConsumerWidget {
                             : 'Kamerayı aç',
                         onPressed: controller.toggleCamera,
                         icon: Icon(
-                          media.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
+                          media.cameraOn
+                              ? LucideIcons.video
+                              : LucideIcons.videoOff,
                         ),
                       ),
                       IconButton.filledTonal(
@@ -180,9 +188,23 @@ class _Stage extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             if (!media.connected)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.xl),
-                child: Center(child: LoadingIndicator()),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        'assets/ui/illustrations/ws_loading_rocket.png',
+                        height: 132,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Odaya bağlanılıyor',
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      const LoadingIndicator(),
+                    ],
+                  ),
+                ),
               ),
             if (call.isAudience && videoPeers.isEmpty && media.connected)
               const Padding(
@@ -279,7 +301,9 @@ class _Stage extends StatelessWidget {
             if (media.peers.isEmpty && media.connected && !call.isAudience)
               const Padding(
                 padding: EdgeInsets.all(AppSpacing.xl),
-                child: Center(child: Text('Kimse katılmadı. Oda kodunu paylaş.')),
+                child: Center(
+                  child: Text('Kimse katılmadı. Oda kodunu paylaş.'),
+                ),
               ),
           ],
         ),

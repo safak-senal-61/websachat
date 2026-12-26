@@ -206,6 +206,8 @@ extension _AccountScreens on _DesignPageState {
             const SizedBox(height: AppSpacing.sm),
             reveal(_profileInterests(interests)),
           ],
+          const SizedBox(height: AppSpacing.sm),
+          reveal(_profileAchievements(level)),
           if (rooms.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             reveal(_profileRoomCard(rooms.first)),
@@ -448,10 +450,7 @@ extension _AccountScreens on _DesignPageState {
         ),
         if (bio.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            bio,
-            style: context.text.bodyMedium?.copyWith(height: 1.4),
-          ),
+          Text(bio, style: context.text.bodyMedium?.copyWith(height: 1.4)),
         ],
       ],
     );
@@ -561,11 +560,7 @@ extension _AccountScreens on _DesignPageState {
               color: colors.accentSoft,
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: Icon(
-              LucideIcons.trophy,
-              color: colors.accent,
-              size: 20,
-            ),
+            child: Icon(LucideIcons.trophy, color: colors.accent, size: 20),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -606,6 +601,58 @@ extension _AccountScreens on _DesignPageState {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Basarim rozetleri. Kilit durumu profildeki seviyeden turetilir;
+  /// boylece herkese "kazanilmis" gibi gosterilmez.
+  Widget _profileAchievements(int level) {
+    final colors = context.colors;
+    const badges = [
+      ('ws_badge_newbie', 'Yeni Başlayan', 1),
+      ('ws_badge_rising', 'Yükselen', 5),
+      ('ws_badge_master', 'Usta', 10),
+      ('ws_badge_legend', 'Efsane', 20),
+      ('ws_badge_gifter', 'Hediye Ustası', 30),
+      ('ws_badge_friend', 'Sadık Dost', 40),
+    ];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.media),
+        border: Border.all(color: colors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.medal, size: 17, color: colors.accent),
+              const SizedBox(width: AppSpacing.xs),
+              Text('Başarımlar', style: context.text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (var row = 0; row < 2; row++) ...[
+            if (row > 0) const SizedBox(height: AppSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final badge in badges.skip(row * 3).take(3))
+                  Expanded(
+                    child: _ProfileBadge(
+                      asset: badge.$1,
+                      label: badge.$2,
+                      earned: level >= badge.$3,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1309,5 +1356,54 @@ extension _AccountScreens on _DesignPageState {
   void _wireShorts(_H h) {
     h.labels['Takip et'] = () =>
         _showNotice('Kısa videolar henüz paylaşılamıyor.');
+  }
+}
+
+/// Profildeki tek bir basarim rozeti. Kilitli rozet soluk gosterilir.
+class _ProfileBadge extends StatelessWidget {
+  const _ProfileBadge({
+    required this.asset,
+    required this.label,
+    required this.earned,
+  });
+
+  final String asset;
+  final String label;
+  final bool earned;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      label: earned ? '$label kazanıldı' : '$label kilitli',
+      child: Opacity(
+        opacity: earned ? 1 : 0.34,
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            children: [
+              Image.asset(
+                'assets/ui/badges/$asset.png',
+                width: 52,
+                height: 52,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.labelSmall?.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

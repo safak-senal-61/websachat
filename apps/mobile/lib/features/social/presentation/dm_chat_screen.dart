@@ -119,8 +119,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         // tarafta ekstra HTTP turu beklemeden aninda gorunuyor.
         final body = p['message'];
         if (body is Map) {
-          final map = Map<String, dynamic>.from(body)
-            ..['mine'] = false;
+          final map = Map<String, dynamic>.from(body)..['mine'] = false;
           unawaited(_appendIncoming(map));
         } else {
           _loadThread(silent: true);
@@ -289,11 +288,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                 .toList()
           : const <Map<String, dynamic>>[];
 
-      await _applyThreadPayload(
-        peer: peer,
-        rawMsgs: rawMsgs,
-        force: force,
-      );
+      await _applyThreadPayload(peer: peer, rawMsgs: rawMsgs, force: force);
     } on Object catch (e) {
       if (!silent && mounted) {
         setState(() => _loading = false);
@@ -896,9 +891,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                   imageUrl: peerAvatarUrl,
                   size: 36,
                   online: _isPeerOnline,
-                  heroTag: _peer['id'] == null
-                      ? null
-                      : 'avatar-${_peer['id']}',
+                  heroTag: _peer['id'] == null ? null : 'avatar-${_peer['id']}',
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -985,9 +978,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                           color: _noticeIsModeration
                               ? colors.error.withValues(alpha: .1)
                               : colors.surfaceElevated,
-                          borderRadius: BorderRadius.circular(
-                            AppRadii.control,
-                          ),
+                          borderRadius: BorderRadius.circular(AppRadii.control),
                           border: Border.all(
                             color: _noticeIsModeration
                                 ? colors.error.withValues(alpha: .4)
@@ -1043,11 +1034,24 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                               bottomPadding: 12,
                             ),
                         emptyChatListBuilder: (_) => Center(
-                          child: Text(
-                            'Henüz mesaj yok. Merhaba de!',
-                            style: context.text.bodyMedium?.copyWith(
-                              color: colors.textSecondary,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/ui/stickers/ws_sticker_gg.png',
+                                width: 104,
+                                height: 96,
+                                fit: BoxFit.contain,
+                                semanticLabel: 'Sohbet çıkartması',
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                'Henüz mesaj yok. Merhaba de!',
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         chatMessageBuilder:
@@ -1171,35 +1175,35 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                 );
                               }
                               return GestureDetector(
-                                  onTap: msg.source.isEmpty
-                                      ? null
-                                      : () => showDialog<void>(
-                                          context: context,
-                                          builder: (_) => Dialog(
-                                            backgroundColor: Colors.black,
-                                            child: InteractiveViewer(
-                                              child: mediaImage(msg.source),
-                                            ),
+                                onTap: msg.source.isEmpty
+                                    ? null
+                                    : () => showDialog<void>(
+                                        context: context,
+                                        builder: (_) => Dialog(
+                                          backgroundColor: Colors.black,
+                                          child: InteractiveViewer(
+                                            child: mediaImage(msg.source),
                                           ),
                                         ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: msg.source.isEmpty
-                                        ? const SizedBox(
-                                            width: 180,
-                                            height: 140,
-                                            child: Center(
-                                              child: Icon(LucideIcons.imageOff),
-                                            ),
-                                          )
-                                        : mediaImage(
-                                            msg.source,
-                                            width: 220,
-                                            height: 220,
-                                            fit: BoxFit.cover,
+                                      ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: msg.source.isEmpty
+                                      ? const SizedBox(
+                                          width: 180,
+                                          height: 140,
+                                          child: Center(
+                                            child: Icon(LucideIcons.imageOff),
                                           ),
-                                  ),
-                                );
+                                        )
+                                      : mediaImage(
+                                          msg.source,
+                                          width: 220,
+                                          height: 220,
+                                          fit: BoxFit.cover,
+                                        ),
+                                ),
+                              );
                             },
                         composerBuilder: (_) => const SizedBox.shrink(),
                       ),
@@ -1380,9 +1384,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
             color: surface.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(
-              color: _recording
-                  ? lime.withValues(alpha: 0.55)
-                  : colors.divider,
+              color: _recording ? lime.withValues(alpha: 0.55) : colors.divider,
             ),
           ),
           child: _recording
