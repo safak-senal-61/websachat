@@ -110,7 +110,7 @@ jobs:
           ls -lh "$APK_DIR/websachat-release.apk"
 
       - name: Upload Release APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: websachat-release-apk
           path: ${{ steps.find.outputs.project_dir }}/build/app/outputs/flutter-apk/websachat-release.apk
