@@ -1,3 +1,6 @@
+import '../core/widgets/social_decoration.dart';
+import '../core/widgets/social_scaffold.dart';
+
 import 'dart:async';
 import 'dart:io';
 

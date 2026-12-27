@@ -47,7 +47,9 @@ class _OneSignalHostState extends ConsumerState<OneSignalHost> {
   void _handleNotificationTap(Map<String, dynamic> data) {
     if (!mounted) return;
     final route = data['route'];
-    final target = route is String && route.startsWith('/') ? route : '/notifications';
+    final target = route is String && route.startsWith('/')
+        ? route
+        : '/notifications';
     ref.read(routerProvider).go(target);
   }
 

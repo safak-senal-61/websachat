@@ -1,3 +1,6 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -97,7 +100,9 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     final id = ++_reactionSeq;
     final right = 18.0 + _rng.nextInt(48);
     setState(() {
-      _floating.add(_FloatingReaction(id: id, emoji: emoji, rightOffset: right));
+      _floating.add(
+        _FloatingReaction(id: id, emoji: emoji, rightOffset: right),
+      );
     });
     Future.delayed(const Duration(milliseconds: 1900), () {
       if (!mounted) return;
@@ -141,7 +146,10 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       final res = await ref.read(appApiProvider).call('match_candidates', {});
       if (!mounted) return;
       final list = res is List
-          ? res.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          ? res
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       setState(() {
         _candidates = list;
@@ -185,9 +193,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       ref.invalidate(appQueryProvider);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appErrorText(e))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(appErrorText(e))));
       }
     }
   }
@@ -272,9 +279,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       await _refreshChat();
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appErrorText(e))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(appErrorText(e))));
       }
     }
   }
@@ -294,10 +300,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
           children: [
             const ListTile(title: Text('Kullanıcıyı Şikayet Et')),
             for (final r in reasons)
-              ListTile(
-                title: Text(r),
-                onTap: () => Navigator.pop(ctx, r),
-              ),
+              ListTile(title: Text(r), onTap: () => Navigator.pop(ctx, r)),
           ],
         ),
       ),
@@ -309,9 +312,8 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       'reason': picked,
     });
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Şikayetin iletildi.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Şikayetin iletildi.')));
     }
   }
 
@@ -361,12 +363,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
         : (_index % _candidates.length) + 1;
 
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(
-        gutter - 12,
-        AppSpacing.xxs,
-        gutter - 12,
-        0,
-      ),
+      padding: EdgeInsets.fromLTRB(gutter - 12, AppSpacing.xxs, gutter - 12, 0),
       child: SizedBox(
         height: AppSizes.minTapTarget,
         child: Row(
@@ -555,7 +552,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(
+                            decoration: SocialDecoration(
                               color: colors.success,
                               shape: BoxShape.circle,
                             ),
@@ -597,7 +594,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                                 horizontal: AppSpacing.xs,
                                 vertical: AppSpacing.xxs,
                               ),
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 border: Border.all(color: colors.border),
                                 borderRadius: BorderRadius.circular(
                                   AppRadii.pill,
@@ -650,7 +647,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
       );
     }
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: colors.background,
       body: SafeArea(
         child: Column(
@@ -679,7 +676,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
     final followed = peer?['followed'] == true;
     final followTint = context.colors.accent;
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: Colors.black,
       body: ValueListenableBuilder<MediaState>(
         valueListenable: engine.state,
@@ -729,10 +726,14 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                 child: GestureDetector(
                   onPanUpdate: (d) => setState(() {
                     _pipOffset = Offset(
-                      (_pipOffset.dx + d.delta.dx)
-                          .clamp(8.0, screen.width - pipW - 8),
-                      (_pipOffset.dy + d.delta.dy)
-                          .clamp(48.0, screen.height - pipH - 180),
+                      (_pipOffset.dx + d.delta.dx).clamp(
+                        8.0,
+                        screen.width - pipW - 8,
+                      ),
+                      (_pipOffset.dy + d.delta.dy).clamp(
+                        48.0,
+                        screen.height - pipH - 180,
+                      ),
                     );
                   }),
                   onTap: () => setState(() => _swapVideos = !_swapVideos),
@@ -740,7 +741,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                       setState(() => _pipExpanded = !_pipExpanded),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    decoration: BoxDecoration(
+                    decoration: SocialDecoration(
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.white70, width: 1.5),
                       boxShadow: const [
@@ -758,7 +759,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                             bottom: 4,
                             child: Container(
                               padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 color: Colors.black54,
                                 borderRadius: BorderRadius.circular(999),
                               ),
@@ -856,7 +857,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           child: Container(
                             width: 40,
                             height: 40,
-                            decoration: BoxDecoration(
+                            decoration: SocialDecoration(
                               color: Colors.black.withValues(alpha: 0.45),
                               shape: BoxShape.circle,
                               border: Border.all(
@@ -892,72 +893,77 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxHeight: 140),
                               child: ListView.builder(
-                                  shrinkWrap: true,
-                                  reverse: true,
-                                  itemCount: _chatMessages.length,
-                                  itemBuilder: (_, i) {
-                                    final m = _chatMessages[
-                                        _chatMessages.length - 1 - i];
-                                    final mine = m['mine'] == true;
-                                    return Align(
-                                      alignment: mine
-                                          ? Alignment.centerRight
-                                          : Alignment.centerLeft,
-                                      child: Container(
-                                        margin: const EdgeInsets.symmetric(
-                                          vertical: 3,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: mine
-                                              ? colors.primary.withValues(
-                                                  alpha: 0.68,
-                                                )
-                                              : Colors.black.withValues(
-                                                  alpha: 0.45,
-                                                ),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          m['body']?.toString() ?? '',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
+                                shrinkWrap: true,
+                                reverse: true,
+                                itemCount: _chatMessages.length,
+                                itemBuilder: (_, i) {
+                                  final m =
+                                      _chatMessages[_chatMessages.length -
+                                          1 -
+                                          i];
+                                  final mine = m['mine'] == true;
+                                  return Align(
+                                    alignment: mine
+                                        ? Alignment.centerRight
+                                        : Alignment.centerLeft,
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        vertical: 3,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: SocialDecoration(
+                                        color: mine
+                                            ? colors.primary.withValues(
+                                                alpha: 0.68,
+                                              )
+                                            : Colors.black.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.14,
                                           ),
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
+                                      child: Text(
+                                        m['body']?.toString() ?? '',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
+                            ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               IconButton.filledTonal(
                                 style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.black.withValues(alpha: 0.45),
+                                  backgroundColor: Colors.black.withValues(
+                                    alpha: 0.45,
+                                  ),
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: ctrl.toggleMic,
                                 icon: Icon(
-                                  media.micOn ? LucideIcons.mic : LucideIcons.micOff,
+                                  media.micOn
+                                      ? LucideIcons.mic
+                                      : LucideIcons.micOff,
                                 ),
                               ),
                               IconButton.filledTonal(
                                 style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.black.withValues(alpha: 0.45),
+                                  backgroundColor: Colors.black.withValues(
+                                    alpha: 0.45,
+                                  ),
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: ctrl.toggleCamera,
@@ -969,8 +975,9 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                               ),
                               IconButton.filledTonal(
                                 style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.black.withValues(alpha: 0.45),
+                                  backgroundColor: Colors.black.withValues(
+                                    alpha: 0.45,
+                                  ),
                                   foregroundColor: Colors.white,
                                 ),
                                 onPressed: ctrl.switchCamera,
@@ -978,11 +985,14 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                               ),
                               IconButton.filledTonal(
                                 style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.black.withValues(alpha: 0.45),
+                                  backgroundColor: Colors.black.withValues(
+                                    alpha: 0.45,
+                                  ),
                                   foregroundColor: Colors.white,
                                 ),
-                                onPressed: peer == null ? null : _openGiftPicker,
+                                onPressed: peer == null
+                                    ? null
+                                    : _openGiftPicker,
                                 icon: const Icon(LucideIcons.gift),
                               ),
                               IconButton.filled(
@@ -997,7 +1007,7 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: BoxDecoration(
+                            decoration: SocialDecoration(
                               color: Colors.black.withValues(alpha: 0.45),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
@@ -1056,7 +1066,6 @@ class _VideoMatchScreenState extends ConsumerState<VideoMatchScreen> {
   }
 }
 
-
 class _DeckLabel extends StatelessWidget {
   const _DeckLabel(this.text);
 
@@ -1079,10 +1088,8 @@ class _DeckHeadline extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: context.text.headlineMedium,
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: context.text.headlineMedium);
 }
 
 class _DeckLead extends StatelessWidget {

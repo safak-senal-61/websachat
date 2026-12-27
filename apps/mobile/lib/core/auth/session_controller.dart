@@ -118,7 +118,9 @@ class SessionController extends Notifier<Session?> {
       body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
     );
     if (response.statusCode != 200) {
-      throw AuthFailure(_apiError(response, 'Kod geçersiz veya süresi dolmuş.'));
+      throw AuthFailure(
+        _apiError(response, 'Kod geçersiz veya süresi dolmuş.'),
+      );
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is! Map<String, dynamic>) {
@@ -153,7 +155,9 @@ class SessionController extends Notifier<Session?> {
       body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
     );
     if (response.statusCode != 200) {
-      throw AuthFailure(_apiError(response, 'Kod geçersiz veya süresi dolmuş.'));
+      throw AuthFailure(
+        _apiError(response, 'Kod geçersiz veya süresi dolmuş.'),
+      );
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     final token = decoded is Map<String, dynamic>

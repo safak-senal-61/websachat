@@ -78,7 +78,7 @@ extension _AccountEditorial on _DesignPageState {
       _ => (LucideIcons.bell, colors.accent, 'BİLDİRİM'),
     };
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,7 +209,7 @@ extension _AccountEditorial on _DesignPageState {
     final self = uid == null;
     final prof = self ? _qm('me') : _qm('profile_get', {'user_id': uid});
     final body = _profileBody(self: self, uid: uid, prof: prof);
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -437,7 +437,7 @@ extension _AccountEditorial on _DesignPageState {
       _ => 'Çevrimiçi',
     };
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -659,7 +659,7 @@ extension _AccountEditorial on _DesignPageState {
       }
     }
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -732,7 +732,7 @@ extension _AccountEditorial on _DesignPageState {
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(AppRadii.media),
                           border: Border.all(color: colors.divider),
@@ -837,7 +837,7 @@ extension _AccountEditorial on _DesignPageState {
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.sm,
                           ),
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             border: Border(
                               bottom: BorderSide(color: colors.divider),
                             ),
@@ -1143,7 +1143,7 @@ class _PillAction extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: colors.accentSoft,
             borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
@@ -1191,7 +1191,7 @@ class _FriendRow extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             border: Border(bottom: BorderSide(color: colors.divider)),
           ),
           child: Row(
@@ -1244,7 +1244,7 @@ class _FriendRow extends StatelessWidget {
                     horizontal: AppSpacing.md,
                   ),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: colors.accentSoft,
                     borderRadius: BorderRadius.circular(AppRadii.pill),
                   ),

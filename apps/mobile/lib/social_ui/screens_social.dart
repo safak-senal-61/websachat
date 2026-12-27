@@ -93,7 +93,7 @@ extension _SocialScreens on _DesignPageState {
                         child: Container(
                           width: 36,
                           height: 4,
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             color: colors.border,
                             borderRadius: BorderRadius.circular(2),
                           ),
@@ -373,7 +373,7 @@ extension _SocialScreens on _DesignPageState {
             ),
             child: Container(
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(AppRadii.control),
                 border: Border.all(color: colors.divider),
@@ -394,7 +394,7 @@ extension _SocialScreens on _DesignPageState {
                               : AppMotion.short,
                           curve: MotionSpec.emphasized,
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             color: _feedMode == item.$2
                                 ? colors.strong
                                 : Colors.transparent,
@@ -503,7 +503,7 @@ extension _SocialScreens on _DesignPageState {
                         ),
                       ),
                       DecoratedBox(
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.center,

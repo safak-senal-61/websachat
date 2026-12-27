@@ -228,7 +228,7 @@ extension _FeedEditorial on _DesignPageState {
       await _act('comment_add', {'post_id': id, 'body': t});
     }
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,7 +391,7 @@ extension _FeedEditorial on _DesignPageState {
               ),
             ),
             Container(
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.surface,
                 border: Border(top: BorderSide(color: colors.divider)),
               ),
@@ -457,7 +457,7 @@ extension _FeedEditorial on _DesignPageState {
               ? 'Okunmamış mesajın yok.'
               : 'Henüz sohbetin yok. Yeni mesaj ile başla.');
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -615,13 +615,13 @@ extension _FeedEditorial on _DesignPageState {
       context.go('/messages');
     }
 
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.surface,
                 border: Border(bottom: BorderSide(color: colors.divider)),
               ),
@@ -756,7 +756,7 @@ extension _FeedEditorial on _DesignPageState {
               ),
             ),
             Container(
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.surface,
                 border: Border(top: BorderSide(color: colors.divider)),
               ),
@@ -823,7 +823,7 @@ extension _FeedEditorial on _DesignPageState {
     final colors = context.colors;
     final gutter = context.pageGutter;
     final name = _params['name'] ?? 'Aras Demir';
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -933,7 +933,7 @@ extension _FeedEditorial on _DesignPageState {
     final colors = context.colors;
     final gutter = context.pageGutter;
     final name = _params['name'] ?? 'Aras Demir';
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -991,7 +991,7 @@ extension _FeedEditorial on _DesignPageState {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(
+                            decoration: SocialDecoration(
                               color: colors.success,
                               shape: BoxShape.circle,
                             ),
@@ -1025,7 +1025,7 @@ extension _FeedEditorial on _DesignPageState {
                       const SizedBox(height: AppSpacing.xl),
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.sm),
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(AppRadii.control),
                           border: Border.all(color: colors.divider),
@@ -1091,7 +1091,7 @@ extension _FeedEditorial on _DesignPageState {
     final colors = context.colors;
     final gutter = context.pageGutter;
     final name = _params['name'] ?? 'Aras Demir';
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1142,7 +1142,7 @@ extension _FeedEditorial on _DesignPageState {
                   children: [
                     Positioned.fill(
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(AppRadii.media),
                           border: Border.all(color: colors.divider),
@@ -1162,7 +1162,7 @@ extension _FeedEditorial on _DesignPageState {
                                   Container(
                                     width: 8,
                                     height: 8,
-                                    decoration: BoxDecoration(
+                                    decoration: SocialDecoration(
                                       color: colors.success,
                                       shape: BoxShape.circle,
                                     ),
@@ -1191,7 +1191,7 @@ extension _FeedEditorial on _DesignPageState {
                       child: Container(
                         width: 112,
                         padding: const EdgeInsets.all(AppSpacing.xs),
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: colors.surfaceElevated,
                           borderRadius: BorderRadius.circular(AppRadii.control),
                           border: Border.all(color: colors.accent),
@@ -1276,7 +1276,7 @@ class _ConversationRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           border: Border(bottom: BorderSide(color: colors.divider)),
         ),
         child: Row(
@@ -1317,7 +1317,7 @@ class _ConversationRow extends StatelessWidget {
             if (fresh)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
+                decoration: SocialDecoration(
                   color: colors.accent,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),

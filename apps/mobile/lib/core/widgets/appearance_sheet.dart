@@ -133,7 +133,8 @@ class _AppearanceOption extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (selected) Icon(LucideIcons.check, size: 20, color: colors.accent),
+              if (selected)
+                Icon(LucideIcons.check, size: 20, color: colors.accent),
             ],
           ),
         ),

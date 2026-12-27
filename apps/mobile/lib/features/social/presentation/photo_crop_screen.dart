@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -67,7 +69,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,

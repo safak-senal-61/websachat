@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -84,7 +86,7 @@ class _FollowListScreenState extends ConsumerState<FollowListScreen> {
   Widget build(BuildContext context) {
     final title = _followers ? 'Takipçiler' : 'Takip edilenler';
     final rows = _rows;
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: context.colors.background,
       appBar: CustomAppBar(
         title: title,
@@ -236,7 +238,7 @@ class _FollowPill extends StatelessWidget {
         curve: MotionSpec.emphasized,
         height: 36,
         constraints: const BoxConstraints(minWidth: 88),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           color: followed ? colors.surfaceElevated : colors.strong,
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(color: followed ? colors.border : colors.strong),

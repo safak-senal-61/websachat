@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -165,7 +167,10 @@ class _GiftCelebrationState extends State<_GiftCelebration>
   /// its name and its glow but drops the bead, the burst and every movement,
   /// and finishes sooner.
   late final bool _reduced = WidgetsBinding
-      .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .disableAnimations;
 
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -244,7 +249,7 @@ class _GiftCelebrationState extends State<_GiftCelebration>
                   width: r * 2,
                   height: r * 2,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
+                    decoration: SocialDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         center: const Alignment(-0.35, -0.45),
@@ -302,7 +307,7 @@ class _GiftCelebrationState extends State<_GiftCelebration>
                         Container(
                           width: 300,
                           height: 300,
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             shape: BoxShape.circle,
                             gradient: RadialGradient(
                               colors: [
@@ -332,7 +337,7 @@ class _GiftCelebrationState extends State<_GiftCelebration>
                         horizontal: 18,
                         vertical: 10,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: SocialDecoration(
                         color: Colors.black.withValues(alpha: 0.55),
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(

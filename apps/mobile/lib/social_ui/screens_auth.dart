@@ -100,7 +100,7 @@ class _AuthPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final gutter = context.pageGutter;
     final message = notice;
-    return Scaffold(
+    return SocialScaffold(
       body: Stack(
         children: [
           // Marka deseni: cok hafif, okunabilirligi bozmayan bir zemin.
@@ -208,8 +208,13 @@ class _AuthHeadline extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(title, style: context.text.displayMedium?.copyWith(height: 1.08));
+  Widget build(BuildContext context) => Text(
+    title,
+    style: context.text.headlineMedium?.copyWith(
+      height: 1.15,
+      fontWeight: FontWeight.w900,
+    ),
+  );
 }
 
 class _AuthLead extends StatelessWidget {
@@ -570,7 +575,7 @@ class _StepBar extends StatelessWidget {
     duration: MotionSpec.of(context, MotionSpec.standard),
     curve: MotionSpec.emphasized,
     height: 2,
-    decoration: BoxDecoration(
+    decoration: SocialDecoration(
       color: active ? color : context.colors.divider,
       borderRadius: BorderRadius.circular(1),
     ),
@@ -684,7 +689,7 @@ class _InterestRow extends StatelessWidget {
           curve: MotionSpec.emphasized,
           constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: selected ? colors.accentSoft : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadii.control),
             border: Border.all(

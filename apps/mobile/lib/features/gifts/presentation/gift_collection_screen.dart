@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,12 +52,10 @@ class GiftCollectionScreen extends ConsumerWidget {
     final unique = (data['total_unique'] as num?)?.toInt() ?? gifts.length;
     final total = (data['total_received'] as num?)?.toInt() ?? 0;
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: colors.background,
       appBar: CustomAppBar(
-        title: name.trim().isEmpty
-            ? 'Hediye koleksiyonu'
-            : '$name · hediyeler',
+        title: name.trim().isEmpty ? 'Hediye koleksiyonu' : '$name · hediyeler',
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(appQueryProvider(query)),
@@ -80,10 +80,7 @@ class GiftCollectionScreen extends ConsumerWidget {
                         child: SkeletonShimmer(
                           child: Column(
                             children: [
-                              SkeletonBox(
-                                height: 72,
-                                radius: AppRadii.media,
-                              ),
+                              SkeletonBox(height: 72, radius: AppRadii.media),
                               SizedBox(height: AppSpacing.md),
                               Expanded(
                                 child: Row(
@@ -116,17 +113,14 @@ class GiftCollectionScreen extends ConsumerWidget {
                       const EmptyState(
                         icon: LucideIcons.gift,
                         title: 'Henüz hediye yok',
-                        message:
-                            'İlk hediye geldiğinde burada sergilenir. Koleksiyonun nadirlik seviyeleriyle birlikte görünür.',
+                        message: 'İlk hediye geldiğinde burada sergilenir. Koleksiyonun nadirlik seviyeleriyle birlikte görünür.',
                       )
                     else ...[
                       RevealOnMount(child: _summary(context, unique, total)),
                       const SizedBox(height: AppSpacing.md),
                       for (var row = 0; row * columns < gifts.length; row++)
                         Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.sm,
-                          ),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -138,12 +132,12 @@ class GiftCollectionScreen extends ConsumerWidget {
                                       ? StaggeredReveal(
                                           index: row * columns + col,
                                           child: _GiftCard(
-                                            gift:
-                                                gifts[row * columns + col],
+                                            gift: gifts[row * columns + col],
                                             count:
-                                                counts[gifts[row * columns + col]
-                                                        .id] ??
-                                                    1,
+                                                counts[gifts[row * columns +
+                                                        col]
+                                                    .id] ??
+                                                1,
                                           ),
                                         )
                                       : const SizedBox.shrink(),
@@ -171,7 +165,7 @@ class GiftCollectionScreen extends ConsumerWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -253,7 +247,7 @@ class _GiftCard extends StatelessWidget {
         AppSpacing.sm,
         AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -273,7 +267,7 @@ class _GiftCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.xxs),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
+                decoration: SocialDecoration(
                   color: rarity.color.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
@@ -293,11 +287,8 @@ class _GiftCard extends StatelessWidget {
             child: Image.asset(
               gift.asset,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Icon(
-                LucideIcons.gift,
-                color: colors.textDisabled,
-                size: 38,
-              ),
+              errorBuilder: (_, _, _) =>
+                  Icon(LucideIcons.gift, color: colors.textDisabled, size: 38),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -314,7 +305,7 @@ class _GiftCard extends StatelessWidget {
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
+                decoration: SocialDecoration(
                   color: colors.surfaceElevated,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                   border: Border.all(color: colors.divider),

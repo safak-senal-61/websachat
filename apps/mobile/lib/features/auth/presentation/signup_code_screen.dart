@@ -1,3 +1,4 @@
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,7 +114,7 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -175,10 +176,7 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
                   ],
                   if (_notice != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    Text(
-                      _notice!,
-                      style: TextStyle(color: colors.accent),
-                    ),
+                    Text(_notice!, style: TextStyle(color: colors.accent)),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   PremiumButton(

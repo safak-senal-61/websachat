@@ -56,8 +56,7 @@ class OneSignalService {
     OneSignal.Debug.setLogLevel(level);
   }
 
-  bool get hasPermission =>
-      _initialized && OneSignal.Notifications.permission;
+  bool get hasPermission => _initialized && OneSignal.Notifications.permission;
 
   /// Asks the OS for notification permission only when it has not been granted
   /// yet, so returning users are never prompted twice.

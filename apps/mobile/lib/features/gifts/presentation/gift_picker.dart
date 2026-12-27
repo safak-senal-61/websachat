@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -370,7 +372,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       child: Container(
         width: 38,
         height: 4,
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           color: context.colors.border,
           borderRadius: BorderRadius.circular(99),
         ),
@@ -411,7 +413,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: colors.border),
@@ -421,7 +423,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.accentSoft,
                 shape: BoxShape.circle,
               ),
@@ -444,7 +446,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.accentSoft,
                 borderRadius: BorderRadius.circular(99),
               ),
@@ -539,7 +541,7 @@ class _GiftPickerState extends ConsumerState<GiftPicker> {
     final canSend = gift != null && total <= _coins && !_sending;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.divider)),
       ),

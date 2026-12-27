@@ -79,7 +79,8 @@ class AgoraCallEngine implements CallEngine {
           (connection, remoteUid, state, reason, elapsed) {
             final peer = _peers[remoteUid];
             if (peer == null) return;
-            final muted = state == RemoteAudioState.remoteAudioStateStopped ||
+            final muted =
+                state == RemoteAudioState.remoteAudioStateStopped ||
                 state == RemoteAudioState.remoteAudioStateFrozen;
             _peers[remoteUid] = RemotePeer(
               id: peer.id,
@@ -142,8 +143,7 @@ class AgoraCallEngine implements CallEngine {
             }
           },
       onError: (code, message) {
-        if (!joined.isCompleted &&
-            code != ErrorCodeType.errOk) {
+        if (!joined.isCompleted && code != ErrorCodeType.errOk) {
           // Non-fatal warnings may fire during join; let timeout guard fatal errors.
         }
         _state.value = _state.value.copyWith(error: 'agora:$code');

@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -116,8 +118,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
   }
 
   void _notify(String text) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _afterOpen() {
@@ -141,7 +142,7 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
     bool spin(String id) => busy && _pending == id;
     VoidCallback? act(VoidCallback fn) => busy ? null : fn;
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: context.colors.background,
       appBar: CustomAppBar(
         title: 'Görüşmeler',
@@ -225,7 +226,8 @@ class _CallsHomeScreenState extends ConsumerState<CallsHomeScreen> {
                 child: _Section(
                   icon: LucideIcons.phoneCall,
                   title: 'Kişiyi ara',
-                  description: 'Kullanıcı adıyla sesli veya görüntülü arama yap.',
+                  description:
+                      'Kullanıcı adıyla sesli veya görüntülü arama yap.',
                   children: [
                     TextField(
                       controller: _handle,
@@ -297,7 +299,7 @@ class _Section extends StatelessWidget {
     final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -310,7 +312,7 @@ class _Section extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(
+                decoration: SocialDecoration(
                   color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(AppRadii.control - 2),
                 ),

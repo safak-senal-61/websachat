@@ -72,14 +72,11 @@ class _PartyGameSheet extends ConsumerWidget {
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: colors.primaryContainer,
-                    child: Icon(
-                      switch (kind) {
-                        PartyGameKind.spy => LucideIcons.eye,
-                        PartyGameKind.truthOrDare => LucideIcons.dices,
-                        PartyGameKind.trivia => LucideIcons.zap,
-                      },
-                      color: colors.primary,
-                    ),
+                    child: Icon(switch (kind) {
+                      PartyGameKind.spy => LucideIcons.eye,
+                      PartyGameKind.truthOrDare => LucideIcons.dices,
+                      PartyGameKind.trivia => LucideIcons.zap,
+                    }, color: colors.primary),
                   ),
                   title: Text(kind.title),
                   subtitle: Text(kind.subtitle),
@@ -208,13 +205,14 @@ class _SpyCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   word,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (state.revealed) ...[
                   const SizedBox(height: 12),
-                  Text('Casus: ${state.spyPlayerId ?? '-'} (${state.secondaryPrompt})'),
+                  Text(
+                    'Casus: ${state.spyPlayerId ?? '-'} (${state.secondaryPrompt})',
+                  ),
                 ],
               ],
             ),
@@ -276,7 +274,9 @@ class _TriviaCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: OutlinedButton(
-              onPressed: state.selectedAnswer == null ? () => onAnswer(i) : null,
+              onPressed: state.selectedAnswer == null
+                  ? () => onAnswer(i)
+                  : null,
               style: OutlinedButton.styleFrom(
                 backgroundColor: state.selectedAnswer == null
                     ? null
@@ -290,10 +290,7 @@ class _TriviaCard extends StatelessWidget {
             ),
           ),
         if (state.selectedAnswer != null)
-          FilledButton(
-            onPressed: onNext,
-            child: const Text('Sonraki Soru'),
-          ),
+          FilledButton(onPressed: onNext, child: const Text('Sonraki Soru')),
       ],
     );
   }

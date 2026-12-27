@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +98,7 @@ class _AppShellState extends ConsumerState<AppShell>
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && shell.currentIndex != 0) shell.goBranch(0);
       },
-      child: Scaffold(
+      child: SocialScaffold(
         body: FloatingNavigation(
           body: shell,
           selectedIndex: shell.currentIndex,

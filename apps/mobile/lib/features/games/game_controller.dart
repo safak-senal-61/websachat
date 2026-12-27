@@ -6,8 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../realtime/realtime_client.dart';
 import 'game_models.dart';
 
-final partyGameProvider =
-    NotifierProvider<PartyGameController, PartyGameState>(
+final partyGameProvider = NotifierProvider<PartyGameController, PartyGameState>(
   PartyGameController.new,
 );
 

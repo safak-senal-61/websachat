@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +53,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     ];
     final visible = items.where(_matches).toList(growable: false);
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         titleSpacing: 4,
@@ -215,7 +217,7 @@ class _UnreadPill extends StatelessWidget {
     final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.accentSoft,
         borderRadius: BorderRadius.circular(999),
       ),

@@ -1,3 +1,4 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -37,13 +38,14 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
     final dot = Container(
       width: widget.size,
       height: widget.size,
-      decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+      decoration: SocialDecoration(color: widget.color, shape: BoxShape.circle),
     );
     if (context.reduceMotion) return dot;
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.35, end: 1).animate(
-        CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-      ),
+      opacity: Tween<double>(
+        begin: 0.35,
+        end: 1,
+      ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut)),
       child: dot,
     );
   }

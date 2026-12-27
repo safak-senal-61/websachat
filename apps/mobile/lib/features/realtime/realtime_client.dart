@@ -83,11 +83,9 @@ class RealtimeClient {
   bool broadcast(List<String> users, Object payload) {
     final socket = _socket;
     if (socket == null || users.isEmpty) return false;
-    socket.add(jsonEncode({
-      'type': 'broadcast',
-      'users': users,
-      'payload': payload,
-    }));
+    socket.add(
+      jsonEncode({'type': 'broadcast', 'users': users, 'payload': payload}),
+    );
     return true;
   }
 

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../media/media_image.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
-import 'social_art.dart';
 
 /// Fotoğraf varsa onu, yoksa ya da yüklenemezse baş harfleri gösteren avatar.
 /// İsteğe bağlı olarak çevrimiçi göstergesi ekler. [heroTag] verilirse
@@ -30,14 +29,18 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final url = imageUrl?.trim() ?? '';
-    final index = name.runes.fold<int>(
-      0,
-      (sum, rune) => (sum * 31 + rune) % people.length,
-    );
     final fallback = Semantics(
       label: name,
       image: true,
-      child: ClipOval(child: art(people[index], size, size, false)),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/social/avatar_default.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+        ),
+      ),
     );
     Widget avatar = url.isEmpty
         ? fallback

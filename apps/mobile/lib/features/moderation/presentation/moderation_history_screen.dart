@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,7 +28,7 @@ class ModerationHistoryScreen extends ConsumerWidget {
         if (item is Map) Map<String, dynamic>.from(item),
     ];
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: colors.background,
       appBar: const CustomAppBar(title: 'Moderasyon geçmişi'),
       body: RefreshIndicator(
@@ -36,7 +38,7 @@ class ModerationHistoryScreen extends ConsumerWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.accentSoft,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: colors.border),
@@ -69,15 +71,15 @@ class ModerationHistoryScreen extends ConsumerWidget {
               ErrorState(
                 title: 'Moderasyon geçmişi yüklenemedi',
                 message: appErrorText(async.error!),
-                onRetry: () =>
-                    ref.invalidate(appQueryProvider(AppQuery('moderation_history'))),
+                onRetry: () => ref.invalidate(
+                  appQueryProvider(AppQuery('moderation_history')),
+                ),
               )
             else if (items.isEmpty)
               const EmptyState(
                 icon: LucideIcons.shieldCheck,
                 title: 'Moderasyon kaydın yok',
-                message:
-                    'Topluluk kurallarına uyduğun için teşekkürler. Engellenen içerikler burada görünür.',
+                message: 'Topluluk kurallarına uyduğun için teşekkürler. Engellenen içerikler burada görünür.',
               )
             else
               for (var i = 0; i < items.length; i++) ...[
@@ -148,7 +150,7 @@ class _ModerationCard extends StatelessWidget {
     final appealStatus = appeal['status']?.toString() ?? '';
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md - 2),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -161,7 +163,10 @@ class _ModerationCard extends StatelessWidget {
               Container(
                 width: 9,
                 height: 9,
-                decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
+                decoration: SocialDecoration(
+                  color: tone,
+                  shape: BoxShape.circle,
+                ),
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -174,7 +179,9 @@ class _ModerationCard extends StatelessWidget {
               ),
               Text(
                 _date(item['created_at']),
-                style: context.text.labelSmall?.copyWith(color: colors.textSecondary),
+                style: context.text.labelSmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -196,7 +203,10 @@ class _ModerationCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               _tag(context, item['source']?.toString() ?? 'mesaj'),
-              _tag(context, item['status']?.toString() == 'resolved' ? 'kapatıldı' : 'açık'),
+              _tag(
+                context,
+                item['status']?.toString() == 'resolved' ? 'kapatıldı' : 'açık',
+              ),
               if (appealStatus.isNotEmpty)
                 _tag(
                   context,
@@ -208,11 +218,14 @@ class _ModerationCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (appeal['reviewer_note']?.toString().trim().isNotEmpty == true) ...[
+          if (appeal['reviewer_note']?.toString().trim().isNotEmpty ==
+              true) ...[
             const SizedBox(height: 9),
             Text(
               'İnceleme notu: ${appeal['reviewer_note']}',
-              style: context.text.bodySmall?.copyWith(color: colors.textSecondary),
+              style: context.text.bodySmall?.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ],
           if (appeal.isEmpty) ...[
@@ -233,14 +246,16 @@ class _ModerationCard extends StatelessWidget {
 
   Widget _tag(BuildContext context, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
+    decoration: SocialDecoration(
       color: context.colors.background,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: context.colors.border),
     ),
     child: Text(
       text,
-      style: context.text.labelSmall?.copyWith(color: context.colors.textSecondary),
+      style: context.text.labelSmall?.copyWith(
+        color: context.colors.textSecondary,
+      ),
     ),
   );
 
@@ -301,63 +316,65 @@ class _AppealSheetState extends State<_AppealSheet> {
     return RevealOnMount(
       offset: const Offset(0, 0.06),
       child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Moderasyon kaydına itiraz',
-            style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'Kararın neden yanlış olduğunu kısaca anlat. İtirazın yönetici incelemesine gönderilir.',
-            style: context.text.bodySmall?.copyWith(
-              color: colors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _controller,
-            minLines: 4,
-            maxLines: 7,
-            maxLength: 1000,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: 'İtiraz gerekçen...',
-              errorText: _error,
-              filled: true,
-              fillColor: colors.background,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.border),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Moderasyon kaydına itiraz',
+              style: context.text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _sending ? null : _submit,
-              icon: _sending
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(LucideIcons.send, size: 18),
-              label: Text(_sending ? 'Gönderiliyor...' : 'İtirazı gönder'),
+            const SizedBox(height: 5),
+            Text(
+              'Kararın neden yanlış olduğunu kısaca anlat. İtirazın yönetici incelemesine gönderilir.',
+              style: context.text.bodySmall?.copyWith(
+                color: colors.textSecondary,
+                height: 1.4,
+              ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _controller,
+              minLines: 4,
+              maxLines: 7,
+              maxLength: 1000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: 'İtiraz gerekçen...',
+                errorText: _error,
+                filled: true,
+                fillColor: colors.background,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.border),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _sending ? null : _submit,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(LucideIcons.send, size: 18),
+                label: Text(_sending ? 'Gönderiliyor...' : 'İtirazı gönder'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

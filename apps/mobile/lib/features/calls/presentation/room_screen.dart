@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +26,7 @@ class RoomScreen extends ConsumerWidget {
       return _Ended(minutes: call.billedMinutes);
     }
     if (engine == null || room == null) {
-      return Scaffold(
+      return SocialScaffold(
         body: Center(
           child: TextButton(
             onPressed: () => context.go('/rooms'),
@@ -36,7 +38,7 @@ class RoomScreen extends ConsumerWidget {
 
     return PopScope(
       canPop: false,
-      child: Scaffold(
+      child: SocialScaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
           title: Text(room.mode.label),
@@ -225,7 +227,7 @@ class _Stage extends StatelessWidget {
                 itemBuilder: (_, index) {
                   final peer = videoPeers[index];
                   return DecoratedBox(
-                    decoration: BoxDecoration(
+                    decoration: SocialDecoration(
                       borderRadius: BorderRadius.circular(AppRadiiValue.tile),
                       border: peer.isSpeaking
                           ? Border.all(color: colors.primary, width: 2.5)
@@ -245,7 +247,7 @@ class _Stage extends StatelessWidget {
                                 horizontal: 8,
                                 vertical: 3,
                               ),
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 color: Colors.black54,
                                 borderRadius: BorderRadius.circular(999),
                               ),
@@ -271,7 +273,7 @@ class _Stage extends StatelessWidget {
                   child: AspectRatio(
                     aspectRatio: 3 / 4,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
+                      decoration: SocialDecoration(
                         borderRadius: BorderRadius.circular(AppRadiiValue.tile),
                         border: peer.isSpeaking
                             ? Border.all(color: colors.primary, width: 2.5)
@@ -314,7 +316,7 @@ class _Stage extends StatelessWidget {
             width: 112,
             height: 156,
             child: DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 borderRadius: BorderRadius.circular(AppRadiiValue.tile),
                 border: Border.all(
                   color: media.localSpeaking ? colors.primary : colors.outline,
@@ -346,7 +348,7 @@ class _Ended extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
+    return SocialScaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

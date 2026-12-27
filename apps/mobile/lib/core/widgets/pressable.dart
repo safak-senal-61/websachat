@@ -54,9 +54,7 @@ class _PressableState extends State<Pressable> {
             },
       child: AnimatedScale(
         scale: _down ? MotionSpec.scale(context, widget.pressedScale) : 1,
-        duration: Duration(
-          milliseconds: _down ? 90 : 260,
-        ),
+        duration: Duration(milliseconds: _down ? 90 : 260),
         curve: _down ? Curves.easeOut : MotionSpec.spring,
         child: AnimatedOpacity(
           opacity: _down ? .85 : 1,

@@ -1,3 +1,4 @@
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,7 +102,7 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -111,86 +112,83 @@ class _PasswordCodeScreenState extends ConsumerState<PasswordCodeScreen> {
               child: RevealOnMount(
                 offset: const Offset(0, 0.05),
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Geri',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 44,
-                          height: 44,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Geri',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 44,
+                            height: 44,
+                          ),
+                          onPressed: () => context.go('/forgot-password'),
+                          icon: const Icon(LucideIcons.arrowLeft),
                         ),
-                        onPressed: () => context.go('/forgot-password'),
-                        icon: const Icon(LucideIcons.arrowLeft),
+                        const Spacer(),
+                        const Wordmark(fontSize: 23),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Text('Kodu gir', style: context.text.displaySmall),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '$_email adresine gönderdiğimiz kodu gir; '
+                      'ardından yeni şifreni belirleyeceksin.',
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
                       ),
-                      const Spacer(),
-                      const Wordmark(fontSize: 23),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    TextField(
+                      controller: _code,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      style: const TextStyle(
+                        fontSize: 22,
+                        letterSpacing: 6,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Doğrulama kodu',
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(_error!, style: TextStyle(color: colors.error)),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Text('Kodu gir', style: context.text.displaySmall),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    '$_email adresine gönderdiğimiz kodu gir; '
-                    'ardından yeni şifreni belirleyeceksin.',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  TextField(
-                    controller: _code,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
+                    if (_notice != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(_notice!, style: TextStyle(color: colors.accent)),
                     ],
-                    style: const TextStyle(
-                      fontSize: 22,
-                      letterSpacing: 6,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: AppSpacing.xl),
+                    PremiumButton(
+                      label: 'Kodu doğrula',
+                      loading: _busy,
+                      onPressed: _submit,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Doğrulama kodu',
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: _busy ? null : _resend,
+                      child: const Text('Kodu tekrar gönder'),
                     ),
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Text(_error!, style: TextStyle(color: colors.error)),
-                  ],
-                  if (_notice != null) ...[
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      _notice!,
-                      style: TextStyle(color: colors.accent),
+                      'E-posta gelmezse spam klasörüne bak ya da '
+                      'support@websachat.com adresine yaz.',
+                      textAlign: TextAlign.center,
+                      style: context.text.labelSmall?.copyWith(
+                        color: colors.textDisabled,
+                      ),
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.xl),
-                  PremiumButton(
-                    label: 'Kodu doğrula',
-                    loading: _busy,
-                    onPressed: _submit,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(
-                    onPressed: _busy ? null : _resend,
-                    child: const Text('Kodu tekrar gönder'),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'E-posta gelmezse spam klasörüne bak ya da '
-                    'support@websachat.com adresine yaz.',
-                    textAlign: TextAlign.center,
-                    style: context.text.labelSmall?.copyWith(
-                      color: colors.textDisabled,
-                    ),
-                  ),
-                ],
                 ),
               ),
             ),

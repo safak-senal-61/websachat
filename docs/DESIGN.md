@@ -1,3 +1,11 @@
+# Görseller ve sayfa yüzeyleri güncellemesi
+
+Uygulama artık kaynak pano resimlerini çalışma anında kırpmaz. 164 ayrı şeffaf PNG, kaynak koordinatlarıyla birlikte `apps/mobile/assets/social/parts/` ve `parts.json` içinde bulunur. Varsayılan avatar yüksek çözünürlükte yeniden üretildi. Kullanıcı fotoğrafları değişmedi.
+
+`SocialScaffold` hesap, içerik, çağrı ve sosyal sayfaların ortak zeminini çizer. `SocialDecoration` bu ekranlardaki kart ve panellere kesik köşeli geometri verir. Daire avatarlar ve fotoğraf alanları kendi geometrisini korur. Sayfa içerikleri, API işlemleri ve yönlendirmeleri mevcut sözleşmeleri kullanır. Bu değişiklik ekranların tamamının bilgi mimarisini yeniden yazmaz.
+
+Kaynak panolardaki küçük ikonların özgün çözünürlüğü sınırlıdır. Şeffaflaştırma ayrıntı üretmez. Büyük gösterilecek diğer çizimler ayrıca yüksek çözünürlükte üretilmelidir.
+
 # Websachat mobil arayüzü
 
 Giriş yapan kullanıcı için başlangıç rotası `/feed`. Ana sayfa arkadaşları ve önerileri, dinleyici sayısına göre odaları, bildirim sayısını ve sosyal akışı sunucudan okur. Açık oda yoksa oda oluşturma seçeneği gösterilir. Çizimler yalnızca kapak ve varsayılan avatar olarak kullanılır.

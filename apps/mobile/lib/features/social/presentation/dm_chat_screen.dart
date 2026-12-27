@@ -1,3 +1,6 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -865,7 +868,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _emojiOpen) setState(() => _emojiOpen = false);
       },
-      child: Scaffold(
+      child: SocialScaffold(
         backgroundColor: bg,
         appBar: AppBar(
           backgroundColor: colors.background,
@@ -931,7 +934,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                       width: 7,
                                       height: 7,
                                       margin: const EdgeInsets.only(right: 5),
-                                      decoration: BoxDecoration(
+                                      decoration: SocialDecoration(
                                         color: colors.success,
                                         shape: BoxShape.circle,
                                       ),
@@ -974,7 +977,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                           horizontal: AppSpacing.sm,
                           vertical: AppSpacing.xs,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: _noticeIsModeration
                               ? colors.error.withValues(alpha: .1)
                               : colors.surfaceElevated,
@@ -1103,7 +1106,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                           horizontal: 8,
                                           vertical: 4,
                                         ),
-                                        decoration: BoxDecoration(
+                                        decoration: SocialDecoration(
                                           color: Colors.black.withValues(
                                             alpha: 0.14,
                                           ),
@@ -1219,7 +1222,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                             padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
                             child: Container(
                               padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 color: colors.accentSoft,
                                 borderRadius: BorderRadius.circular(
                                   AppRadii.control,
@@ -1230,7 +1233,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   Container(
                                     width: 3,
                                     height: 34,
-                                    decoration: BoxDecoration(
+                                    decoration: SocialDecoration(
                                       color: colors.accent,
                                       borderRadius: BorderRadius.circular(2),
                                     ),
@@ -1306,7 +1309,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   horizontal: 12,
                                   vertical: 8,
                                 ),
-                                decoration: BoxDecoration(
+                                decoration: SocialDecoration(
                                   color: colors.surfaceElevated,
                                   borderRadius: BorderRadius.circular(
                                     AppRadii.media,
@@ -1380,7 +1383,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: surface.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(
@@ -1423,7 +1426,7 @@ class _DmChatScreenState extends ConsumerState<DmChatScreen>
                                   curve: Curves.easeOut,
                                   width: 3,
                                   height: 5 + amp * 27,
-                                  decoration: BoxDecoration(
+                                  decoration: SocialDecoration(
                                     // Yeni ornekler daha belirgin: kayit
                                     // ilerledikce dalga sönümleniyor gibi
                                     // görünür.
@@ -1605,7 +1608,7 @@ class _SwipeTimestampWrapperState extends State<_SwipeTimestampWrapper> {
                 opacity: replyProgress,
                 child: Container(
                   padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: context.colors.accent.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
@@ -1670,7 +1673,7 @@ class _TypingDotsState extends State<_TypingDots>
                 child: Container(
                   width: widget.size,
                   height: widget.size,
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: widget.color,
                     shape: BoxShape.circle,
                   ),

@@ -21,9 +21,7 @@ class Gift {
       category: json['category']?.toString().trim().isNotEmpty == true
           ? json['category'].toString().trim()
           : 'Diğer',
-      asset: suppliedAsset.isNotEmpty
-          ? suppliedAsset
-          : 'assets/gifts/$id.webp',
+      asset: suppliedAsset.isNotEmpty ? suppliedAsset : 'assets/gifts/$id.webp',
       popular: json['popular'] == true,
       variant: json['variant']?.toString() ?? 'Klasik',
     );

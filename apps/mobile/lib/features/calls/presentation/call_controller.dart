@@ -202,7 +202,9 @@ class CallController extends Notifier<CallState> {
           .end(channel)
           .timeout(const Duration(seconds: 10));
     } on Object catch (error, stackTrace) {
-      debugPrint('call-controller: _safeEnd($channel) failed: $error\n$stackTrace');
+      debugPrint(
+        'call-controller: _safeEnd($channel) failed: $error\n$stackTrace',
+      );
       return null;
     }
   }

@@ -37,21 +37,26 @@ class PremiumButtonBorder extends OutlinedBorder {
   EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
 
   @override
-  ShapeBorder scale(double t) =>
-      PremiumButtonBorder(shape: shape, radius: radius * t, side: side.scale(t));
+  ShapeBorder scale(double t) => PremiumButtonBorder(
+    shape: shape,
+    radius: radius * t,
+    side: side.scale(t),
+  );
 
   @override
-  OutlinedBorder copyWith({BorderSide? side}) =>
-      PremiumButtonBorder(shape: shape, radius: radius, side: side ?? this.side);
+  OutlinedBorder copyWith({BorderSide? side}) => PremiumButtonBorder(
+    shape: shape,
+    radius: radius,
+    side: side ?? this.side,
+  );
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
     switch (shape) {
       case PremiumButtonShape.capsule:
-        return Path()
-          ..addRRect(
-            RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
-          );
+        return Path()..addRRect(
+          RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+        );
       case PremiumButtonShape.ticket:
         final notch = rect.height * 0.22;
         final r = Radius.circular(rect.height * 0.34);
@@ -76,12 +81,7 @@ class PremiumButtonBorder extends OutlinedBorder {
         return Path()
           ..moveTo(rect.left + cut, rect.top)
           ..lineTo(rect.right - cut, rect.top)
-          ..quadraticBezierTo(
-            rect.right,
-            rect.top,
-            rect.right,
-            rect.top + cut,
-          )
+          ..quadraticBezierTo(rect.right, rect.top, rect.right, rect.top + cut)
           ..lineTo(rect.right, rect.bottom - cut)
           ..quadraticBezierTo(
             rect.right,
@@ -102,16 +102,15 @@ class PremiumButtonBorder extends OutlinedBorder {
       case PremiumButtonShape.bump:
         final small = Radius.circular(math.min(radius, rect.height * 0.34));
         final large = Radius.circular(rect.height / 2);
-        return Path()
-          ..addRRect(
-            RRect.fromRectAndCorners(
-              rect,
-              topLeft: small,
-              bottomLeft: small,
-              topRight: large,
-              bottomRight: large,
-            ),
-          );
+        return Path()..addRRect(
+          RRect.fromRectAndCorners(
+            rect,
+            topLeft: small,
+            bottomLeft: small,
+            topRight: large,
+            bottomRight: large,
+          ),
+        );
     }
   }
 
@@ -127,6 +126,9 @@ class PremiumButtonBorder extends OutlinedBorder {
       ..strokeJoin = StrokeJoin.round;
     // Cizgi yarim kalinlikta iceri alinir; aksi halde siluet kirpiliyor.
     final inset = side.width / 2;
-    canvas.drawPath(getOuterPath(rect.deflate(inset), textDirection: textDirection), paint);
+    canvas.drawPath(
+      getOuterPath(rect.deflate(inset), textDirection: textDirection),
+      paint,
+    );
   }
 }

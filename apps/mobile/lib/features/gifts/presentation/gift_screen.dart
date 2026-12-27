@@ -1,3 +1,4 @@
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -22,7 +23,7 @@ class GiftScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: context.colors.background,
       appBar: CustomAppBar(
         title: toName.trim().isEmpty ? 'Hediye Gönder' : '$toName için hediye',

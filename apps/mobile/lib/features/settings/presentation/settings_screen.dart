@@ -1,3 +1,6 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -53,14 +56,13 @@ class SettingsScreen extends ConsumerWidget {
     final canClaim = wallet['can_claim'] == true;
 
     var sectionIndex = 0;
-    Widget section(Widget child) =>
-        RevealOnMount(
-          delay: Duration(milliseconds: 30 * sectionIndex++),
-          offset: const Offset(0, 0.04),
-          child: child,
-        );
+    Widget section(Widget child) => RevealOnMount(
+      delay: Duration(milliseconds: 30 * sectionIndex++),
+      offset: const Offset(0, 0.04),
+      child: child,
+    );
 
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: colors.background,
       appBar: CustomAppBar(
         title: 'Ayarlar',
@@ -68,10 +70,8 @@ class SettingsScreen extends ConsumerWidget {
           AnimatedIconButton(
             icon: LucideIcons.search,
             semanticLabel: 'Ayarlarda ara',
-            onPressed: () => _openSearch(
-              context,
-              _searchEntries(context, ref, name: name),
-            ),
+            onPressed: () =>
+                _openSearch(context, _searchEntries(context, ref, name: name)),
           ),
           AnimatedIconButton(
             icon: LucideIcons.pencil,
@@ -114,12 +114,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 section(
-                  _quickActions(
-                    context,
-                    ref,
-                    coins: coins,
-                    canClaim: canClaim,
-                  ),
+                  _quickActions(context, ref, coins: coins, canClaim: canClaim),
                 ),
                 const SizedBox(height: AppSpacing.xl),
 
@@ -211,7 +206,9 @@ class SettingsScreen extends ConsumerWidget {
                         _StatData(
                           icon: LucideIcons.packageOpen,
                           label: 'Alınan hediye',
-                          value: _number(_int(wallet['gift_received_count'], 0)),
+                          value: _number(
+                            _int(wallet['gift_received_count'], 0),
+                          ),
                           tint: colors.success,
                         ),
                         _StatData(
@@ -254,185 +251,170 @@ class SettingsScreen extends ConsumerWidget {
                 section(const _SectionTitle('Hesap')),
                 const SizedBox(height: AppSpacing.xs),
                 section(
-                  _card(
-                    context,
-                    [
-                      _SettingsRow(
-                        icon: LucideIcons.user,
-                        title: 'Profil bilgileri',
-                        subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
-                        onTap: () => context.push('/profile-edit'),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.bell,
-                        title: 'Bildirimler',
-                        subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
-                        onTap: () => context.push('/notifications'),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.ban,
-                        title: 'Engellenen hesaplar',
-                        subtitle: 'Engeli kaldır veya listeyi kontrol et',
-                        onTap: () => _showBlocks(context, ref),
-                      ),
-                    ],
-                  ),
+                  _card(context, [
+                    _SettingsRow(
+                      icon: LucideIcons.user,
+                      title: 'Profil bilgileri',
+                      subtitle: 'Ad, kullanıcı adı, biyografi ve avatar',
+                      onTap: () => context.push('/profile-edit'),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.bell,
+                      title: 'Bildirimler',
+                      subtitle: 'Hediye, mesaj ve etkileşim bildirimleri',
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.ban,
+                      title: 'Engellenen hesaplar',
+                      subtitle: 'Engeli kaldır veya listeyi kontrol et',
+                      onTap: () => _showBlocks(context, ref),
+                    ),
+                  ]),
                 ),
 
                 const SizedBox(height: AppSpacing.xl),
                 section(const _SectionTitle('Hediye ve görünüm')),
                 const SizedBox(height: AppSpacing.xs),
                 section(
-                  _card(
-                    context,
-                    [
-                      _SettingsSwitch(
-                        icon: LucideIcons.sparkles,
-                        title: 'Hediye animasyonları',
-                        subtitle:
-                            'Gönderimden sonra yükselen hediye ve patlama efekti',
-                        value: settings.giftAnimations,
-                        onChanged: (value) => ref
-                            .read(appSettingsProvider.notifier)
-                            .setGiftAnimations(value),
-                      ),
-                      _SettingsSwitch(
-                        icon: LucideIcons.volume2,
-                        title: 'Arayüz sesleri',
-                        subtitle:
-                            'Dokunma, onay, hata ve bildirim sesleri kısık çalar',
-                        value: settings.uiSounds,
-                        onChanged: (value) =>
-                            ref.read(appSettingsProvider.notifier).setUiSounds(value),
-                      ),
-                      _SettingsSwitch(
-                        icon: LucideIcons.listChecks,
-                        title: 'Göndermeden önce onay',
-                        subtitle: 'Jeton harcamadan önce özet gösterilir',
-                        value: settings.giftConfirm,
-                        onChanged: (value) => ref
-                            .read(appSettingsProvider.notifier)
-                            .setGiftConfirm(value),
-                      ),
-                      _SettingsSwitch(
-                        icon: LucideIcons.badgeCheck,
-                        title: 'Gezinme rozeti',
-                        subtitle: 'Okunmamış mesaj sayısını alt menüde göster',
-                        value: settings.navigationBadge,
-                        onChanged: (value) => ref
-                            .read(appSettingsProvider.notifier)
-                            .setNavigationBadge(value),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.palette,
-                        title: 'Görünüm',
-                        subtitle: 'Sistem, açık veya koyu tema',
-                        onTap: () => showAppearanceSheet(context),
-                      ),
-                    ],
-                  ),
+                  _card(context, [
+                    _SettingsSwitch(
+                      icon: LucideIcons.sparkles,
+                      title: 'Hediye animasyonları',
+                      subtitle:
+                          'Gönderimden sonra yükselen hediye ve patlama efekti',
+                      value: settings.giftAnimations,
+                      onChanged: (value) => ref
+                          .read(appSettingsProvider.notifier)
+                          .setGiftAnimations(value),
+                    ),
+                    _SettingsSwitch(
+                      icon: LucideIcons.volume2,
+                      title: 'Arayüz sesleri',
+                      subtitle:
+                          'Dokunma, onay, hata ve bildirim sesleri kısık çalar',
+                      value: settings.uiSounds,
+                      onChanged: (value) => ref
+                          .read(appSettingsProvider.notifier)
+                          .setUiSounds(value),
+                    ),
+                    _SettingsSwitch(
+                      icon: LucideIcons.listChecks,
+                      title: 'Göndermeden önce onay',
+                      subtitle: 'Jeton harcamadan önce özet gösterilir',
+                      value: settings.giftConfirm,
+                      onChanged: (value) => ref
+                          .read(appSettingsProvider.notifier)
+                          .setGiftConfirm(value),
+                    ),
+                    _SettingsSwitch(
+                      icon: LucideIcons.badgeCheck,
+                      title: 'Gezinme rozeti',
+                      subtitle: 'Okunmamış mesaj sayısını alt menüde göster',
+                      value: settings.navigationBadge,
+                      onChanged: (value) => ref
+                          .read(appSettingsProvider.notifier)
+                          .setNavigationBadge(value),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.palette,
+                      title: 'Görünüm',
+                      subtitle: 'Sistem, açık veya koyu tema',
+                      onTap: () => showAppearanceSheet(context),
+                    ),
+                  ]),
                 ),
 
                 const SizedBox(height: AppSpacing.xl),
                 section(const _SectionTitle('Ayarlar ve yedekleme')),
                 const SizedBox(height: AppSpacing.xs),
                 section(
-                  _card(
-                    context,
-                    [
-                      _SettingsRow(
-                        icon: LucideIcons.scanSearch,
-                        title: 'Ayarlarda ara',
-                        subtitle: 'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
-                        onTap: () => _openSearch(
-                          context,
-                          _searchEntries(context, ref, name: name),
-                        ),
+                  _card(context, [
+                    _SettingsRow(
+                      icon: LucideIcons.scanSearch,
+                      title: 'Ayarlarda ara',
+                      subtitle:
+                          'Cüzdan, bildirim, gizlilik ve diğer ayarları bul',
+                      onTap: () => _openSearch(
+                        context,
+                        _searchEntries(context, ref, name: name),
                       ),
-                      _SettingsRow(
-                        icon: LucideIcons.fileUp,
-                        title: 'Tercihleri dışa aktar',
-                        subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
-                        onTap: () => _exportPreferences(context, ref),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.archiveRestore,
-                        title: 'Yedekten geri yükle',
-                        subtitle: 'Panodaki Websachat ayar yedeğini uygula',
-                        onTap: () => _importPreferences(context, ref),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.fileUp,
+                      title: 'Tercihleri dışa aktar',
+                      subtitle: 'Tema ve uygulama tercihlerini panoya kopyala',
+                      onTap: () => _exportPreferences(context, ref),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.archiveRestore,
+                      title: 'Yedekten geri yükle',
+                      subtitle: 'Panodaki Websachat ayar yedeğini uygula',
+                      onTap: () => _importPreferences(context, ref),
+                    ),
+                  ]),
                 ),
 
                 const SizedBox(height: AppSpacing.xl),
                 section(const _SectionTitle('Gizlilik ve destek')),
                 const SizedBox(height: AppSpacing.xs),
                 section(
-                  _card(
-                    context,
-                    [
-                      _SettingsRow(
-                        icon: LucideIcons.shieldCheck,
-                        title: 'Gizlilik ve güvenlik',
-                        subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
-                        onTap: () => context.push('/safety'),
+                  _card(context, [
+                    _SettingsRow(
+                      icon: LucideIcons.shieldCheck,
+                      title: 'Gizlilik ve güvenlik',
+                      subtitle: 'Şikâyet, güvenlik ve topluluk araçları',
+                      onTap: () => context.push('/safety'),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.history,
+                      title: 'Moderasyon geçmişi',
+                      subtitle:
+                          'Engellenen mesajlar, inceleme durumu ve itiraz',
+                      onTap: () => context.push('/moderation-history'),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.gavel,
+                      title: 'Topluluk kuralları',
+                      subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
+                      onTap: () => _showRules(context),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.circleHelp,
+                      title: 'Yardım merkezi',
+                      subtitle: 'Sorun giderme ve destek yolları',
+                      onTap: () => _showHelp(context),
+                    ),
+                    _SettingsRow(
+                      icon: LucideIcons.languages,
+                      title: 'Dil',
+                      subtitle: 'Türkçe',
+                      trailing: Text('Türkçe', style: context.text.labelMedium),
+                      onTap: () => _notice(
+                        context,
+                        'Şu anda yalnızca Türkçe destekleniyor.',
                       ),
-                      _SettingsRow(
-                        icon: LucideIcons.history,
-                        title: 'Moderasyon geçmişi',
-                        subtitle: 'Engellenen mesajlar, inceleme durumu ve itiraz',
-                        onTap: () => context.push('/moderation-history'),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.gavel,
-                        title: 'Topluluk kuralları',
-                        subtitle: 'Saygılı ve güvenli topluluk ilkeleri',
-                        onTap: () => _showRules(context),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.circleHelp,
-                        title: 'Yardım merkezi',
-                        subtitle: 'Sorun giderme ve destek yolları',
-                        onTap: () => _showHelp(context),
-                      ),
-                      _SettingsRow(
-                        icon: LucideIcons.languages,
-                        title: 'Dil',
-                        subtitle: 'Türkçe',
-                        trailing: Text(
-                          'Türkçe',
-                          style: context.text.labelMedium,
-                        ),
-                        onTap: () => _notice(
-                          context,
-                          'Şu anda yalnızca Türkçe destekleniyor.',
-                        ),
-                      ),
-                      const _SettingsRow(
-                        icon: LucideIcons.info,
-                        title: 'Sürüm',
-                        subtitle: 'Websachat mobil',
-                        trailingText: '0.1.0+1',
-                      ),
-                    ],
-                  ),
+                    ),
+                    const _SettingsRow(
+                      icon: LucideIcons.info,
+                      title: 'Sürüm',
+                      subtitle: 'Websachat mobil',
+                      trailingText: '0.1.0+1',
+                    ),
+                  ]),
                 ),
 
                 const SizedBox(height: AppSpacing.xl),
                 section(
-                  _card(
-                    context,
-                    [
-                      _SettingsRow(
-                        icon: LucideIcons.logOut,
-                        title: 'Oturumu kapat',
-                        subtitle: 'Bu cihazdaki oturum sonlandırılır',
-                        tone: colors.error,
-                        onTap: () => _signOut(context, ref),
-                      ),
-                    ],
-                  ),
+                  _card(context, [
+                    _SettingsRow(
+                      icon: LucideIcons.logOut,
+                      title: 'Oturumu kapat',
+                      subtitle: 'Bu cihazdaki oturum sonlandırılır',
+                      tone: colors.error,
+                      onTap: () => _signOut(context, ref),
+                    ),
+                  ]),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Center(
@@ -500,7 +482,7 @@ class SettingsScreen extends ConsumerWidget {
                           horizontal: AppSpacing.xs,
                           vertical: 3,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: colors.accentSoft,
                           borderRadius: BorderRadius.circular(AppRadii.pill),
                         ),
@@ -709,9 +691,8 @@ class SettingsScreen extends ConsumerWidget {
       icon: LucideIcons.packageOpen,
       title: 'Hediye koleksiyonum',
       subtitle: 'Alınan hediyeler ve nadirlik seviyeleri',
-      onTap: () => context.push(
-        '/gift-collection?name=${Uri.encodeComponent(name)}',
-      ),
+      onTap: () =>
+          context.push('/gift-collection?name=${Uri.encodeComponent(name)}'),
     ),
     _SettingsSearchEntry(
       icon: LucideIcons.ban,
@@ -797,7 +778,8 @@ class SettingsScreen extends ConsumerWidget {
     await _resultDialog(
       context,
       title: 'Tercihler dışa aktarıldı',
-      body: 'Tema ve uygulama tercihleri panoya kopyalandı. '
+      body:
+          'Tema ve uygulama tercihleri panoya kopyalandı. '
           'Bu metni güvenli bir yerde saklayabilirsin.',
     );
   }
@@ -838,7 +820,8 @@ class SettingsScreen extends ConsumerWidget {
     final confirm = await showConfirmDialog(
       context,
       title: 'Yedekten geri yükle',
-      message: 'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
+      message:
+          'Panodaki tema ve uygulama tercihleri bu cihaza uygulanacak. '
           'Mevcut tercihler değişecek.',
       confirmLabel: 'Geri yükle',
     );
@@ -985,23 +968,22 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showRules(BuildContext context) =>
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => CustomDialog(
-          title: 'Topluluk kuralları',
-          message:
-              'Herkese saygılı ol. Taciz, nefret söylemi, spam ve yasa dışı içerik '
-              'yasaktır. Başkalarını rahatsız eden hesapları engelleyebilir ve '
-              'bildirebilirsin.',
-          actions: (ctx) => [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Tamam'),
-            ),
-          ],
+  Future<void> _showRules(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => CustomDialog(
+      title: 'Topluluk kuralları',
+      message:
+          'Herkese saygılı ol. Taciz, nefret söylemi, spam ve yasa dışı içerik '
+          'yasaktır. Başkalarını rahatsız eden hesapları engelleyebilir ve '
+          'bildirebilirsin.',
+      actions: (ctx) => [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Tamam'),
         ),
-      );
+      ],
+    ),
+  );
 
   Future<void> _showHelp(BuildContext context) => showDialog<void>(
     context: context,
@@ -1111,7 +1093,7 @@ class _IconTile extends StatelessWidget {
     return Container(
       width: 38,
       height: 38,
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: tint.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(AppRadii.control - 2),
       ),
@@ -1149,10 +1131,7 @@ class _SettingsRow extends StatelessWidget {
         vertical: 2,
       ),
       leading: _IconTile(icon, tone: tone),
-      title: Text(
-        title,
-        style: context.text.titleSmall?.copyWith(color: tone),
-      ),
+      title: Text(title, style: context.text.titleSmall?.copyWith(color: tone)),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing:
           trailing ??
@@ -1282,7 +1261,7 @@ class _StatCard extends StatelessWidget {
     final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.control),
         border: Border.all(color: colors.divider),
@@ -1342,10 +1321,8 @@ class _SettingsSearchEntry {
 }
 
 class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
-  _SettingsSearchDelegate({
-    required this.entries,
-    required this.searchTheme,
-  }) : super(searchFieldLabel: 'Ayarlarda ara');
+  _SettingsSearchDelegate({required this.entries, required this.searchTheme})
+    : super(searchFieldLabel: 'Ayarlarda ara');
 
   final List<_SettingsSearchEntry> entries;
   final ThemeData searchTheme;
@@ -1385,8 +1362,7 @@ class _SettingsSearchDelegate extends SearchDelegate<_SettingsSearchEntry?> {
             entry.subtitle.toLowerCase().contains(normalized))
           entry,
     ];
-    final colors =
-        context.colors;
+    final colors = context.colors;
     if (found.isEmpty) {
       return EmptyState(
         icon: LucideIcons.searchX,

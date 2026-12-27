@@ -94,65 +94,69 @@ class _StateView extends StatelessWidget {
       duration: MotionSpec.emphasis,
       offset: const Offset(0, 0.06),
       child: Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: AppSpacing.huge,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Semantics(
-            container: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (illustration != null)
-                  Image.asset(
-                    illustration!,
-                    height: 168,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    semanticLabel: title,
-                  )
-                else
-                  Container(
-                    height: 56,
-                    width: 56,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(AppRadii.media),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.huge,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Semantics(
+              container: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (illustration != null)
+                    Image.asset(
+                      illustration!,
+                      height: 168,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      semanticLabel: title,
+                    )
+                  else
+                    Container(
+                      height: 56,
+                      width: 56,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(AppRadii.media),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: AppSizes.iconLarge,
+                        color: accent,
+                      ),
                     ),
-                    child: Icon(icon, size: AppSizes.iconLarge, color: accent),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: context.text.titleMedium,
-                ),
-                if (message != null) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    message!,
-                    textAlign: TextAlign.center,
-                    style: context.text.bodySmall?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-                if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: AppSpacing.md),
-                  SecondaryButton(
-                    label: actionLabel!,
-                    onPressed: onAction,
-                    expand: false,
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: context.text.titleMedium,
                   ),
+                  if (message != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: context.text.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  if (actionLabel != null && onAction != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    SecondaryButton(
+                      label: actionLabel!,
+                      onPressed: onAction,
+                      expand: false,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

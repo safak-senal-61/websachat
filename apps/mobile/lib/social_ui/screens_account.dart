@@ -161,7 +161,7 @@ extension _AccountScreens on _DesignPageState {
         AppSpacing.sm,
         AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -212,7 +212,7 @@ extension _AccountScreens on _DesignPageState {
                 return Container(
                   width: 68,
                   padding: const EdgeInsets.fromLTRB(6, 5, 6, 6),
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: colors.surfaceElevated,
                     borderRadius: BorderRadius.circular(AppRadii.control),
                     border: Border.all(color: colors.divider),
@@ -350,7 +350,7 @@ extension _AccountScreens on _DesignPageState {
     Widget divider() => Container(width: 1, height: 32, color: colors.divider);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -435,7 +435,7 @@ extension _AccountScreens on _DesignPageState {
     final into = xp % 100;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -445,7 +445,7 @@ extension _AccountScreens on _DesignPageState {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
+            decoration: SocialDecoration(
               color: colors.accentSoft,
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
@@ -510,7 +510,7 @@ extension _AccountScreens on _DesignPageState {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -552,7 +552,7 @@ extension _AccountScreens on _DesignPageState {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.media),
         border: Border.all(color: colors.divider),
@@ -578,7 +578,7 @@ extension _AccountScreens on _DesignPageState {
                     horizontal: AppSpacing.sm,
                     vertical: 6,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: colors.surfaceElevated,
                     borderRadius: BorderRadius.circular(AppRadii.pill),
                     border: Border.all(color: colors.divider),
@@ -737,7 +737,7 @@ extension _AccountScreens on _DesignPageState {
       onTap: () => _push('/room-manage?id=${room['id']}'),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadii.media),
           border: Border.all(color: colors.divider),
@@ -747,7 +747,7 @@ extension _AccountScreens on _DesignPageState {
             Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.accentSoft,
                 borderRadius: BorderRadius.circular(AppRadii.control),
               ),
@@ -793,7 +793,7 @@ extension _AccountScreens on _DesignPageState {
     ];
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.control),
         border: Border.all(color: colors.divider),
@@ -811,7 +811,7 @@ extension _AccountScreens on _DesignPageState {
                       : const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: _profileTab == tab
                         ? colors.strong
                         : Colors.transparent,
@@ -904,7 +904,7 @@ extension _AccountScreens on _DesignPageState {
     final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surfaceElevated,
         border: Border.all(color: colors.divider),
         borderRadius: BorderRadius.circular(AppRadii.chip),

@@ -41,62 +41,18 @@ const gifts = <Tile>[
 const bell = (2, 1311.0, 617.0, 44.0, 46.0),
     heart = (2, 1374.0, 352.0, 50.0, 47.0);
 
-/// The supplied boards are 1536 × 1024. Scale the source rectangle into
-/// the available space and share Flutter's decoded asset across tiles.
+/// Uses standalone transparent PNGs at their original pixel resolution.
 Widget art(Tile tile, double width, [double? height, bool transparent = true]) {
   final (sheet, x, y, w, h) = tile;
+  final name = [sheet, x.toInt(), y.toInt(), w.toInt(), h.toInt()].join('_');
   return SizedBox(
     width: width,
     height: height ?? width * h / w,
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final sx = box.maxWidth / w, sy = box.maxHeight / h;
-        final image = Image.asset(
-          'assets/social/art$sheet.png',
-          fit: BoxFit.fill,
-          excludeFromSemantics: true,
-          filterQuality: FilterQuality.medium,
-        );
-        return ClipRect(
-          child: Stack(
-            children: [
-              Positioned(
-                left: -x * sx,
-                top: -y * sy,
-                width: 1536 * sx,
-                height: 1024 * sy,
-                child: transparent
-                    ? ColorFiltered(
-                        colorFilter: const ColorFilter.matrix([
-                          1,
-                          0,
-                          0,
-                          0,
-                          0,
-                          0,
-                          1,
-                          0,
-                          0,
-                          0,
-                          0,
-                          0,
-                          1,
-                          0,
-                          0,
-                          2,
-                          2,
-                          1,
-                          0,
-                          -119,
-                        ]),
-                        child: image,
-                      )
-                    : image,
-              ),
-            ],
-          ),
-        );
-      },
+    child: Image.asset(
+      'assets/social/parts/$name.png',
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      filterQuality: FilterQuality.high,
     ),
   );
 }

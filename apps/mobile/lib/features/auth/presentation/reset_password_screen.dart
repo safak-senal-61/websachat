@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,7 +74,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -104,7 +106,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                   else if (_done)
                     _DoneState(colors: colors)
                   else ...[
-                    Text('Yeni şifre belirle', style: context.text.displaySmall),
+                    Text(
+                      'Yeni şifre belirle',
+                      style: context.text.displaySmall,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Hesabın için yeni bir şifre seç. Bundan sonra bu şifreyle giriş yapacaksın.',
@@ -117,7 +122,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       controller: _password,
                       obscureText: true,
                       autofillHints: const [AutofillHints.newPassword],
-                      decoration: const InputDecoration(labelText: 'Yeni şifre'),
+                      decoration: const InputDecoration(
+                        labelText: 'Yeni şifre',
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextField(
@@ -172,7 +179,7 @@ class _DoneState extends StatelessWidget {
           child: Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(
+            decoration: SocialDecoration(
               color: colors.accentSoft,
               shape: BoxShape.circle,
             ),
@@ -211,7 +218,7 @@ class _InvalidLink extends StatelessWidget {
           child: Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(
+            decoration: SocialDecoration(
               color: colors.surfaceElevated,
               shape: BoxShape.circle,
             ),

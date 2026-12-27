@@ -14,10 +14,13 @@ final mediaUploaderProvider = Provider<MediaUploader>((ref) {
   );
 });
 
-final mediaUrlProvider =
-    FutureProvider.family<String, String>((ref, mediaId) async {
-  final payload =
-      await ref.watch(apiClientProvider).getJson('/v1/media/$mediaId/url');
+final mediaUrlProvider = FutureProvider.family<String, String>((
+  ref,
+  mediaId,
+) async {
+  final payload = await ref
+      .watch(apiClientProvider)
+      .getJson('/v1/media/$mediaId/url');
   final url = payload['url']?.toString() ?? '';
   if (url.isEmpty) {
     throw const ApiException(502, 'media_url', 'Görsel bağlantısı alınamadı.');
@@ -49,7 +52,11 @@ class MediaUploader {
     final mediaId = ticket['media_id']?.toString();
     final uploadUrl = ticket['upload_url']?.toString();
     if (mediaId == null || mediaId.isEmpty || uploadUrl == null) {
-      throw const ApiException(502, 'upload_ticket', 'Fotoğraf yüklemesi başlatılamadı.');
+      throw const ApiException(
+        502,
+        'upload_ticket',
+        'Fotoğraf yüklemesi başlatılamadı.',
+      );
     }
 
     final headers = <String, String>{};

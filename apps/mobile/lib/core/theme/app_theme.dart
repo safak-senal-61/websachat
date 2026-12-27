@@ -141,9 +141,7 @@ abstract final class AppTheme {
           vertical: AppSpacing.sm,
         ),
         hintStyle: textTheme.bodyMedium?.copyWith(color: colors.textDisabled),
-        labelStyle: textTheme.bodyMedium?.copyWith(
-          color: colors.textSecondary,
-        ),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         helperStyle: textTheme.bodySmall,
         errorStyle: textTheme.bodySmall?.copyWith(color: colors.error),
         prefixIconColor: colors.textSecondary,

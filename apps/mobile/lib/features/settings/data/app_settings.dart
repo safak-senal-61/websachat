@@ -30,9 +30,10 @@ class AppSettings {
   }
 }
 
-final appSettingsProvider = NotifierProvider<AppSettingsController, AppSettings>(
-  AppSettingsController.new,
-);
+final appSettingsProvider =
+    NotifierProvider<AppSettingsController, AppSettings>(
+      AppSettingsController.new,
+    );
 
 class AppSettingsController extends Notifier<AppSettings> {
   static const _giftAnimationsKey = 'settings.gift_animations';
@@ -58,7 +59,9 @@ class AppSettingsController extends Notifier<AppSettings> {
 
   Future<void> setGiftAnimations(bool value) async {
     state = state.copyWith(giftAnimations: value);
-    await ref.read(sharedPreferencesProvider).setBool(_giftAnimationsKey, value);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setBool(_giftAnimationsKey, value);
   }
 
   Future<void> setGiftConfirm(bool value) async {
@@ -68,6 +71,8 @@ class AppSettingsController extends Notifier<AppSettings> {
 
   Future<void> setNavigationBadge(bool value) async {
     state = state.copyWith(navigationBadge: value);
-    await ref.read(sharedPreferencesProvider).setBool(_navigationBadgeKey, value);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setBool(_navigationBadgeKey, value);
   }
 }

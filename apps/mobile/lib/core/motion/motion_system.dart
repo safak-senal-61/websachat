@@ -72,10 +72,9 @@ class RevealOnMount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.reduceMotion) return child;
-    var animated = child.animate(delay: delay).fadeIn(
-      duration: duration,
-      curve: curve,
-    );
+    var animated = child
+        .animate(delay: delay)
+        .fadeIn(duration: duration, curve: curve);
     if (offset != Offset.zero) {
       animated = animated.slide(
         begin: offset,
@@ -116,11 +115,7 @@ class StaggeredReveal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = index.clamp(0, maxSteps);
-    return RevealOnMount(
-      delay: step * steps,
-      offset: offset,
-      child: child,
-    );
+    return RevealOnMount(delay: step * steps, offset: offset, child: child);
   }
 }
 
@@ -194,7 +189,8 @@ class _ShakeOnTriggerState extends State<ShakeOnTrigger>
       builder: (context, child) {
         final t = _controller.value;
         if (t == 0 || t == 1) return child!;
-        final dx = 8 * (1 - t) * (t < .2 || (t > .4 && t < .6) || (t > .8) ? 1 : -1);
+        final dx =
+            8 * (1 - t) * (t < .2 || (t > .4 && t < .6) || (t > .8) ? 1 : -1);
         return Transform.translate(offset: Offset(dx, 0), child: child);
       },
       child: widget.child,

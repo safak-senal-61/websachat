@@ -41,7 +41,7 @@ extension _LiveEditorial on _DesignPageState {
     final colors = context.colors;
     final gutter = context.pageGutter;
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -230,7 +230,7 @@ extension _LiveEditorial on _DesignPageState {
     final shownMessages = messages.reversed.take(5).toList().reversed.toList();
     final video = liveVideo();
 
-    final screen = Scaffold(
+    final screen = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -350,7 +350,7 @@ extension _LiveEditorial on _DesignPageState {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             color: colors.live,
                             shape: BoxShape.circle,
                           ),
@@ -475,7 +475,7 @@ extension _LiveEditorial on _DesignPageState {
               ),
             ),
             Container(
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: colors.surface,
                 border: Border(top: BorderSide(color: colors.divider)),
               ),
@@ -571,7 +571,7 @@ extension _LiveEditorial on _DesignPageState {
                       horizontal: AppSpacing.xs,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: SocialDecoration(
                       color: Colors.black.withValues(alpha: .55),
                       borderRadius: BorderRadius.circular(AppRadii.chip),
                     ),
@@ -581,7 +581,7 @@ extension _LiveEditorial on _DesignPageState {
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             color: colors.live,
                             shape: BoxShape.circle,
                           ),
@@ -676,7 +676,7 @@ extension _LiveEditorial on _DesignPageState {
     final notice = _error ?? _notice;
     final colors = context.colors;
     final gutter = context.pageGutter;
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -753,7 +753,7 @@ extension _LiveEditorial on _DesignPageState {
                                     horizontal: AppSpacing.xs,
                                     vertical: 4,
                                   ),
-                                  decoration: BoxDecoration(
+                                  decoration: SocialDecoration(
                                     color: Colors.black.withValues(alpha: .55),
                                     borderRadius: BorderRadius.circular(
                                       AppRadii.chip,
@@ -796,7 +796,7 @@ extension _LiveEditorial on _DesignPageState {
                               horizontal: AppSpacing.md,
                             ),
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(
+                            decoration: SocialDecoration(
                               color: colors.accentSoft,
                               borderRadius: BorderRadius.circular(
                                 AppRadii.pill,
@@ -1050,7 +1050,7 @@ extension _LiveEditorial on _DesignPageState {
                     horizontal: AppSpacing.md,
                   ),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     borderRadius: BorderRadius.circular(AppRadii.control),
                     border: Border.all(color: colors.border),
                   ),
@@ -1130,7 +1130,7 @@ class _FollowButton extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: followed ? Colors.transparent : colors.accentSoft,
             borderRadius: BorderRadius.circular(AppRadii.pill),
             border: Border.all(color: followed ? colors.border : colors.accent),

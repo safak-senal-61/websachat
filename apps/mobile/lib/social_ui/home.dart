@@ -61,7 +61,7 @@ extension _Home on _DesignPageState {
         ),
       ),
     );
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {

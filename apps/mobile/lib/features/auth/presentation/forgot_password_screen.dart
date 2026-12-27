@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,7 +66,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -172,47 +174,51 @@ class _SentState extends StatelessWidget {
     return RevealOnMount(
       offset: const Offset(0, 0.06),
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: colors.accentSoft,
-              shape: BoxShape.circle,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: SocialDecoration(
+                color: colors.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(LucideIcons.mailCheck, color: colors.accent),
             ),
-            child: Icon(LucideIcons.mailCheck, color: colors.accent),
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('E-postanı kontrol et', style: context.text.displaySmall),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          '$email adresine kayıtlıysa bir sıfırlama kodu gönderildi. '
-          'Kodu girip yeni şifreni belirle, sonra bu şifreyle giriş yap.',
-          style: context.text.bodyMedium?.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        PremiumButton(
-          label: 'Kodu gir',
-          onPressed: () => context.push(
-            '/password-code?email=${Uri.encodeQueryComponent(email)}',
+          const SizedBox(height: AppSpacing.lg),
+          Text('E-postanı kontrol et', style: context.text.displaySmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '$email adresine kayıtlıysa bir sıfırlama kodu gönderildi. '
+            'Kodu girip yeni şifreni belirle, sonra bu şifreyle giriş yap.',
+            style: context.text.bodyMedium?.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        TextButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Girişe dön'),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'E-posta gelmezse spam klasörüne bak ya da support@websachat.com adresine yaz.',
-          textAlign: TextAlign.center,
-          style: context.text.labelSmall?.copyWith(color: colors.textDisabled),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.xl),
+          PremiumButton(
+            label: 'Kodu gir',
+            onPressed: () => context.push(
+              '/password-code?email=${Uri.encodeQueryComponent(email)}',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Girişe dön'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'E-posta gelmezse spam klasörüne bak ya da support@websachat.com adresine yaz.',
+            textAlign: TextAlign.center,
+            style: context.text.labelSmall?.copyWith(
+              color: colors.textDisabled,
+            ),
+          ),
+        ],
       ),
     );
   }

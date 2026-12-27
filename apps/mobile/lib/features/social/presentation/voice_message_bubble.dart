@@ -1,3 +1,5 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -137,9 +139,8 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
       _loaded = true;
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ses oynatılamadı: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Ses oynatılamadı: $e')));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -183,7 +184,7 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
     return Container(
       width: 248,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(18),
       ),
@@ -195,7 +196,7 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
             child: Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: activeColor.withValues(alpha: 0.16),
                 shape: BoxShape.circle,
               ),
@@ -239,7 +240,7 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
                             Container(
                               width: 3,
                               height: 6 + _bars[i] * 20,
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 color: (i / _bars.length) <= progress
                                     ? activeColor
                                     : inactiveColor,
@@ -260,7 +261,7 @@ class _VoiceMessageBubbleState extends ConsumerState<VoiceMessageBubble> {
             borderRadius: BorderRadius.circular(999),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
+              decoration: SocialDecoration(
                 color: fg.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(999),
               ),

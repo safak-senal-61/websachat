@@ -63,9 +63,7 @@ class PrimaryButton extends StatelessWidget {
                   key: ValueKey('label:$label'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Text(label, textAlign: TextAlign.center),
-                    ),
+                    Flexible(child: Text(label, textAlign: TextAlign.center)),
                     if (icon != null) ...[
                       const SizedBox(width: AppSpacing.xs),
                       Icon(icon, size: 18),
@@ -76,10 +74,7 @@ class PrimaryButton extends StatelessWidget {
       ),
     );
 
-    final wrapped = Padding(
-      padding: EdgeInsets.zero,
-      child: button,
-    );
+    final wrapped = Padding(padding: EdgeInsets.zero, child: button);
 
     final scaled = _PressScale(
       enabled: onPressed != null && !loading,
@@ -127,9 +122,7 @@ class SecondaryButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(
-              child: Text(label, textAlign: TextAlign.center),
-            ),
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
             if (icon != null) ...[
               const SizedBox(width: AppSpacing.xs),
               Icon(icon, size: 18),
@@ -139,10 +132,7 @@ class SecondaryButton extends StatelessWidget {
       ),
     );
 
-    final scaled = _PressScale(
-      enabled: onPressed != null,
-      child: button,
-    );
+    final scaled = _PressScale(enabled: onPressed != null, child: button);
     if (!expand) {
       return scaled;
     }

@@ -48,7 +48,7 @@ extension _DiscoverEditorial on _DesignPageState {
           _asMap(u),
     ];
     final gap = const SizedBox(height: AppSpacing.md);
-    return Scaffold(
+    return SocialScaffold(
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.symmetric(
@@ -186,7 +186,7 @@ extension _DiscoverEditorial on _DesignPageState {
     final colors = context.colors;
     final gutter = context.pageGutter;
 
-    final content = Scaffold(
+    final content = SocialScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -521,7 +521,7 @@ extension _DiscoverEditorial on _DesignPageState {
     }
 
     final shownMessages = messages.reversed.take(6).toList().reversed.toList();
-    final screen = Scaffold(
+    final screen = SocialScaffold(
       body: Stack(
         children: [
           Positioned.fill(
@@ -716,7 +716,7 @@ extension _DiscoverEditorial on _DesignPageState {
                             Container(
                               width: 8,
                               height: 8,
-                              decoration: BoxDecoration(
+                              decoration: SocialDecoration(
                                 color: colors.live,
                                 shape: BoxShape.circle,
                               ),
@@ -793,7 +793,7 @@ extension _DiscoverEditorial on _DesignPageState {
                   ),
                 ),
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     color: colors.surface,
                     border: Border(top: BorderSide(color: colors.divider)),
                   ),
@@ -1143,7 +1143,7 @@ extension _DiscoverEditorial on _DesignPageState {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
+            decoration: SocialDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadii.media),
               border: Border.all(color: colors.divider),
@@ -1295,7 +1295,7 @@ class _FilterChips extends StatelessWidget {
                           horizontal: AppSpacing.md,
                         ),
                         height: 36,
-                        decoration: BoxDecoration(
+                        decoration: SocialDecoration(
                           color: label == selected
                               ? colors.accentSoft
                               : Colors.transparent,
@@ -1435,7 +1435,7 @@ class _RoomRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           border: Border(bottom: BorderSide(color: colors.divider)),
         ),
         child: Row(
@@ -1456,7 +1456,7 @@ class _RoomRow extends StatelessWidget {
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: BoxDecoration(
+                          decoration: SocialDecoration(
                             color: colors.live,
                             shape: BoxShape.circle,
                           ),
@@ -1544,7 +1544,7 @@ class _FeatureRoom extends StatelessWidget {
               ),
               const Positioned.fill(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: SocialDecoration(
                     gradient: LinearGradient(
                       colors: [
                         Color(0xff331351),
@@ -1626,7 +1626,7 @@ class _MatchRow extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: colors.accentSoft,
             borderRadius: BorderRadius.circular(AppRadii.media),
           ),
@@ -1685,7 +1685,7 @@ class _MetaTag extends StatelessWidget {
         horizontal: AppSpacing.xs,
         vertical: 4,
       ),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         borderRadius: BorderRadius.circular(AppRadii.chip),
         border: Border.all(color: colors.border),
       ),
@@ -1726,7 +1726,7 @@ class _RoomControl extends StatelessWidget {
         child: Container(
           height: AppSizes.minTapTarget,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          decoration: BoxDecoration(
+          decoration: SocialDecoration(
             color: active ? colors.accentSoft : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadii.control),
             border: Border.all(color: active ? colors.accent : colors.border),
@@ -1777,7 +1777,7 @@ class _TaskRow extends StatelessWidget {
     final done = progress >= 1;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
+      decoration: SocialDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.control),
         border: Border.all(color: colors.divider),

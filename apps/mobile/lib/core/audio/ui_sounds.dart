@@ -11,14 +11,11 @@ import 'package:flutter/foundation.dart';
 /// taps from sounding mechanical.
 enum UiSound {
   /// Confirming a light gesture: a selection, a tab change, a pressed button.
-  tap(
-    [
-      'sounds/ui_tap_01.wav',
-      'sounds/ui_tap_02.wav',
-      'sounds/ui_tap_03.wav',
-    ],
-    volume: 0.4,
-  ),
+  tap([
+    'sounds/ui_tap_01.wav',
+    'sounds/ui_tap_02.wav',
+    'sounds/ui_tap_03.wav',
+  ], volume: 0.4),
 
   /// A positive result: following, joining a room, saving, sending a message.
   success(['sounds/ui_success.wav'], volume: 0.55),
@@ -68,19 +65,21 @@ class UiSounds {
       final player = _players.putIfAbsent(asset, () {
         final created = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
         unawaited(
-          created.setPlayerMode(PlayerMode.lowLatency).catchError((Object error) {
+          created.setPlayerMode(PlayerMode.lowLatency).catchError((
+            Object error,
+          ) {
             debugPrint('UiSounds: low latency mode unavailable ($error)');
           }),
         );
         return created;
       });
       unawaited(
-        player
-            .play(AssetSource(asset), volume: sound.volume)
-            .catchError((Object error) {
-              // Audio is decoration; a failure here must stay silent.
-              debugPrint('UiSounds: $asset could not play ($error)');
-            }),
+        player.play(AssetSource(asset), volume: sound.volume).catchError((
+          Object error,
+        ) {
+          // Audio is decoration; a failure here must stay silent.
+          debugPrint('UiSounds: $asset could not play ($error)');
+        }),
       );
     } catch (error) {
       debugPrint('UiSounds: $asset could not play ($error)');

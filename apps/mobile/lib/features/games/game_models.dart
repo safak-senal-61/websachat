@@ -1,9 +1,18 @@
 import 'package:flutter/foundation.dart';
 
 enum PartyGameKind {
-  spy('Kim Casus?', 'Herkese aynı kelime gider, casusa farklı kelime! Sesli tartışıp casusu bul.'),
-  truthOrDare('Doğruluk mu Cesaret mi', 'Çarkı çevir, seçilen oyuncuya soru veya görev gelsin.'),
-  trivia('Hızlı Bilgi Yarışması', '10 saniyede doğru cevabı seç, puanları topla.');
+  spy(
+    'Kim Casus?',
+    'Herkese aynı kelime gider, casusa farklı kelime! Sesli tartışıp casusu bul.',
+  ),
+  truthOrDare(
+    'Doğruluk mu Cesaret mi',
+    'Çarkı çevir, seçilen oyuncuya soru veya görev gelsin.',
+  ),
+  trivia(
+    'Hızlı Bilgi Yarışması',
+    '10 saniyede doğru cevabı seç, puanları topla.',
+  );
 
   const PartyGameKind(this.title, this.subtitle);
   final String title;
@@ -93,7 +102,9 @@ class PartyGameState {
     selectedPlayer: selectedPlayer ?? this.selectedPlayer,
     spyPlayerId: spyPlayerId ?? this.spyPlayerId,
     triviaIndex: triviaIndex ?? this.triviaIndex,
-    selectedAnswer: clearAnswer ? null : (selectedAnswer ?? this.selectedAnswer),
+    selectedAnswer: clearAnswer
+        ? null
+        : (selectedAnswer ?? this.selectedAnswer),
     revealed: revealed ?? this.revealed,
     scores: scores ?? this.scores,
     recentReactions: recentReactions ?? this.recentReactions,

@@ -44,7 +44,9 @@ class NotificationItem extends StatelessWidget {
             color: read ? colors.surface : colors.surfaceElevated,
             borderRadius: BorderRadius.circular(AppRadii.media),
             border: Border.all(
-              color: read ? colors.divider : colors.accent.withValues(alpha: .28),
+              color: read
+                  ? colors.divider
+                  : colors.accent.withValues(alpha: .28),
             ),
           ),
           child: Padding(
@@ -99,10 +101,7 @@ class NotificationItem extends StatelessWidget {
                 ),
                 if (!read)
                   Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.xs,
-                      top: 6,
-                    ),
+                    padding: const EdgeInsets.only(left: AppSpacing.xs, top: 6),
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: 1),
                       duration: MotionSpec.of(context, MotionSpec.standard),

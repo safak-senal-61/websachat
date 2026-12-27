@@ -162,10 +162,7 @@ class RealtimeKitCallEngine implements CallEngine {
     final self = _client?.localUser;
     if (self == null) return;
     publish ? self.enableAudio() : self.disableAudio();
-    _state.value = _state.value.copyWith(
-      canPublish: publish,
-      micOn: publish,
-    );
+    _state.value = _state.value.copyWith(canPublish: publish, micOn: publish);
   }
 
   @override

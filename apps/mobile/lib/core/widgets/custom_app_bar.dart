@@ -39,7 +39,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: showBack && canPop ? 0 : AppSpacing.md,
-      leading: leading ??
+      leading:
+          leading ??
           (showBack && canPop
               ? IconButton(
                   tooltip: 'Geri',
@@ -68,7 +69,10 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
         ],
       ),
-      actions: [...actions, const SizedBox(width: AppSpacing.xxs)],
+      actions: [
+        ...actions,
+        const SizedBox(width: AppSpacing.xxs),
+      ],
       bottom: bottom,
     );
   }

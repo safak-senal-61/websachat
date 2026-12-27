@@ -1,3 +1,6 @@
+import 'package:websachat/core/widgets/social_decoration.dart';
+import 'package:websachat/core/widgets/social_scaffold.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,7 +65,10 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
       });
       if (!mounted) return;
       final list = res is List
-          ? res.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          ? res
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       setState(() {
         _users = list;
@@ -106,9 +112,8 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
     } on Object catch (e) {
       MotionFeedback.error();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appErrorText(e))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(appErrorText(e))));
       }
     } finally {
       if (mounted) setState(() => _busyIds.remove(uid));
@@ -117,7 +122,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return SocialScaffold(
       backgroundColor: context.colors.background,
       appBar: const CustomAppBar(title: 'Kişiler', showBack: false),
       body: Column(
@@ -224,18 +229,13 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
         ),
         itemCount: _users.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-        itemBuilder: (_, index) => StaggeredReveal(
-          index: index,
-          child: _row(context, _users[index]),
-        ),
+        itemBuilder: (_, index) =>
+            StaggeredReveal(index: index, child: _row(context, _users[index])),
       ),
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    Map<String, dynamic> u,
-  ) {
+  Widget _row(BuildContext context, Map<String, dynamic> u) {
     final uid = u['id']?.toString() ?? '';
     final name = u['name']?.toString() ?? 'Kullanıcı';
     final handle = u['handle']?.toString() ?? '';
@@ -335,12 +335,10 @@ class _FollowButton extends StatelessWidget {
         curve: MotionSpec.emphasized,
         height: 36,
         constraints: const BoxConstraints(minWidth: 92),
-        decoration: BoxDecoration(
+        decoration: SocialDecoration(
           color: followed ? colors.surfaceElevated : colors.strong,
           borderRadius: BorderRadius.circular(AppRadii.pill),
-          border: Border.all(
-            color: followed ? colors.border : colors.strong,
-          ),
+          border: Border.all(color: followed ? colors.border : colors.strong),
         ),
         child: Material(
           color: Colors.transparent,
@@ -354,14 +352,19 @@ class _FollowButton extends StatelessWidget {
                 child: busy
                     ? LoadingIndicator(
                         size: 16,
-                        color: followed ? colors.textSecondary : colors.onStrong,
+                        color: followed
+                            ? colors.textSecondary
+                            : colors.onStrong,
                       )
                     : AnimatedSwitcher(
                         duration: MotionSpec.of(context, MotionSpec.short),
                         switchInCurve: MotionSpec.springSoft,
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
-                          child: ScaleTransition(scale: animation, child: child),
+                          child: ScaleTransition(
+                            scale: animation,
+                            child: child,
+                          ),
                         ),
                         child: Text(
                           followed ? 'Takipte' : 'Takip et',
