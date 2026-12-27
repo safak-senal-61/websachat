@@ -101,7 +101,37 @@ class _AppShellState extends ConsumerState<AppShell>
           body: shell,
           selectedIndex: shell.currentIndex,
           onSelected: (index) => shell.goBranch(index),
-          onCreate: null,
+          onCreate: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final item in const [
+                      ('Gönderi paylaş', '/post-new', Icons.edit),
+                      ('Sesli oda aç', '/room-new', Icons.mic),
+                      ('Canlı yayın başlat', '/live-new', Icons.videocam),
+                      ('Kişi ara', '/users', Icons.search),
+                    ])
+                      ListTile(
+                        leading: Icon(item.$3),
+                        title: Text(item.$1),
+                        onTap: () {
+                          Navigator.of(sheet).pop();
+                          if (item.$2 == '/users') {
+                            shell.goBranch(2);
+                          } else {
+                            context.push(item.$2);
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           unreadCount: showBadge ? unread : 0,
         ),
       ),

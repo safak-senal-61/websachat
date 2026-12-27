@@ -1,4 +1,20 @@
-# Websachat Tasarım Sistemi
+# Websachat mobil arayüzü
+
+Giriş yapan kullanıcı için başlangıç rotası `/feed`. Ana sayfa arkadaşları ve önerileri, dinleyici sayısına göre odaları, bildirim sayısını ve sosyal akışı sunucudan okur. Açık oda yoksa oda oluşturma seçeneği gösterilir. Çizimler yalnızca kapak ve varsayılan avatar olarak kullanılır.
+
+- `apps/mobile/lib/social_ui/home.dart` ana sayfayı, `pages.dart` sayfa yaşam döngüsünü ve ortak API işlemlerini içerir.
+- `lib/features/navigation/app_shell.dart` sekmeleri, yeni içerik menüsünü ve gerçek zamanlı bildirimleri yönetir.
+- `lib/core/widgets/social_art.dart` içindeki koordinatlar `assets/social/` altındaki 1536 × 1024 boyutlu panolara aittir. Pano değiştiğinde kaynak dikdörtgenlerini de güncelleyin.
+- Yeni kurulumda koyu lacivert zemin, pembe eylem düğmeleri ve Nunito yazı tipi kullanılır. Kaydedilen tema seçimi korunur.
+- `test/social_ui/home_test.dart` dolu ve boş oda listelerini, `responsive_test.dart` küçük ekran ve büyütülmüş metin davranışını denetler.
+
+## Servis kapsamı
+
+Mobil uygulama `/v1/app/{fn}` sözleşmesini, mevcut oturumu, medya yükleyicisini, gerçek zamanlı istemciyi ve sesli görüşme motorunu kullanır. Oda oluşturma kanal bilgisini doğrudan iletir. Kanal eksikse `room_attach` çağrılır. `room_seat_lock` sunucuya kilit tercihini yazar. Mevcut SQL işlevleri bu tercihi oda verisinde döndürmez ve konuşmacı izni verirken uygulamaz.
+
+## Önceki sürümün tasarım notları
+
+Aşağıdaki bölüm eski sürümün arşividir. Eski Figma dosyaları ve test yolları artık kullanılmıyor.
 
 ## Yön
 

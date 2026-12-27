@@ -19,7 +19,7 @@ import '../../features/social/presentation/dm_chat_screen.dart';
 import '../../features/social/presentation/follow_list_screen.dart';
 import '../../features/social/presentation/user_search_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
-import '../../figma/pages.dart';
+import '../../social_ui/pages.dart';
 import '../../features/onboarding/presentation/onboarding_keys.dart';
 import '../auth/session_controller.dart';
 import '../theme/theme_controller.dart';
@@ -46,7 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ? '/onboarding'
         : session == null
         ? '/login'
-        : '/discover',
+        : '/feed',
     redirect: (_, state) {
       final location = state.matchedLocation;
       final complete = preferences.getBool(onboardingCompleteKey) ?? false;
@@ -62,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       };
       if (!complete && !open.contains(location)) return '/onboarding';
       if (complete && !loggedIn && !open.contains(location)) return '/login';
-      if (loggedIn && location == '/onboarding') return '/discover';
+      if (loggedIn && location == '/onboarding') return '/feed';
       if (location == '/profile' &&
           state.uri.queryParameters.containsKey('u')) {
         final u = Uri.encodeQueryComponent(state.uri.queryParameters['u']!);
@@ -114,7 +114,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's16',
                   params: state.uri.queryParameters,
-                  showBottomBar: false,
                   key: ValueKey('s16\${state.uri}'),
                 ),
               ),
@@ -127,7 +126,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's05',
                   params: state.uri.queryParameters,
-                  showBottomBar: false,
                   key: ValueKey('s05\${state.uri}'),
                 ),
                 routes: [
@@ -139,7 +137,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, state) => DesignPage(
                       's06',
                       params: state.uri.queryParameters,
-                      showBottomBar: false,
                       key: ValueKey('s06\${state.uri}'),
                     ),
                   ),
@@ -162,7 +159,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's19',
                   params: state.uri.queryParameters,
-                  showBottomBar: false,
                   key: ValueKey('s19\${state.uri}'),
                 ),
               ),
@@ -175,7 +171,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's25',
                   params: state.uri.queryParameters,
-                  showBottomBar: false,
                   key: ValueKey('s25\${state.uri}'),
                 ),
               ),
@@ -187,7 +182,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => DesignPage(
                   's25',
                   params: state.uri.queryParameters,
-                  showBottomBar: false,
                   key: ValueKey('user:${state.uri}'),
                 ),
               ),
@@ -317,7 +311,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => DesignPage(
           's25',
           params: state.uri.queryParameters,
-          showBottomBar: false,
           key: ValueKey('member:${state.uri}'),
         ),
       ),

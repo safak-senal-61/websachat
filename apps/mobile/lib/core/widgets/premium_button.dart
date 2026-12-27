@@ -41,7 +41,7 @@ class PremiumButton extends StatelessWidget {
     this.expand = true,
     this.height = 48,
     this.badge,
-    this.shape = PremiumButtonShape.capsule,
+    this.shape = PremiumButtonShape.hex,
     super.key,
   });
 

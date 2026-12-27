@@ -42,9 +42,7 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/figma/
-    - assets/figma/svg/
-    - assets/figma/img/
+    - assets/social/
     - assets/gifts/
     - assets/ui/buttons/
     - assets/ui/stickers/
@@ -56,6 +54,14 @@ flutter:
     - assets/sounds/
 
   fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/social/nunito500.ttf
+          weight: 500
+        - asset: assets/social/nunito700.ttf
+          weight: 700
+        - asset: assets/social/nunito900.ttf
+          weight: 900
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf

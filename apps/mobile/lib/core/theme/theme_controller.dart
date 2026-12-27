@@ -23,6 +23,7 @@ class ThemeModeController extends Notifier<ThemeMode> {
     return switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
+      null => ThemeMode.dark,
       _ => ThemeMode.system,
     };
   }

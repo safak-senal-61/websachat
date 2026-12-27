@@ -1,8 +1,8 @@
-import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'social_art.dart';
+import 'pressable.dart';
 
-import '../motion/motion_system.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_theme.dart';
 
 /// Visual presentation only. The shell owns routes and unread state.
@@ -22,158 +22,103 @@ class FloatingNavigation extends StatelessWidget {
   final VoidCallback? onCreate;
   final int unreadCount;
   final bool hasUpdates;
-
   @override
   Widget build(BuildContext context) {
+    const labels = ['Ana Sayfa', 'Keşfet', 'Oluştur', 'Mesajlar', 'Profil'];
     final colors = context.colors;
-    final surface = BottomBarSurface.glass(
-      blur: const bool.fromEnvironment('LOW_EFFECTS') ? 0 : 10,
-      saturation: 1,
-      tint: colors.surfaceElevated,
-      fillOpacity: .94,
-      fallbackColor: colors.surfaceElevated,
-      border: Border.all(color: colors.border.withValues(alpha: .7)),
-      edgeHighlight: Colors.white.withValues(alpha: .12),
-      shadows: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: .12),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    );
-    return BottomBar(
-      key: const Key('floating-navigation'),
-      layout: const BottomBarLayout.adaptive(
-        maxWidth: 440,
-        offset: 12,
-        borderRadius: BorderRadius.all(Radius.circular(40)),
-      ),
-      scrollBehavior: const BottomBarScrollBehavior(hideOnScroll: false),
-      showIcon: false,
-      theme: BottomBarThemeData(
-        surface: surface,
-        scrollEdgeSurface: surface,
-        items: BottomBarItemThemeData(
-          color: colors.textSecondary,
-          selectedColor: colors.accent,
-          iconSize: 23,
-          selectedIconSize: 23,
-          labelStyle: const TextStyle(
-            fontFamily: 'Manrope',
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
-          labelBehavior: BottomBarLabelBehavior.alwaysShow,
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-          pressedScale: 1.0,
-          haptics: BottomBarHaptics.selectionClick,
-          splashFactory: NoSplash.splashFactory,
-        ),
-      ),
-      body: BottomBarBodyPadding(child: body),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: BottomBarItems(
-              selectedIndex: selectedIndex,
-              onSelected: (index) {
-                if (index != selectedIndex) onSelected(index);
-              },
-              indicator: BottomBarIndicator.none(),
+    return Column(
+      children: [
+        Expanded(child: body),
+        Material(
+          color: colors.surface,
+          child: SafeArea(
+            top: false,
+            child: Row(
               children: [
-                _item('home', 'Ana sayfa', LucideIcons.house, LucideIcons.house,
-                    selected: selectedIndex == 0),
-                _item(
-                  'explore',
-                  'Keşfet',
-                  LucideIcons.compass,
-                  LucideIcons.compass,
-                  selected: selectedIndex == 1,
-                  badge: BottomBarBadge.dot(
-                    show: hasUpdates,
-                    semanticLabel: 'Yeni içerik',
+                for (int i = 0; i < 5; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == selectedIndex && i != 2,
+                      label: i == 2 ? labels[i] : null,
+                      child: Pressable(
+                        onTap: i == 2 ? onCreate : () => onSelected(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 7,
+                            horizontal: 2,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (i == 2)
+                                art(nav[i], 58)
+                              else ...[
+                                SizedBox(
+                                  height: 36,
+                                  child: Center(
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        art(nav[i], 32),
+                                        if (i == 3 && unreadCount > 0)
+                                          Positioned(
+                                            top: -4,
+                                            right: -8,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: colors.strong,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 5,
+                                                    ),
+                                                child: Text(
+                                                  unreadCount > 99
+                                                      ? '99+'
+                                                      : '$unreadCount',
+                                                  style: context.text.labelSmall
+                                                      ?.copyWith(
+                                                        color: colors.onStrong,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    labels[i],
+                                    style: context.text.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w900,
+                                      color: i == selectedIndex
+                                          ? (Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? gold
+                                                : colors.strong)
+                                          : colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                _item(
-                  'users',
-                  'Kişiler',
-                  LucideIcons.userSearch,
-                  LucideIcons.userSearch,
-                  selected: selectedIndex == 2,
-                ),
-                _item(
-                  'messages',
-                  'Mesajlar',
-                  LucideIcons.messageCircle,
-                  LucideIcons.messageCircle,
-                  selected: selectedIndex == 3,
-                  badge: BottomBarBadge.count(
-                    unreadCount,
-                    max: 99,
-                    semanticLabel: '$unreadCount okunmamış mesaj',
-                  ),
-                ),
-                _item(
-                  'profile',
-                  'Profil',
-                  LucideIcons.circleUser,
-                  LucideIcons.circleUser,
-                  selected: selectedIndex == 4,
-                ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  BottomBarItem _item(
-    String id,
-    String label,
-    IconData icon,
-    IconData selectedIcon, {
-    required bool selected,
-    Widget? badge,
-  }) => BottomBarItem(
-    key: Key('nav-$id'),
-    icon: _NavIcon(icon: icon, selected: false),
-    selectedIcon: _NavIcon(icon: selectedIcon, selected: true),
-    label: AnimatedDefaultTextStyle(
-      duration: MotionSpec.standard,
-      curve: MotionSpec.emphasized,
-      style: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 10,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-      ),
-      child: Text(label),
-    ),
-    semanticLabel: label,
-    tooltip: label,
-    badge: badge,
-  );
-}
-
-/// Seçili sekmenin ikonu hafifçe büyür; değişim spring ile oturur.
-class _NavIcon extends StatelessWidget {
-  const _NavIcon({required this.icon, required this.selected});
-
-  final IconData icon;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: selected ? 0.86 : 1.0, end: 1.0),
-      duration: MotionSpec.of(context, MotionSpec.standard),
-      curve: MotionSpec.spring,
-      builder: (context, value, child) =>
-          Transform.scale(scale: selected ? value * 1.06 : 1, child: child),
-      child: Icon(icon),
+        ),
+      ],
     );
   }
 }

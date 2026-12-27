@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
 abstract final class AppTypography {
-  static const String uiFamily = 'Inter';
-  static const String displayFamily = 'Fraunces';
+  static const String uiFamily = 'Nunito';
+  static const String displayFamily = 'Nunito';
 
   static TextTheme textTheme(WebsachatColors colors) {
     return TextTheme(
