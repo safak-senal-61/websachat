@@ -8,6 +8,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ThemeModeController', () {
+    test(
+      'new white design defaults to light even after an older dark preference',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'appearance.theme_mode': 'dark',
+        });
+        final preferences = await SharedPreferences.getInstance();
+        final container = ProviderContainer(
+          overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+        );
+        addTearDown(container.dispose);
+        expect(container.read(themeModeProvider), ThemeMode.light);
+      },
+    );
+
     test('restores a stored preference', () async {
       SharedPreferences.setMockInitialValues({
         ThemeModeController.preferenceKey: 'dark',

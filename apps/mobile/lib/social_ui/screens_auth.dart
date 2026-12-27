@@ -103,21 +103,6 @@ class _AuthPage extends StatelessWidget {
     return SocialScaffold(
       body: Stack(
         children: [
-          // Marka deseni: cok hafif, okunabilirligi bozmayan bir zemin.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.065,
-                child: Image.asset(
-                  'assets/ui/backgrounds/websachat_pattern.webp',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  cacheWidth: 768,
-                  excludeFromSemantics: true,
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -285,7 +270,13 @@ class _WelcomeView extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         RevealOnMount(
           delay: MotionSpec.standard,
-          child: Center(child: frame(art(camp, 320, 218, false), violet)),
+          child: Center(
+            child: Image.asset(
+              'assets/social/hd/welcome.png',
+              height: 238,
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.xl),
         const RevealOnMount(

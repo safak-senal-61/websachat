@@ -1,3 +1,17 @@
+# Beyaz arayüz tasarımı
+
+Varsayılan zemin beyaz. Yeni sürüm, eski koyu tema tercihini yeni tasarıma taşımadan açık temayla başlar. Kullanıcı ayarlardan görünüm seçebilir. Tema seçiminin saklanması testle doğrulanır.
+
+Butonlar ekran çözünürlüğünde çizilen, yumuşak fırça şeridi biçimindedir. Köşeleri kesilmiş panel ve üçgen siluetler kullanılmaz. Kartlar yuvarlak beyaz yüzeylere, hafif renkli çerçevelere ve resimden ayrı metin alanlarına sahiptir.
+
+Sekiz yeni resim `apps/mobile/assets/social/hd/` içinde bağımsız yüksek çözünürlüklü dosyalardır. Eski panolar ve `parts/` arşiv malzemesidir. Aktif marka, varsayılan avatarlar, oda kapakları, hediye kısayolu ve karşılama ekranı bu panolardan görsel kırpmaz. İkonlar ve rozetler vektörel çizilir. Üyelerin yüklediği fotoğraflar ve gönderileri değiştirilmez.
+
+Alt menü beyaz, yuvarlak, gölgeli bir yüzeye sahiptir. Seçili ikonun rengi ve ölçeği animasyonla değişir. Kart girişleri ve basma geri bildirimi hareket azaltma ayarına uyar. Menü seçiminde yeni kısa pop sesi kullanılır. Mevcut ses açma-kapama ayarı geçerlidir. Bu ses efekti Sound ile üretildi ve `assets/sounds/navigation_pop.wav` olarak saklandı.
+
+Ana ekranlar 390 × 844 mantıksal pikselde, 2 piksel oranında test verileriyle görüntülenir. Responsive testler 320 pikselden itibaren 1.0, 1.3 ve 1.6 metin ölçeğini kapsar. Gerçek cihazdaki ses seviyesi ve kare zamanları bu bulut ortamında ölçülmedi.
+
+## Önceki tasarım notları arşivi
+
 # Görseller ve sayfa yüzeyleri güncellemesi
 
 Uygulama artık kaynak pano resimlerini çalışma anında kırpmaz. 164 ayrı şeffaf PNG, kaynak koordinatlarıyla birlikte `apps/mobile/assets/social/parts/` ve `parts.json` içinde bulunur. Varsayılan avatar yüksek çözünürlükte yeniden üretildi. Kullanıcı fotoğrafları değişmedi.

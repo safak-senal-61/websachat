@@ -531,7 +531,7 @@ extension _DiscoverEditorial on _DesignPageState {
                 shaderCallback: (rect) => const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.black38, Colors.transparent],
+                  colors: [Colors.black12, Colors.transparent],
                 ).createShader(rect),
                 blendMode: BlendMode.dstIn,
                 child: SizedBox(
@@ -1522,90 +1522,60 @@ class _FeatureRoom extends StatelessWidget {
 
   final String action;
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: Pressable(
-      onTap: onTap,
-      child: frame(
-        ColoredBox(
-          color: _surface,
-          child: Stack(
-            fit: StackFit.passthrough,
+  Widget build(BuildContext context) => frame(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1.95,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Image.asset(
+              'assets/social/hd/chat.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FractionallySizedBox(
-                    widthFactor: .56,
-                    heightFactor: 1,
-                    child: art(camp, 190, 174, false),
-                  ),
+              Text(
+                eyebrow,
+                style: context.text.labelSmall?.copyWith(
+                  color: context.colors.accent,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
                 ),
               ),
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: SocialDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xff331351),
-                        Color(0xff311449),
-                        Color(0x00311449),
-                      ],
-                      stops: [0, .44, .78],
-                    ),
-                  ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: context.text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FractionallySizedBox(
-                  widthFactor: .62,
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        eyebrow,
-                        style: context.text.labelSmall?.copyWith(
-                          color: gold,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        title,
-                        style: context.text.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        meta,
-                        style: context.text.labelMedium?.copyWith(color: mint),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 10),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 144),
-                        child: PremiumButton(
-                          label: action,
-                          onPressed: onTap,
-                          icon: LucideIcons.arrowRight,
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 3),
+              Text(
+                meta,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.textSecondary,
                 ),
+              ),
+              const SizedBox(height: 10),
+              PremiumButton(
+                label: action,
+                onPressed: onTap,
+                icon: LucideIcons.arrowRight,
               ),
             ],
           ),
         ),
-        violet,
-      ),
+      ],
     ),
+    context.colors.accent,
   );
 }
 

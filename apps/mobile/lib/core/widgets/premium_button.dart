@@ -41,7 +41,7 @@ class PremiumButton extends StatelessWidget {
     this.expand = true,
     this.height = 48,
     this.badge,
-    this.shape = PremiumButtonShape.hex,
+    this.shape = PremiumButtonShape.bump,
     super.key,
   });
 
@@ -97,7 +97,7 @@ class PremiumButton extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: context.text.labelLarge?.copyWith(
                       color: palette.foreground,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
@@ -118,12 +118,20 @@ class PremiumButton extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [palette.top, palette.bottom],
+            colors: [
+              Color.lerp(palette.top, Colors.white, .15)!,
+              palette.top,
+              palette.bottom,
+            ],
+            stops: const [0, .32, 1],
           ),
           shape: PremiumButtonBorder(
             shape: shape,
             radius: AppRadii.control + 2,
-            side: BorderSide(color: palette.rim),
+            side: BorderSide(
+              color: Color.lerp(palette.top, Colors.white, .5)!,
+              width: 1.7,
+            ),
           ),
           shadows: palette.glow
               ? [
@@ -177,9 +185,9 @@ class PremiumButton extends StatelessWidget {
         );
       case PremiumTone.gold:
         return const _PremiumPalette(
-          top: Color(0xFFF5D98B),
-          bottom: Color(0xFFD8A63F),
-          rim: Color(0xFFB8892F),
+          top: Color(0xFFFFD35C),
+          bottom: Color(0xFFFFB728),
+          rim: Color(0xFFDE8F00),
           foreground: Color(0xFF2A1E12),
           glow: true,
         );
@@ -193,8 +201,8 @@ class PremiumButton extends StatelessWidget {
         );
       case PremiumTone.teal:
         return _PremiumPalette(
-          top: Color.lerp(colors.accent, Colors.white, 0.08)!,
-          bottom: colors.accent,
+          top: const Color(0xFF35CED5),
+          bottom: const Color(0xFF0697AA),
           rim: Color.lerp(colors.accent, const Color(0xFF000000), 0.20)!,
           foreground: colors.onAccent,
           glow: false,
@@ -369,7 +377,7 @@ class _CountBadge extends StatelessWidget {
         textAlign: TextAlign.center,
         style: context.text.labelSmall?.copyWith(
           color: Colors.white,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w900,
           height: 1.1,
         ),
       ),

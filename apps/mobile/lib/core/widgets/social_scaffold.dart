@@ -34,28 +34,7 @@ class SocialScaffold extends StatelessWidget {
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       extendBody: extendBody,
       extendBodyBehindAppBar: extendBodyBehindAppBar,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment.topRight,
-                    radius: 1.2,
-                    colors: [
-                      colors.accent.withValues(alpha: .09),
-                      colors.background,
-                    ],
-                    stops: const [0, .8],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          ?body,
-        ],
-      ),
+      body: body,
     );
   }
 }

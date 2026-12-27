@@ -43,6 +43,7 @@ flutter:
   assets:
     - assets/images/
     - assets/social/
+    - assets/social/hd/
     - assets/social/parts/
     - assets/gifts/
     - assets/ui/buttons/

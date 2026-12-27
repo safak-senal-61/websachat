@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Angular social panels. Circle avatars and media preserve their geometry.
+/// Soft rounded surfaces shared by social, account and call screens.
 class SocialDecoration extends Decoration {
   const SocialDecoration({
     this.color,
@@ -40,7 +40,7 @@ class SocialDecoration extends Decoration {
       color: color,
       gradient: gradient,
       shadows: boxShadow,
-      shape: BeveledRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius:
             borderRadius ?? const BorderRadius.all(Radius.circular(10)),
         side: outline,

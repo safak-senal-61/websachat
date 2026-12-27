@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 /// Üretilen buton görsellerindeki formların kodla çizilen karşılıkları.
@@ -52,66 +50,92 @@ class PremiumButtonBorder extends OutlinedBorder {
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    switch (shape) {
-      case PremiumButtonShape.capsule:
-        return Path()..addRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
-        );
-      case PremiumButtonShape.ticket:
-        final notch = rect.height * 0.22;
-        final r = Radius.circular(rect.height * 0.34);
-        final body = Path()
-          ..addRRect(RRect.fromRectAndRadius(rect.deflate(notch * 0.0), r));
-        final holes = Path()
-          ..addOval(
-            Rect.fromCircle(
-              center: Offset(rect.left, rect.center.dy),
-              radius: notch,
-            ),
-          )
-          ..addOval(
-            Rect.fromCircle(
-              center: Offset(rect.right, rect.center.dy),
-              radius: notch,
-            ),
-          );
-        return Path.combine(PathOperation.difference, body, holes);
-      case PremiumButtonShape.hex:
-        final cut = math.min(rect.height * 0.42, rect.width * 0.12);
-        return Path()
-          ..moveTo(rect.left + cut, rect.top)
-          ..lineTo(rect.right - cut, rect.top)
-          ..quadraticBezierTo(rect.right, rect.top, rect.right, rect.top + cut)
-          ..lineTo(rect.right, rect.bottom - cut)
-          ..quadraticBezierTo(
-            rect.right,
-            rect.bottom,
-            rect.right - cut,
-            rect.bottom,
-          )
-          ..lineTo(rect.left + cut, rect.bottom)
-          ..quadraticBezierTo(
-            rect.left,
-            rect.bottom,
-            rect.left,
-            rect.bottom - cut,
-          )
-          ..lineTo(rect.left, rect.top + cut)
-          ..quadraticBezierTo(rect.left, rect.top, rect.left + cut, rect.top)
-          ..close();
-      case PremiumButtonShape.bump:
-        final small = Radius.circular(math.min(radius, rect.height * 0.34));
-        final large = Radius.circular(rect.height / 2);
-        return Path()..addRRect(
-          RRect.fromRectAndCorners(
-            rect,
-            topLeft: small,
-            bottomLeft: small,
-            topRight: large,
-            bottomRight: large,
-          ),
-        );
-    }
+    // A painted ribbon with soft, flowing edges. Every control is drawn at
+    // its physical resolution, so labels and contours remain crisp.
+    final x = rect.left, y = rect.top, w = rect.width, h = rect.height;
+    return Path()
+      ..moveTo(x + w * .09, y + h * .08)
+      ..cubicTo(
+        x + w * .27,
+        y - h * .01,
+        x + w * .44,
+        y + h * .07,
+        x + w * .63,
+        y + h * .035,
+      )
+      ..cubicTo(
+        x + w * .79,
+        y + h * .005,
+        x + w * .84,
+        y + h * .08,
+        x + w * .92,
+        y + h * .06,
+      )
+      ..cubicTo(
+        x + w * .98,
+        y + h * .04,
+        x + w * .96,
+        y + h * .19,
+        x + w * .985,
+        y + h * .29,
+      )
+      ..cubicTo(
+        x + w * 1.01,
+        y + h * .40,
+        x + w * .96,
+        y + h * .51,
+        x + w * .983,
+        y + h * .63,
+      )
+      ..cubicTo(
+        x + w * 1.005,
+        y + h * .78,
+        x + w * .95,
+        y + h * .94,
+        x + w * .89,
+        y + h * .94,
+      )
+      ..cubicTo(
+        x + w * .70,
+        y + h * .97,
+        x + w * .54,
+        y + h * .92,
+        x + w * .35,
+        y + h * .96,
+      )
+      ..cubicTo(
+        x + w * .24,
+        y + h * .99,
+        x + w * .17,
+        y + h * .92,
+        x + w * .08,
+        y + h * .95,
+      )
+      ..cubicTo(
+        x + w * .02,
+        y + h * .97,
+        x + w * .045,
+        y + h * .79,
+        x + w * .018,
+        y + h * .67,
+      )
+      ..cubicTo(
+        x - w * .01,
+        y + h * .55,
+        x + w * .045,
+        y + h * .44,
+        x + w * .022,
+        y + h * .31,
+      )
+      ..cubicTo(
+        x + w * .005,
+        y + h * .16,
+        x + w * .035,
+        y + h * .08,
+        x + w * .09,
+        y + h * .08,
+      )
+      ..close();
   }
 
   @override

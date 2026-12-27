@@ -1,4 +1,5 @@
 import '../core/widgets/social_decoration.dart';
+import '../core/widgets/glossy_icon.dart';
 import '../core/widgets/social_scaffold.dart';
 
 import 'dart:async';
@@ -62,7 +63,7 @@ part 'screens_rooms.dart';
 part 'screens_social.dart';
 part 'screens_account.dart';
 
-const _surface = Color(0xFF191634);
+const _surface = Color(0xFFFFFFFF);
 const _share = 'https://websachat.com';
 
 /// Paylaşım bağlantıları websachat.com üzerinden açılır: `/p/<id>` gönderi,

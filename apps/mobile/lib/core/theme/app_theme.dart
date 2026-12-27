@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import '../widgets/premium_button_shape.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 import 'route_transitions.dart';
@@ -101,7 +102,7 @@ abstract final class AppTheme {
           minimumSize: const Size(0, AppSizes.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           elevation: 0,
-          shape: controlShape,
+          shape: const PremiumButtonBorder(shape: PremiumButtonShape.bump),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -112,7 +113,7 @@ abstract final class AppTheme {
           side: BorderSide(color: colors.border),
           minimumSize: const Size(0, AppSizes.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          shape: controlShape,
+          shape: const PremiumButtonBorder(shape: PremiumButtonShape.bump),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -121,7 +122,7 @@ abstract final class AppTheme {
           foregroundColor: colors.accent,
           disabledForegroundColor: colors.textDisabled,
           minimumSize: const Size(0, AppSizes.controlHeightCompact),
-          shape: controlShape,
+          shape: const PremiumButtonBorder(shape: PremiumButtonShape.bump),
           textStyle: textTheme.labelLarge,
         ),
       ),

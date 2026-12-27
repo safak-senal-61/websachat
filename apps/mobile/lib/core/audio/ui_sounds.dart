@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart';
 /// follow a gesture without trailing behind it. Several variants keep repeated
 /// taps from sounding mechanical.
 enum UiSound {
+  navigation(['sounds/navigation_pop.wav'], volume: 0.23),
+
   /// Confirming a light gesture: a selection, a tab change, a pressed button.
   tap([
     'sounds/ui_tap_01.wav',

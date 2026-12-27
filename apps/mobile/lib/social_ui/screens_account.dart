@@ -632,25 +632,15 @@ extension _AccountScreens on _DesignPageState {
     required bool blocked,
     required bool hasPosts,
   }) {
-    final colors = context.colors;
     final name = Uri.encodeComponent(_s(prof['name'], 'Profil'));
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.control),
-    );
     if (self) {
       return Row(
         children: [
           Expanded(
-            child: FilledButton.icon(
+            child: PremiumButton(
+              label: 'Profili düzenle',
               onPressed: () => _push('/profile-edit'),
-              icon: const Icon(LucideIcons.pencil, size: 18),
-              label: const Text('Profili düzenle'),
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.strong,
-                foregroundColor: colors.onStrong,
-                minimumSize: const Size(0, 48),
-                shape: shape,
-              ),
+              icon: LucideIcons.pencil,
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
@@ -1088,12 +1078,16 @@ class _ProfileBadge extends StatelessWidget {
           width: double.infinity,
           child: Column(
             children: [
-              Image.asset(
-                'assets/ui/badges/$asset.png',
-                width: 52,
-                height: 52,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
+              GlossyIcon(
+                switch (asset) {
+                  'ws_badge_new' => Icons.eco_rounded,
+                  'ws_badge_rising' => Icons.star_rounded,
+                  _ => Icons.workspace_premium_rounded,
+                },
+                size: 52,
+                color: earned
+                    ? const Color(0xFFFFBD30)
+                    : const Color(0xFFBEB4D3),
               ),
               const SizedBox(height: 6),
               Text(

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'glossy_icon.dart';
+
 const pink = Color(0xffff397e),
     gold = Color(0xffffc54b),
     mint = Color(0xff53f3c0),
@@ -41,57 +43,84 @@ const gifts = <Tile>[
 const bell = (2, 1311.0, 617.0, 44.0, 46.0),
     heart = (2, 1374.0, 352.0, 50.0, 47.0);
 
-/// Uses standalone transparent PNGs at their original pixel resolution.
+/// High-resolution independent illustrations and resolution-independent icons.
 Widget art(Tile tile, double width, [double? height, bool transparent = true]) {
-  final (sheet, x, y, w, h) = tile;
-  final name = [sheet, x.toInt(), y.toInt(), w.toInt(), h.toInt()].join('_');
+  String? file;
+  if (tile == cat) file = 'logo';
+  if (tile == camp) file = 'chat';
+  if (covers.contains(tile)) {
+    file = [
+      'music',
+      'chat',
+      'party',
+      'party',
+      'chat',
+      'music',
+    ][covers.indexOf(tile)];
+  }
+  if (gifts.contains(tile)) file = 'gift';
+  if (people.contains(tile)) {
+    file = people.indexOf(tile).isEven ? 'avatar_boy' : 'avatar_girl';
+  }
+  if (file != null) {
+    return SizedBox(
+      width: width,
+      height: height ?? width * tile.$5 / tile.$4,
+      child: Image.asset(
+        'assets/social/hd/$file.png',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+  }
+  final icon = tile == bell
+      ? Icons.notifications_rounded
+      : tile == heart
+      ? Icons.favorite_rounded
+      : tile == nav[0]
+      ? Icons.home_rounded
+      : tile == nav[1]
+      ? Icons.explore_rounded
+      : tile == nav[2]
+      ? Icons.add_circle_rounded
+      : tile == nav[3]
+      ? Icons.chat_bubble_rounded
+      : tile == nav[4]
+      ? Icons.person_rounded
+      : tile.$1 == 4
+      ? Icons.auto_awesome_rounded
+      : Icons.send_rounded;
   return SizedBox(
     width: width,
-    height: height ?? width * h / w,
-    child: Image.asset(
-      'assets/social/parts/$name.png',
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-      filterQuality: FilterQuality.high,
+    height: height ?? width,
+    child: Center(
+      child: GlossyIcon(
+        icon,
+        size: width,
+        color: icon == Icons.favorite_rounded
+            ? pink
+            : icon == Icons.notifications_rounded
+            ? gold
+            : violet,
+      ),
     ),
   );
 }
 
-class Cut extends CustomClipper<Path> {
-  final bool flip;
-  Cut([this.flip = false]);
-  @override
-  Path getClip(Size s) {
-    final w = s.width, h = s.height;
-    return Path()
-      ..moveTo(0, 12)
-      ..lineTo(11, 3)
-      ..lineTo(w * .4, flip ? 0 : 4)
-      ..lineTo(w * .46, flip ? 4 : 2)
-      ..lineTo(w - 14, 0)
-      ..lineTo(w, 10)
-      ..lineTo(w - 2, h * .66)
-      ..lineTo(w - 5, h * .7)
-      ..lineTo(w, h * .74)
-      ..lineTo(w - 3, h - 11)
-      ..lineTo(w - 14, h)
-      ..lineTo(w * .55, h - 3)
-      ..lineTo(10, h)
-      ..lineTo(1, h - 10)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(Cut old) => old.flip != flip;
-}
-
-Widget frame(Widget child, Color color, [bool flip = false]) => ClipPath(
-  clipper: Cut(flip),
-  child: ColoredBox(
-    color: color,
-    child: Padding(
-      padding: const EdgeInsets.all(1.6),
-      child: ClipPath(clipper: Cut(flip), child: child),
-    ),
+Widget frame(Widget child, Color color, [bool flip = false]) => Container(
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(26),
+    border: Border.all(color: color.withValues(alpha: .24)),
+    boxShadow: [
+      BoxShadow(
+        color: color.withValues(alpha: .08),
+        blurRadius: 18,
+        offset: const Offset(0, 6),
+      ),
+    ],
   ),
+  clipBehavior: Clip.antiAlias,
+  child: child,
 );

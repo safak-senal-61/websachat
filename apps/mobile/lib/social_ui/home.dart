@@ -211,7 +211,10 @@ extension _Home on _DesignPageState {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: rooms.length,
-                          itemBuilder: (_, i) => _cover(rooms[i], i),
+                          itemBuilder: (_, i) => StaggeredReveal(
+                            index: i,
+                            child: _cover(rooms[i], i),
+                          ),
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
                         ),
                       ),
@@ -233,68 +236,68 @@ extension _Home on _DesignPageState {
       'Müzik' => 0,
       'Sohbet' => 1,
       'Parti' => 2,
-      _ => i % covers.length,
+      _ => i % 3,
     };
     return Semantics(
       button: true,
       child: Pressable(
         onTap: () => _enterRoom(room),
         child: SizedBox(
-          width: 142,
+          width: 158,
           child: frame(
-            ColoredBox(
-              color: _surface,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: art(covers[index], 140, 134, false)),
-                  Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _s(room['title']),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            const Icon(
-                              LucideIcons.audioLines,
-                              size: 16,
-                              color: mint,
-                            ),
-                            Expanded(
-                              child: Text(
-                                " ${room['listeners'] ?? 0}",
-                                style: context.text.labelLarge?.copyWith(
-                                  color: Colors.white,
-                                ),
-                                maxLines: 1,
-                              ),
-                            ),
-                            ProfileAvatar(
-                              size: 24,
-                              name: _owner(room),
-                              imageUrl: _mediaUrl(
-                                _s(_asMap(room['owner'])['avatar_media_id']),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: art(covers[index], 144, 132, false),
                   ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _s(room['title']),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Icon(
+                            LucideIcons.audioLines,
+                            size: 15,
+                            color: context.colors.success,
+                          ),
+                          Expanded(
+                            child: Text(
+                              " ${room['listeners'] ?? 0} kişi",
+                              style: context.text.labelSmall?.copyWith(
+                                color: context.colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          ProfileAvatar(
+                            size: 22,
+                            name: _owner(room),
+                            imageUrl: _mediaUrl(
+                              _s(_asMap(room['owner'])['avatar_media_id']),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            [pink, mint, violet, gold][i % 4],
-            i.isOdd,
+            [pink, violet, const Color(0xFF16B6BC)][i % 3],
           ),
         ),
       ),

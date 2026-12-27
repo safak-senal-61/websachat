@@ -34,7 +34,7 @@ class ProfileAvatar extends StatelessWidget {
       image: true,
       child: ClipOval(
         child: Image.asset(
-          'assets/social/avatar_default.png',
+          'assets/social/hd/${name.runes.fold<int>(0, (a, b) => a + b).isEven ? 'avatar_boy' : 'avatar_girl'}.png',
           width: size,
           height: size,
           fit: BoxFit.contain,

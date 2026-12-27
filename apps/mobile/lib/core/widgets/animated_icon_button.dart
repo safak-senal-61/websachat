@@ -4,9 +4,7 @@ import '../motion/motion_system.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
-import 'social_art.dart';
-
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'glossy_icon.dart';
 
 /// Basınca küçülen, aktif/pasif geçişinde ikonu yumuşakça değiştiren
 /// 48dp dokunma alanlı ikon düğmesi.
@@ -41,17 +39,6 @@ class AnimatedIconButton extends StatelessWidget {
         ? (activeColor ?? colors.accent)
         : colors.textPrimary;
     final shown = active ? (activeIcon ?? icon) : icon;
-    final tile = <IconData, Tile>{
-      LucideIcons.bell: bell,
-      LucideIcons.gift: gifts[1],
-      LucideIcons.settings: (4, 121, 158, 65, 62),
-      LucideIcons.userSearch: (4, 121, 58, 66, 66),
-      LucideIcons.plus: nav[2],
-      LucideIcons.pencil: (2, 1310, 554, 46, 44),
-      LucideIcons.mic: (4, 35, 249, 53, 61),
-      LucideIcons.video: (4, 301, 424, 62, 51),
-      LucideIcons.send: (2, 848, 154, 34, 34),
-    }[shown];
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -74,14 +61,12 @@ class AnimatedIconButton extends StatelessWidget {
                   opacity: animation,
                   child: ScaleTransition(scale: animation, child: child),
                 ),
-                child: tile != null && onPressed != null
-                    ? art(tile, size + 5)
-                    : Icon(
-                        shown,
-                        key: ValueKey(shown),
-                        size: size,
-                        color: color,
-                      ),
+                child: GlossyIcon(
+                  shown,
+                  key: ValueKey(shown),
+                  size: size,
+                  color: color,
+                ),
               ),
               if (badgeCount > 0)
                 Positioned(

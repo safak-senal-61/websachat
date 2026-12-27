@@ -13,7 +13,7 @@ final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
 );
 
 class ThemeModeController extends Notifier<ThemeMode> {
-  static const String preferenceKey = 'appearance.theme_mode';
+  static const String preferenceKey = 'appearance.theme_mode.white.v1';
 
   @override
   ThemeMode build() {
@@ -23,13 +23,15 @@ class ThemeModeController extends Notifier<ThemeMode> {
     return switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      null => ThemeMode.dark,
+      null => ThemeMode.light,
       _ => ThemeMode.system,
     };
   }
 
   Future<void> setMode(ThemeMode mode) async {
-    if (state == mode) {
+    if (state == mode &&
+        ref.read(sharedPreferencesProvider).getString(preferenceKey) ==
+            _encode(mode)) {
       return;
     }
     state = mode;

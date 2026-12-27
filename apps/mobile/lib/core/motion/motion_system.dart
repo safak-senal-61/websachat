@@ -124,6 +124,11 @@ class StaggeredReveal extends StatelessWidget {
 /// Haptics, sounds and motion stay paired here, so a gesture is acknowledged
 /// the same way everywhere and the sound can be switched off in one place.
 abstract final class MotionFeedback {
+  static void navigate() {
+    HapticFeedback.selectionClick();
+    UiSounds.instance.play(UiSound.navigation);
+  }
+
   /// Light tap confirmation (selection, follow, tab change).
   static void select() {
     HapticFeedback.selectionClick();
